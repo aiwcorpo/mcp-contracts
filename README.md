@@ -375,7 +375,7 @@ Rules for the JWT variants (CC-030, CC-033, CC-038, CC-069, CC-070):
 | --- | --- | --- |
 | `tools/call` (also a retry with `inputResponses` after an `InputRequiredResult`, MRTR) | user | required, `== params.name`, a new JWT for every retry |
 | `resources/read` (CC-260) | user | forbidden; `resource` required, `== params.uri` |
-| `initialize`, `server/discover`, `tools/list`, `ping` | user or service | forbidden |
+| `initialize`, `server/discover`, `tools/list`, `ping` | user, or service outside a session | forbidden |
 | `resources/list`, `resources/templates/list` (CC-260) | user, or service outside a session | forbidden; no `resource` either |
 | server `GET /.well-known/mcp-manifest` (the gateway pulls the manifest, C14) | none: served without a token | none |
 | server `POST /.well-known/mcp-policy-data` (the gateway pushes policy data, C14) | service only, `use: policy-data` | forbidden |
@@ -416,13 +416,14 @@ purpose is not the one of the endpoint, with `401` and the reason `wrong_purpose
 | `POST /.well-known/mcp-policy-data` of a server | `policy-data` |
 | everything else: the MCP endpoint of a server (`initialize`, `server/discover`, `tools/list`, `ping`, `tools/call`, streams, notifications) and every endpoint of the credential broker | `call` |
 
-The user variant has `use: call` only. `GET /.well-known/mcp-manifest` is outside this table: a server serves it without authentication (no token required, none sent, a header that arrives is ignored). The policy-data endpoint accepts the service variant only (no user, no tool). The check of the purpose
+The user variant has `use: call` only. `GET /.well-known/mcp-manifest` is outside this table: a server serves it without authentication (no token required, no internal JWT sent; behind an intermediary a token of the intermediary may arrive in `Authorization`, and a header that arrives is ignored). The policy-data endpoint accepts the service variant only (no user, no tool). The check of the purpose
 comes before the checks of the variant and of `tool`, so a policy-data token used for `tools/call` is `wrong_purpose`. `jti` is one-time for every
 purpose, `aud` is the `serverId` of the receiver, `exp - iat` is at most 60 s. A token without `use`, or with another value, is `invalid_claims`
 (the schema is closed). Vectors: `test-vectors/jwt/purpose-*`.
 
 There is no purpose `manifest` and no exception to `aud`: a token with `use: manifest` is `invalid_claims`, and every token that is checked needs `aud` equal to the `serverId` of the receiver.
-The manifest holds nothing secret (tool descriptions and policies, which are in the source of the server) and the port of a server is reachable only from the platform host.
+The manifest holds nothing secret (tool descriptions and policies, which are in the source of the server) and the port of a server is reachable only from the platform host; behind an
+intermediary (below) anyone who passes the intermediary reaches it, so the manifest holds nothing beyond what is in the source of the server (the rule is unchanged, the reason is not).
 Vector: `jwt/valid-manifest-without-token`.
 
 A `prv` of `00000000000000-0000000` means a gateway without policy data. It is not the revision of any data, and a receiver draws no
@@ -461,7 +462,7 @@ legacy: in `initialize`.
 **Lists.** The gateway builds all three lists from approved registry entries and never passes a list of a server on. Resources are the
 static ones, templates the templates, prompts are named `<system>__<prompt>`. An entry is listed when the user's groups and the Cedar decision
 allow it (`mcp-<system>-read`, `additionalGroup`), the entry is approved and enabled, no kill switch of the server is set and the address filter
-leaves it. The gateway reads the resource lists of a server (service variant) only to compare them with the approved definition, like
+leaves it. The gateway reads the resource lists of a server with the user variant, in the session of the user who asks, and keeps the read per (`serverId`, `sub`) for its validity (a server may list depending on the caller; the service variant of these lists stays for requests outside a session), only to compare them with the approved definition, like
 `tools/list`; a mismatch hides the entry (reason `definition_changed`), and a server that does not answer within the limit is skipped without
 spoiling the list. Prompts are data of the manifest, so a change is a new hash and a pending state, and they follow the state of the server like
 tools: hidden (and `prompts/get` is `-32602`) while the server is `pending_approval`, its connection or policies are not approved (CC-249),
@@ -520,7 +521,7 @@ method. The author puts markers around an argument (`<ticket_id>{{ticketId}}</ti
 `mcp-endpoint/resources-prompt-get-*`.
 
 **Result of `resources/read` and `resource_link`.** A server returns exactly one item of `contents` with `uri` equal to the requested one and the
-field `text`. A `blob` is refused (`result_invalid`, audit reason `blob_not_supported`); a total size above `MCP_RESOURCE_MAX_BYTES` (gateway
+field `text`. A `blob` is refused: the client gets `-32603 upstream_unavailable` and the audit reason is `blob_not_supported` (not `result_invalid`, which is for the other errors of shape); a total size above `MCP_RESOURCE_MAX_BYTES` (gateway
 configuration) is `-32603` and the reason `result_too_large`. The content is untrusted data (D2): the server removes forbidden characters (text
 hygiene) and the gateway checks the shape without rewriting the text. In results of `tools/call` and `resources/read` the gateway removes
 `resource_link` blocks and embedded resources whose URI scheme is not the `system` of the server (an adapter: `<system>+<foreign scheme>`), with
@@ -1073,6 +1074,30 @@ either side, no token to create, and no CI certificate. The server-facing interf
    TLS: its own keystore or PEM, else a self-signed certificate generated once into a state directory and reused, or `MCP_PLAIN_HTTP=true`. The one-time `jti` store is in memory (bounded, TTL = the
    token `exp`); Redis only when several instances sit behind a balancer. These are settings of the starter, not part of the contract text of C14.
 
+**Connection options of a server.** `createServer` accepts three optional fields, `updateServer` the last two:
+
+- `wellKnownLocation`: `origin` (default, the behaviour above) or `path`. With `path` the well-known documents are next to the MCP endpoint, at the base B of the path of `internalUrl` (the path without its last segment:
+  `/s/mcp-jira/mcp` gives `/s/mcp-jira`, `/jira/mcp` gives `/jira`), for an intermediary that tells servers apart by path. The path needs at least two segments (`^(/[A-Za-z0-9._~-]+){2,}$`, no dot segment, no trailing slash,
+  no percent encoding, no query or fragment), otherwise `422 internal_url_path_invalid`; one segment is a refusal and not a silent return to the origin. The field is tied to the address and never changes (remove and add again; the approvals of the
+  entries are lost with the registry of the removed server). Reference `wellKnownUrl` in `scripts/lib/server-links.mjs`, vectors `server-links/`.
+- `jwtHeader`: the header that carries the internal JWT, `Authorization` (default, `Bearer <JWT>`) or an `X-` name that is not reserved (a bare compact JWS without a scheme); the rule is one list of reserved names for every configured header (`HeaderName`,
+  `scripts/lib/header-name.mjs`, vectors `header-name/`). The server reads the JWT only from its own setting of that name: exactly one occurrence, a compact JWS, and never takes a token in `Authorization` for the internal JWT.
+- `intermediary`: the token of an intermediary in `Authorization: Bearer` next to the internal JWT (needs `jwtHeader` other than `Authorization`). The administrator gives only `credentialRef`, the name of a file `<credentialRef>.json` in `MCP_BOUND_SECRETS_DIR` of the gateway (the same
+  directory for every replica, holding these files only and never a settings directory). The operator writes the file: `schemas/bound-secret.schema.json`, `kind: intermediary`, `tokenUrl`, `clientId`, `clientSecret`, the `origins` the token may go to, optionally `scope`, `audience`,
+  `resource`. The gateway reads it at add, at change and at every fetch of the token (rotation without a restart) and refuses with `intermediary_secret_missing`, `intermediary_secret_invalid` (also a file of another kind), `intermediary_requires_tls` (`allowPlainHttp`),
+  `intermediary_secret_unbound` (the origin of `internalUrl` is not listed) and `jwt_header_conflict`. Reference `scripts/lib/bound-secret.mjs`, vectors `bound-secret/`.
+
+The token of the intermediary is OAuth 2.0 client credentials (`client_secret_basic`, 5 s, no redirects, at most 64 KiB of answer, `access_token` 1 to 8192 characters, `token_type` Bearer in any case, `expires_in` 1 to 86400, 60 when absent), cached for `min(expires_in, 3600) - 30` s (at least 10 s), fetched
+once at a time per server with 10 s between failed fetches; a `401` clears the cache unless it is a refusal of C2 by the server itself, so a wrong `jwtHeader` does not cost one fetch per call. It leaves only over `https`, for an approved connection or for a certificate that passes the `ca` validation before
+the approval. The request does not repeat after a `401` (the `jti` is one-time). Reference `scripts/lib/intermediary-token.mjs`, vectors `intermediary-token/`, `server-links/headers-*`.
+
+**Behind an intermediary.** The platform trusts the intermediary for the confidentiality and the integrity of the traffic between the gateway and the server: it sees the internal JWT, `X-MCP-Credential` and the body, and the JWT does not bind the body. Requirements for
+the intermediary, normative and checked by a conformance test: it does not retry `POST` or `DELETE`; it does not buffer streamed responses or store them in a cache; it passes `jwtHeader`, `X-MCP-Credential`, `X-MCP-Credential-Type`, `Mcp-Session-Id`, `MCP-Protocol-Version`,
+`Mcp-Name` and the body unchanged; it does not log the value of `jwtHeader`, `Authorization` or `X-MCP-Credential*`. A server with more than one replica needs a shared store of `jti`. The server may verify the token of the intermediary (issuer, `jwksUri` over `https`, audience, `RS256`, `PS256` or `ES256`,
+a tolerance of 30 s) after the internal JWT, for the MCP endpoint and the policy data, not for the manifest; a failure is `401` with `intermediary_token_missing` or `intermediary_token_invalid`, and the token grants nothing. A starter whose header is `Authorization` and whose verification is on does not start. Every authenticated answer
+carries `Cache-Control: no-store`. When `jwtHeader` of a server changes, the server and the gateway change in a short window in which each request is `401 missing_token`; the order of the change is in the documentation. The portal warns, when `jwtHeader` or `intermediary` is set for a server with `credential.required`, that credentials of users pass the
+intermediary. The view of a server shows `wellKnownLocation`, `jwtHeader` and `intermediary` only when they differ from the default, so the view of an existing server is byte for byte the one of 8.0.0.
+
 ### Policy data gate (CC-237, CC-249)
 
 The gateway pushes the policy data of a server to it (`POST /.well-known/mcp-policy-data`, body `PolicyData`: `revision`, `scopeMapping` reduced to the namespace of the server, `allowedClients`,
@@ -1467,6 +1492,8 @@ optional `filter` of the gateway. The audit never holds a URI, the arguments of 
 The new `event` values and reasons break a receiver that validates `event` strictly, so the SIEM schema is updated before the
 first agent exists. Vectors: `audit-events/*resource-read*`, `*prompt-get*`, `*agent*`, `*delegated*`, `*principal-type*`.
 
+**Connection options.** `authentication` of a server: `intermediary_token_missing`, `intermediary_token_invalid`. `admin_change`: `server_connection_options_updated` (with `jwtHeaderSet` and `intermediaryRef`, never a value). The description of `header_mismatch` is the `Mcp-Name` header of the request differing from `params.uri` (modern era). Vectors `audit-events/*intermediary*`, `*connection-options*`.
+
 ## Clarifications in 4.0.0
 
 - **The manifest is created at startup or at build time** (CC-140): the starter generates it at build time
@@ -1578,16 +1605,16 @@ handlers require an `X-XSRF-TOKEN` header equal to the `__Host-XSRF-TOKEN` cooki
 
 | Directory | Count | What it checks |
 | --- | --- | --- |
-| `jwt/` | 95 | the C2 receiver: 31 valid (one of them the manifest without a token), 64 rejections (12 of them about `resource`, `pty` and `act`, CC-260), 9 of them about the purpose `use` (`purpose-*`: a call token at the policy-data endpoint and the reverse, a policy-data token at the MCP endpoint, `use: manifest` as an unknown value, a missing or unknown `use`, `jti` replay, wrong audience) (signature, `kid`, test key and a `kid` with the `dev-` prefix (CC-137), `alg`, `iss`, `aud`, `exp` with skew, `iat`, lifetime, `jti`, the service variant, presence and match of `tool`, `rid` != `X-Request-Id`, claims `vs`/`vsc` rejected as `invalid_claims` (CC-173), an IdP token, MCP 2026-07-28 methods, the service variant outside the list, broker `authenticator` calls with `tool`) |
+| `jwt/` | 105 | the C2 receiver: 33 valid (one of them the manifest without a token), 72 rejections (12 of them about `resource`, `pty` and `act`; 8 about `jwtHeader` and the token of an intermediary), 9 of them about the purpose `use` (`purpose-*`: a call token at the policy-data endpoint and the reverse, a policy-data token at the MCP endpoint, `use: manifest` as an unknown value, a missing or unknown `use`, `jti` replay, wrong audience) (signature, `kid`, test key and a `kid` with the `dev-` prefix, `alg`, `iss`, `aud`, `exp` with skew, `iat`, lifetime, `jti`, the service variant, presence and match of `tool`, `rid` != `X-Request-Id`, claims `vs`/`vsc` rejected as `invalid_claims`, an IdP token, MCP 2026-07-28 methods, the service variant outside the list, broker `authenticator` calls with `tool`) |
 | `manifests/` | 153 | the C6 manifest: schema (including the required `title`), semantic rules, a closed and bounded `inputSchema`, a recomputed `definitionHash` |
 | `definition-hash/` | 22 | `definitionHash` (RFC 8785 + SHA-256), CC-004, CC-042 |
-| `audit-events/` | 167 | C8 events, including the ban on arguments, secrets, codes, seed and `otpauthUri`, control and bidi characters, rejected authentication (CC-071, CC-125), `authenticator`, the `filter` field (CC-174), resource reads, prompts and agent principals (CC-264), and the removed `virtualServer` and `virtual_server_change` as rejected |
+| `audit-events/` | 172 | C8 events, including the ban on arguments, secrets, codes, seed and `otpauthUri`, control and bidi characters, rejected authentication, `authenticator`, the `filter` field, resource reads, prompts and agent principals, and the removed `virtualServer` and `virtual_server_change` as rejected |
 | `tool-errors/` | 33 | every C10 code plus rejected cases (two shapes of `confirmation_required`, `confirmation_superseded`, `confirmation_blocked`, `confirmation_cancelled`) |
 | `policies-hash/` | 5 | `policiesHash` of `policies` and `resourceTypes` of a manifest (RFC 8785 + SHA-256, CC-232) |
 | `policy-data-gate/` | 21 | the rule that binds a server to approved policies and current policy data, with `policy_data_stale` for a server that is behind (CC-237, CC-249) |
 | `policy-data-push/` | 23 | the replacement rule of a push and the gateway sequence: push and one repeat, no third attempt, a refusal that is not retried (CC-249) |
 | `address-refusal/` | 70 | loopback, link-local, `169.254.169.254`, unspecified, multicast and limited broadcast in IPv4 and IPv6, the metadata addresses fd00:ec2::254, 100.100.100.200 and 192.0.0.192 (also in 6to4 and as inet_aton literals), configured refusals (`MCP_SERVER_REFUSED_ADDRESSES`), and behind IPv4-mapped, IPv4-compatible and NAT64 forms, URL literals, every resolved address, check before each connection (CC-249) |
-| `server-connection/` | 36 | first connection with every tool pending (`READ_ONLY` too), tool availability, `ca` renewal versus `pinned` change, approval of a connection (CC-249) |
+| `server-connection/` | 45 | first connection with every tool pending (`READ_ONLY` too), tool availability, `ca` renewal versus `pinned` change, approval of a connection, the options of the address and the connection, the `manifestReason` of a failed rule |
 | `certificate-fingerprint/` | 12 | SHA-256 over the DER of real certificates (`sha256:<lower-case hex>`), PEM re-wrapping, wrong inputs, the format (CC-249); random keys, `scripts/generate-certificate-vectors.mjs` is not part of `generate:vectors` |
 | `fixtures/` | - | not vectors: the neutral Notes fragment (`notes/`: schema, `resource-types.json`, policies) and the scope mappings that the Cedar vectors run on; the Jira fragment is `cedar/examples/systems/jira` |
 | `return-paths/` | 35 | `returnPath` of C4/C12 (CC-032); since 3.0.0 without the prefixes `/api`, `/s`, `/v`, `/.well-known`, since 5.0.0 also `/mcp` (CC-169; `/f/` is free) and without `.`/`..` segments and the semicolon, which servers read as a path parameter (CC-099) |
@@ -1619,6 +1646,10 @@ handlers require an `X-XSRF-TOKEN` header equal to the `__Host-XSRF-TOKEN` cooki
 | `idp-token-claims/` | 9 | IdP token claims: `vs` and `vsc` ignored, not copied into the internal JWT (CC-201) |
 | `oauth-metadata/` | 6 | the protected resource metadata document: `resource` without a query, a query ignored, `/v/` as `404` (CC-171, CC-187) |
 | `resource-uri/` | 21 | matching a requested URI to a URI template of RFC 6570 level 1 and to static resources: one decoding, byte equality of the expansion, `%2F`, hex case, query, fragment, userinfo, scheme case, `ABC\n` (CC-259) |
+| `server-links/` | 21 | the address of a well-known document (`origin` or under the path, the refusals of the path) and the headers of a request of the gateway with `jwtHeader` and an intermediary |
+| `header-name/` | 14 | the rule for the names that `jwtHeader` accepts: reserved names and prefixes |
+| `bound-secret/` | 10 | the files of the operator in `MCP_BOUND_SECRETS_DIR`: kind, binding to an origin, `https` only; dummy secrets |
+| `intermediary-token/` | 33 | the token of an intermediary: the answer of the token endpoint, the cache, the single flight and back-off, what a `401` clears, the gate of the fetch |
 | `prompt-render/` | 18 | `prompts/get` rendered by the gateway: literal substitution, optional argument, refusal of `<`, `>`, `{`, `}` and line breaks whatever the pattern of the author, one `-32602` for every refusal (CC-259) |
 
 Formats:
@@ -1638,6 +1669,12 @@ Formats:
   (`primitive-list`, `primitive-cursor`, `page`, `list-changed` with `primitives`) and `kill-switch/` (`kind` `primitive-switch` or `agent-switch`, no `kind` is the tool switch) say in `kind` which function
   of `scripts/lib/resources-endpoint.mjs`, `endpoint-aggregate.mjs`, `kill-switch.mjs` or `agents.mjs` produces `expected`. Files without a `kind` in `mcp-endpoint/`
   are the BFF answers.
+- **JWT vectors of the connection options.** A runner that has no setting for `verifier.header` (the broker, the gateway verifier of the BFF) or no `verifier.intermediary` skips the vectors that use it
+  (`jwt/custom-header-*`, `intermediary-*`, `valid-intermediary-token`); `request.authorization` is what arrived in `Authorization` when the internal JWT is read from another header,
+  `request.headerOccurrences` the number of occurrences of that header and `request.intermediaryToken` the token of the intermediary.
+- **Connection options:** the new directories have a `kind` (when they have several functions), `input` and `expected`, and a function of `scripts/lib` named in their row: `server-links` (`wellKnownUrl`, `requestHeaders`),
+  `header-name` (`headerNameDecision`), `bound-secret` (`boundSecretDecision`), `intermediary-token` (`tokenResponseDecision`, `cacheDecision`, `fetchPlan`, `on401`, `fetchGate`). `server-connection/` has the kinds `createServer` and
+  `connectionOptionsView`. `test/connector-vectors.test.mjs` runs them; the vectors with a secret use dummy values.
 - **The rest:** `description`, input data and `expected`; described in `cedar/entity-builder.md` (Cedar) and in the tests
   `test/*.test.mjs`, which are also the reference verifiers.
 
@@ -1809,7 +1846,7 @@ CI: releases are built and published by GitHub Actions (`.github/workflows/relea
 | Script | What it does |
 | --- | --- |
 | `npm run generate` | `openapi/bundled/` and the mocks from the OpenAPI |
-| `npm run generate:vectors` | deterministic vectors: manifests, hashes, audit, errors |
+| `npm run generate:vectors` | deterministic vectors: manifests, hashes, audit, errors, and the vectors of the connection options (`scripts/generate-connector-vectors.mjs`) |
 | `npm run generate:cedar` | builder, decision, result filter, resource check and id vectors (`scripts/lib/entity-builder.mjs`) |
 | `scripts/generate-jwt-vectors.mjs` | JWT vectors (ES256 signatures are random: running it changes every token) |
 | `scripts/generate-test-keys.mjs` | test keys; refuses to overwrite |

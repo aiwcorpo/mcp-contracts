@@ -5,6 +5,15 @@ Strict SemVer applies from 2.0.0. Releases 1.1.0 and 1.2.0 contained incompatibl
 their "Niezgodne z poprzednią wersją" sections and collected relative to 1.1.0 in the 2.0.0 section. Entries for released
 versions are historical and are kept in the language they were written in.
 
+## Unreleased
+
+Linia addytywna pakietu 3 (wpisy `proposed`, proponowana wersja 8.1.0): wdrożenie za pośrednikiem i drobne poprawki opisów.
+
+- Opcja serwera `wellKnownLocation` (`origin` albo `path`): ścieżki well-known obok punktu MCP, gdy pośrednik rozróżnia serwery ścieżką.
+- Wewnętrzny JWT w nagłówku `jwtHeader`, token pośrednika w `Authorization` (client credentials z pliku operatora w `MCP_BOUND_SECRETS_DIR`), model zaufania pośrednika.
+- Nowe wartości otwartego napisu `manifestReason`: `prompts_invalid`, `resources_invalid`, `resource_templates_invalid`.
+- Poprawki opisów: powód `blob_not_supported`, opis `header_mismatch`, odczyt list zasobów wariantem użytkownika, przykład `azp` w `jwt/valid-delegated-pty-act`.
+
 ## 8.0.0 - 2026-11-24
 
 Wydanie **major** z pakietem 1 (CC-258 ... CC-266, wpisy zaakceptowane 2026-11-20): zasoby, szablony zasobów, prompty i agent autonomiczny.
