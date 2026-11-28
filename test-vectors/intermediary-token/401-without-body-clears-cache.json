@@ -1,0 +1,10 @@
+{
+  "description": "No body at all.",
+  "kind": "on401",
+  "input": {
+    "body": null
+  },
+  "expected": {
+    "clearCache": true
+  }
+}

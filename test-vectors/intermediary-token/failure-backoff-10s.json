@@ -1,0 +1,12 @@
+{
+  "description": "After a failed fetch the next one is at the earliest 10 s later; the requests meanwhile end as for a missing token.",
+  "kind": "plan",
+  "input": {
+    "cached": null,
+    "secondsSinceFailure": 4
+  },
+  "expected": {
+    "action": "fail-without-token",
+    "lastError": "intermediary_token_failed"
+  }
+}

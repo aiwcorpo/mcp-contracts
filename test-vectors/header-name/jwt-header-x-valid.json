@@ -1,0 +1,10 @@
+{
+  "description": "An X- name that is not reserved.",
+  "input": {
+    "name": "X-Gateway-Token",
+    "use": "jwt-header"
+  },
+  "expected": {
+    "allowed": true
+  }
+}

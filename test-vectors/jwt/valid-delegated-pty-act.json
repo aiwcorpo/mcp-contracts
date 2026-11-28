@@ -1,6 +1,6 @@
 {
-  "description": "A delegated call: pty delegated with act {sub, azp} of the agent (defined in 8.0.0, not emitted by the gateway before stage T2).",
-  "token": "eyJhbGciOiJFUzI1NiIsImtpZCI6InRlc3QtZ3ctMjAyNi0xMC1hIiwidHlwIjoiSldUIn0.eyJpc3MiOiJodHRwczovL21jcC1nYXRld2F5LmludGVybmFsIiwiYXVkIjoibWNwLWppcmEiLCJ1c2UiOiJjYWxsIiwic3ViIjoiNmYxYzJhOWUtNGQ0Yi00YzUxLTlhNTMtMWUwZjBjN2QyYjExIiwidXNyIjoiamtvd2Fsc2tpIiwiZ3JwIjpbIm1jcC1qaXJhLXJlYWQiLCJtY3AtamlyYS13cml0ZSIsIm1jcC1qaXJhLXByb2otQUJDIl0sImF6cCI6ImNsYXVkZS1jb2RlIiwidG9vbCI6ImdldF9pc3N1ZSIsInJpZCI6IjAxOTJkMWIyLTdjM2EtN2Q0ZS04ZjEwLTJhM2I0YzVkNmU3ZiIsInBydiI6NDEsImlhdCI6MTc5MzAxNjAwMCwiZXhwIjoxNzkzMDE2MDYwLCJqdGkiOiIwMTkyZDFiMi03YzNhLTdmMDAtOWExMS0wMDAwMDAwMDAzMDUiLCJwdHkiOiJkZWxlZ2F0ZWQiLCJhY3QiOnsic3ViIjoiM2IwZjZjNTItOGYzZS00ZjBlLWI2YTItNWQ1YTFmMGU5YzExIiwiYXpwIjoiYWdlbnQtdHJpYWdlIn19.44g_cb7Xvq4crkif819lxsH5KaQU_Zd0qV5xfEPqBF6WL4Fpm0DT2EJcMvFaXrl33WHBcmLvMdcKjdYBOEXc1g",
+  "description": "A delegated call: pty delegated with act {sub, azp} of the agent (defined in 8.0.0, not emitted by the gateway before stage T2). azp is the agent client, equal to act.azp: the receiver checks it against allowedAgentClients, and the rule that ties azp to act.azp belongs to stage T2.",
+  "token": "eyJhbGciOiJFUzI1NiIsImtpZCI6InRlc3QtZ3ctMjAyNi0xMC1hIiwidHlwIjoiSldUIn0.eyJpc3MiOiJodHRwczovL21jcC1nYXRld2F5LmludGVybmFsIiwiYXVkIjoibWNwLWppcmEiLCJ1c2UiOiJjYWxsIiwic3ViIjoiNmYxYzJhOWUtNGQ0Yi00YzUxLTlhNTMtMWUwZjBjN2QyYjExIiwidXNyIjoiamtvd2Fsc2tpIiwiZ3JwIjpbIm1jcC1qaXJhLXJlYWQiLCJtY3AtamlyYS13cml0ZSIsIm1jcC1qaXJhLXByb2otQUJDIl0sImF6cCI6ImFnZW50LXRyaWFnZSIsInRvb2wiOiJnZXRfaXNzdWUiLCJyaWQiOiIwMTkyZDFiMi03YzNhLTdkNGUtOGYxMC0yYTNiNGM1ZDZlN2YiLCJwcnYiOjQxLCJpYXQiOjE3OTMwMTYwMDAsImV4cCI6MTc5MzAxNjA2MCwianRpIjoiMDE5MmQxYjItN2MzYS03ZjAwLTlhMTEtMDAwMDAwMDAwMzA1IiwicHR5IjoiZGVsZWdhdGVkIiwiYWN0Ijp7InN1YiI6IjNiMGY2YzUyLThmM2UtNGYwZS1iNmEyLTVkNWExZjBlOWMxMSIsImF6cCI6ImFnZW50LXRyaWFnZSJ9fQ.m1MFMoqIETVC4hMJvC9ElDrIUcbWf7I6D6PKQANv_BG03VFXf-ekkXqmHiWLd1m2EiK6uKHXiXu8lmQltdoenQ",
   "header": {
     "alg": "ES256",
     "kid": "test-gw-2026-10-a",
@@ -17,7 +17,7 @@
       "mcp-jira-write",
       "mcp-jira-proj-ABC"
     ],
-    "azp": "claude-code",
+    "azp": "agent-triage",
     "tool": "get_issue",
     "rid": "0192d1b2-7c3a-7d4e-8f10-2a3b4c5d6e7f",
     "prv": 41,

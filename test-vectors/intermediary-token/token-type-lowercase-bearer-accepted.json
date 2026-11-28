@@ -1,0 +1,17 @@
+{
+  "description": "token_type compares without regard to case.",
+  "kind": "response",
+  "input": {
+    "status": 200,
+    "bodyBytes": 120,
+    "body": {
+      "access_token": "test-access-token-0001",
+      "token_type": "bearer",
+      "expires_in": 300
+    }
+  },
+  "expected": {
+    "accepted": true,
+    "expiresIn": 300
+  }
+}

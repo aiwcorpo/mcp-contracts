@@ -1,0 +1,13 @@
+{
+  "description": "A 401 that is a refusal of C2 of the server (here a replay) does not clear the cache.",
+  "kind": "on401",
+  "input": {
+    "body": {
+      "error": "unauthenticated",
+      "reason": "replayed_jti"
+    }
+  },
+  "expected": {
+    "clearCache": false
+  }
+}

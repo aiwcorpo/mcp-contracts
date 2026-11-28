@@ -1,0 +1,12 @@
+{
+  "description": "The default location is the origin of internalUrl, as before: the well-known paths are not under the path.",
+  "kind": "well-known",
+  "input": {
+    "internalUrl": "https://mcp-jira.corp.local:8443/mcp/jira",
+    "location": "origin",
+    "name": "mcp-manifest"
+  },
+  "expected": {
+    "url": "https://mcp-jira.corp.local:8443/.well-known/mcp-manifest"
+  }
+}

@@ -1,0 +1,15 @@
+{
+  "description": "jwtHeader authorization is Authorization: the internal JWT goes there as Bearer and the token of the intermediary is not sent in the same header.",
+  "kind": "headers",
+  "input": {
+    "request": "mcp",
+    "jwtHeader": "authorization",
+    "intermediary": true
+  },
+  "expected": {
+    "headers": {
+      "Authorization": "Bearer <internal-jwt>"
+    },
+    "intermediaryToken": "withheld"
+  }
+}

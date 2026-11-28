@@ -1,0 +1,26 @@
+{
+  "description": "allowPlainHttp true: the token would go in clear text.",
+  "input": {
+    "kind": "intermediary",
+    "file": {
+      "kind": "intermediary",
+      "tokenUrl": "https://idp.proxy.corp.local/oauth/token",
+      "clientId": "platform-gateway",
+      "clientSecret": "test-client-secret-0001",
+      "origins": [
+        "https://gateway.corp.local"
+      ],
+      "scope": "mcp",
+      "audience": "mcp-servers"
+    },
+    "request": {
+      "internalUrl": "https://gateway.corp.local/jira/mcp",
+      "allowPlainHttp": true,
+      "jwtHeader": "X-Gateway-Token"
+    }
+  },
+  "expected": {
+    "ok": false,
+    "reason": "intermediary_requires_tls"
+  }
+}

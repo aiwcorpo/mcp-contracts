@@ -1,0 +1,20 @@
+{
+  "description": "Never over http, even for an approved connection.",
+  "kind": "headers",
+  "input": {
+    "request": "mcp",
+    "jwtHeader": "X-Gateway-Token",
+    "intermediary": true,
+    "scheme": "http",
+    "connection": {
+      "approved": true,
+      "validatesAsCa": false
+    }
+  },
+  "expected": {
+    "headers": {
+      "X-Gateway-Token": "<internal-jwt>"
+    },
+    "intermediaryToken": "withheld"
+  }
+}

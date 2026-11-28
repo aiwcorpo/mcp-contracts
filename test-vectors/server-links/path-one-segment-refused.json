@@ -1,0 +1,12 @@
+{
+  "description": "One segment is a refusal, not a silent return to the origin: at the origin lies the manifest of a server exposed at the root, or none.",
+  "kind": "well-known",
+  "input": {
+    "internalUrl": "https://gateway.corp.local/mcp",
+    "location": "path",
+    "name": "mcp-manifest"
+  },
+  "expected": {
+    "refused": "internal_url_path_invalid"
+  }
+}

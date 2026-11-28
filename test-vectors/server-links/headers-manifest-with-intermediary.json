@@ -1,0 +1,15 @@
+{
+  "description": "The manifest carries no internal JWT, but behind an intermediary the token of the intermediary may arrive in Authorization.",
+  "kind": "headers",
+  "input": {
+    "request": "manifest",
+    "jwtHeader": "X-Gateway-Token",
+    "intermediary": true
+  },
+  "expected": {
+    "headers": {
+      "Authorization": "Bearer <intermediary-token>"
+    },
+    "intermediaryToken": "sent"
+  }
+}

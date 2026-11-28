@@ -1,0 +1,12 @@
+{
+  "description": "A 401 of the intermediary itself (no reason of C2 in the body).",
+  "kind": "on401",
+  "input": {
+    "body": {
+      "message": "Unauthorized"
+    }
+  },
+  "expected": {
+    "clearCache": true
+  }
+}

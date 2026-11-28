@@ -1,0 +1,12 @@
+{
+  "description": "The same base for the policy data.",
+  "kind": "well-known",
+  "input": {
+    "internalUrl": "https://gateway.corp.local/jira/mcp",
+    "location": "path",
+    "name": "mcp-policy-data"
+  },
+  "expected": {
+    "url": "https://gateway.corp.local/jira/.well-known/mcp-policy-data"
+  }
+}

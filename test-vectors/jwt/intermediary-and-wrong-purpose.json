@@ -1,0 +1,48 @@
+{
+  "description": "The internal JWT is checked first: a token of the wrong purpose stays wrong_purpose whatever the token of the intermediary says.",
+  "token": "eyJhbGciOiJFUzI1NiIsImtpZCI6InRlc3QtZ3ctMjAyNi0xMC1hIiwidHlwIjoiSldUIn0.eyJpc3MiOiJodHRwczovL21jcC1nYXRld2F5LmludGVybmFsIiwiYXVkIjoibWNwLWppcmEiLCJ1c2UiOiJwb2xpY3ktZGF0YSIsInN1YiI6InN5c3RlbTptY3AtZ2F0ZXdheSIsImdycCI6W10sInJpZCI6IjAxOTJkMWIyLTdjM2EtN2Q0ZS04ZjEwLTJhM2I0YzVkNmU4MCIsInBydiI6NDEsImlhdCI6MTc5MzAxNjAwMCwiZXhwIjoxNzkzMDE2MDYwLCJqdGkiOiIwMTkyZDFiMi03YzNhLTdmMDAtOWExMS0wMDAwMDAwMDAzMzYifQ.Hf5owIBAwnFkm9RmHEVXLN8J6X4vsOJOwlZBlpjprmFCCeP1M8vdJxHCcJuDtCdDVLsiFMsRMH_GrsnIpHvwpg",
+  "header": {
+    "alg": "ES256",
+    "kid": "test-gw-2026-10-a",
+    "typ": "JWT"
+  },
+  "claims": {
+    "iss": "https://mcp-gateway.internal",
+    "aud": "mcp-jira",
+    "use": "policy-data",
+    "sub": "system:mcp-gateway",
+    "grp": [],
+    "rid": "0192d1b2-7c3a-7d4e-8f10-2a3b4c5d6e80",
+    "prv": 41,
+    "iat": 1793016000,
+    "exp": 1793016060,
+    "jti": "0192d1b2-7c3a-7f00-9a11-000000000336"
+  },
+  "verifier": {
+    "issuer": "https://mcp-gateway.internal",
+    "audience": "mcp-jira",
+    "jwks": "keys/test-gateway-jwks.json",
+    "now": "2026-10-26T12:00:10Z",
+    "clockSkewSeconds": 30,
+    "maxLifetimeSeconds": 60,
+    "seenJtis": [],
+    "allowTestKeys": true,
+    "header": "X-Gateway-Token",
+    "intermediary": {
+      "issuer": "https://intermediary.corp.local",
+      "jwks": "keys/test-idp-jwks.json",
+      "audience": "mcp-jira"
+    }
+  },
+  "request": {
+    "kind": "jsonrpc",
+    "method": "tools/list",
+    "xRequestId": "0192d1b2-7c3a-7d4e-8f10-2a3b4c5d6e80",
+    "intermediaryToken": "eyJhbGciOiJFUzI1NiIsImtpZCI6InRlc3QtaWRwLWNvcnAiLCJ0eXAiOiJKV1QifQ.eyJpc3MiOiJodHRwczovL2ludGVybWVkaWFyeS5jb3JwLmxvY2FsIiwiYXVkIjoiYW5vdGhlci1hcGkiLCJpYXQiOjE3OTMwMTYwMDAsImV4cCI6MTc5MzAxNjMwMH0.meddAyfsjtOQllJ8QmlY_Zj4cimN1oBNUp-M-OdjniNUiwCw55xt1kVkwf1V8XmaN-4YsytxKoioZ1XQlwKZnA"
+  },
+  "expected": {
+    "valid": false,
+    "httpStatus": 401,
+    "reason": "wrong_purpose"
+  }
+}

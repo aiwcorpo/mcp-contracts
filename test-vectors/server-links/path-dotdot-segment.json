@@ -1,0 +1,12 @@
+{
+  "description": "A dot-dot segment is refused (the URL parser would resolve it, so the rule looks at the text).",
+  "kind": "well-known",
+  "input": {
+    "internalUrl": "https://gateway.corp.local/jira/%2e%2e/mcp",
+    "location": "path",
+    "name": "mcp-manifest"
+  },
+  "expected": {
+    "refused": "internal_url_path_invalid"
+  }
+}

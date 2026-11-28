@@ -1,0 +1,12 @@
+{
+  "description": "The token is used until 30 s before it expires: 300 s gives 270 s.",
+  "kind": "cache",
+  "input": {
+    "expiresIn": 300,
+    "ageSeconds": 269
+  },
+  "expected": {
+    "ttlSeconds": 270,
+    "usable": true
+  }
+}

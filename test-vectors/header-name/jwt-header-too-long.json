@@ -1,0 +1,11 @@
+{
+  "description": "A name of 65 characters.",
+  "input": {
+    "name": "X-aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+    "use": "jwt-header"
+  },
+  "expected": {
+    "allowed": false,
+    "reason": "jwt_header_not_allowed"
+  }
+}

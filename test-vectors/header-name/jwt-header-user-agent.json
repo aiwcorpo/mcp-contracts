@@ -1,0 +1,11 @@
+{
+  "description": "An intermediary logs User-Agent: a JWT would reach an access log.",
+  "input": {
+    "name": "User-Agent",
+    "use": "jwt-header"
+  },
+  "expected": {
+    "allowed": false,
+    "reason": "jwt_header_not_allowed"
+  }
+}

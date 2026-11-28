@@ -1,0 +1,8 @@
+{
+  "description": "Nothing cached, nothing in flight.",
+  "kind": "plan",
+  "input": {},
+  "expected": {
+    "action": "fetch"
+  }
+}

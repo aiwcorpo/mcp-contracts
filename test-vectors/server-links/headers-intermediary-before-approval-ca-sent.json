@@ -1,0 +1,19 @@
+{
+  "description": "Before the approval, a certificate that passes the ca validation (chain and host name) gets the token.",
+  "kind": "headers",
+  "input": {
+    "request": "manifest",
+    "jwtHeader": "X-Gateway-Token",
+    "intermediary": true,
+    "connection": {
+      "approved": false,
+      "validatesAsCa": true
+    }
+  },
+  "expected": {
+    "headers": {
+      "Authorization": "Bearer <intermediary-token>"
+    },
+    "intermediaryToken": "sent"
+  }
+}

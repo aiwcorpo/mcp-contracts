@@ -1,0 +1,15 @@
+{
+  "description": "A server with the verification of the token of an intermediary: the token in Authorization failed its checks. Closed list of fields of an authentication event; no token, no issuer.",
+  "expected": {
+    "valid": true
+  },
+  "event": {
+    "ts": "2026-10-26T20:00:00.123Z",
+    "requestId": "0192d1b2-7c3a-7d4e-8f10-2a3b4c5d6e7f",
+    "component": "server",
+    "componentId": "mcp-jira",
+    "event": "authentication",
+    "reason": "intermediary_token_invalid",
+    "outcome": "denied"
+  }
+}

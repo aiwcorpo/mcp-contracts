@@ -1,0 +1,11 @@
+{
+  "description": "A name with a character outside letters, digits and hyphens.",
+  "input": {
+    "name": "X-Gateway_Token",
+    "use": "jwt-header"
+  },
+  "expected": {
+    "allowed": false,
+    "reason": "jwt_header_not_allowed"
+  }
+}

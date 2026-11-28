@@ -1,0 +1,21 @@
+{
+  "description": "A file of the operator of another kind is never used for the intermediary: a reference to another secret is a refusal, not the sending of it.",
+  "input": {
+    "kind": "intermediary",
+    "file": {
+      "kind": "discovery",
+      "foreignUrl": "https://wiki.corp.local/mcp",
+      "headerName": "Api-Key",
+      "headerValue": "test-header-value-0001"
+    },
+    "request": {
+      "internalUrl": "https://gateway.corp.local/jira/mcp",
+      "allowPlainHttp": false,
+      "jwtHeader": "X-Gateway-Token"
+    }
+  },
+  "expected": {
+    "ok": false,
+    "reason": "intermediary_secret_invalid"
+  }
+}

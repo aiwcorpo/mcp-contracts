@@ -1,0 +1,19 @@
+{
+  "description": "The rules of static resources.",
+  "kind": "createServer",
+  "input": {
+    "createServer": {
+      "internalUrl": "https://mcp-wiki.corp.local/mcp",
+      "manifest": {
+        "failedRule": "resource-uri-scheme"
+      }
+    }
+  },
+  "expected": {
+    "status": 422,
+    "error": "server_rejected",
+    "reason": "manifest_invalid",
+    "manifestReason": "resources_invalid",
+    "created": false
+  }
+}

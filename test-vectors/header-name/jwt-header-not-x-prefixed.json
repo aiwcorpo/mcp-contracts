@@ -1,0 +1,11 @@
+{
+  "description": "jwtHeader is Authorization or an X- name.",
+  "input": {
+    "name": "Gateway-Token",
+    "use": "jwt-header"
+  },
+  "expected": {
+    "allowed": false,
+    "reason": "jwt_header_not_allowed"
+  }
+}

@@ -1,0 +1,11 @@
+{
+  "description": "A header of the MCP protocol.",
+  "input": {
+    "name": "Mcp-Session-Id",
+    "use": "jwt-header"
+  },
+  "expected": {
+    "allowed": false,
+    "reason": "jwt_header_not_allowed"
+  }
+}

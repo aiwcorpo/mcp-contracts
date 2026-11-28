@@ -1,0 +1,18 @@
+{
+  "description": "A rule that keeps the older reasons has no new manifestReason.",
+  "kind": "createServer",
+  "input": {
+    "createServer": {
+      "internalUrl": "https://mcp-wiki.corp.local/mcp",
+      "manifest": {
+        "failedRule": "definition-hash-matches"
+      }
+    }
+  },
+  "expected": {
+    "status": 422,
+    "error": "server_rejected",
+    "reason": "manifest_invalid",
+    "created": false
+  }
+}

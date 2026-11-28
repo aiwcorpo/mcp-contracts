@@ -1,0 +1,12 @@
+{
+  "description": "With path the document is next to the MCP endpoint: /s/mcp-jira/mcp gives the base /s/mcp-jira.",
+  "kind": "well-known",
+  "input": {
+    "internalUrl": "https://connector.platform.local:8443/s/mcp-jira/mcp",
+    "location": "path",
+    "name": "mcp-manifest"
+  },
+  "expected": {
+    "url": "https://connector.platform.local:8443/s/mcp-jira/.well-known/mcp-manifest"
+  }
+}

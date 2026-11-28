@@ -21,6 +21,27 @@ function isOpenEndpoint(request) {
   return request.kind === 'http' && request.method === 'GET' && request.path === '/.well-known/mcp-manifest';
 }
 
+// the optional token of an intermediary, checked after the internal JWT. `verifier.intermediary` is { issuer, jwks, audience }.
+async function intermediaryReason(vector) {
+  const { verifier, request } = vector;
+  if (verifier.intermediary === undefined) return null;
+  const token = request.intermediaryToken;
+  if (!token) return 'intermediary_token_missing';
+  try {
+    const header = JSON.parse(Buffer.from(token.split('.')[0], 'base64url'));
+    const jwk = readJson('test-vectors', verifier.intermediary.jwks).keys.find((k) => k.kid === header.kid);
+    const { payload } = await compactVerify(token, await importJWK(jwk, 'ES256'), { algorithms: ['RS256', 'PS256', 'ES256'] });
+    const claims = JSON.parse(Buffer.from(payload));
+    const now = Date.parse(verifier.now) / 1000;
+    const audiences = Array.isArray(claims.aud) ? claims.aud : [claims.aud];
+    if (claims.iss !== verifier.intermediary.issuer || !audiences.includes(verifier.intermediary.audience)) return 'intermediary_token_invalid';
+    if (now > claims.exp + 30 || (claims.nbf !== undefined && claims.nbf > now + 30)) return 'intermediary_token_invalid';
+    return null;
+  } catch {
+    return 'intermediary_token_invalid';
+  }
+}
+
 // CC-249: the purpose an endpoint requires. Everything that is not the policy-data endpoint of a server is a call.
 function purposeOf(request) {
   if (request.kind === 'http' && request.method === 'POST' && request.path === '/.well-known/mcp-policy-data') return 'policy-data';
@@ -32,7 +53,11 @@ function purposeOf(request) {
 async function verify(vector) {
   const { token, verifier, request } = vector;
   if (isOpenEndpoint(request)) return null;
+  // with a header other than Authorization the internal JWT is read only from it: exactly one occurrence, a bare compact JWS. A token in
+  // Authorization is never taken for the internal JWT (request.authorization is what arrived there).
+  const customHeader = verifier.header !== undefined && verifier.header !== 'Authorization';
   if (!token) return 'missing_token';
+  if (customHeader && (/\s/.test(token) || (request.headerOccurrences ?? 1) !== 1)) return 'malformed';
   const parts = token.split('.');
   if (parts.length !== 3) return 'malformed';
   const header = JSON.parse(Buffer.from(parts[0], 'base64url'));
@@ -82,7 +107,7 @@ async function verify(vector) {
   if (resourceRead && claims.resource !== request.uri) return 'resource_mismatch';
   // CC-226: a sidecar of an adapter that gets a tools/call without the classification refuses it (fail-closed, as a tool without a classification counts as DESTRUCTIVE).
   if (verifier.receiverMode === 'adapter' && toolCall && claims.mcp_risk === undefined) return 'classification_missing';
-  return null;
+  return intermediaryReason(vector);
 }
 
 const vectors = listJson('test-vectors', 'jwt');
@@ -98,7 +123,8 @@ test('every C2 rejection case is covered', () => {
   for (const reason of ['missing_token', 'bad_signature', 'unknown_kid', 'alg_not_allowed', 'wrong_issuer',
     'wrong_audience', 'expired', 'replayed_jti', 'service_token_not_allowed', 'tool_mismatch',
     'invalid_claims', 'lifetime_too_long', 'not_yet_valid', 'request_id_mismatch', 'tool_missing',
-    'tool_not_allowed', 'test_key_not_allowed', 'wrong_purpose', 'resource_missing', 'resource_not_allowed', 'resource_mismatch']) {
+    'tool_not_allowed', 'test_key_not_allowed', 'wrong_purpose', 'resource_missing', 'resource_not_allowed', 'resource_mismatch',
+    'intermediary_token_missing', 'intermediary_token_invalid']) {
     assert.ok(reasons.has(reason), `no vector for ${reason}`);
   }
 });

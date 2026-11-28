@@ -80,7 +80,7 @@ function verifier(overrides = {}) {
 
 function decode(token) {
   if (!token) return { header: null, claims: null };
-  const [h, p] = token.split('.');
+  const [h, p] = token.replace(/^Bearer /, '').split('.');
   return { header: JSON.parse(Buffer.from(h, 'base64url')), claims: JSON.parse(Buffer.from(p, 'base64url')) };
 }
 
@@ -378,8 +378,8 @@ await add('valid-list-resources-service', 'resources/templates/list without a se
 await add('valid-agent-pty', 'An autonomous agent: pty agent, sub of the service account, usr its preferred_username, azp the client agent-<slug>, no mfa and no act (CC-260).', {
   token: await sign(userClaims({ sub: AGENT_SUB, usr: 'service-account-agent-triage', azp: 'agent-triage', pty: 'agent', grp: ['mcp-jira-read'], jti: jtiOf(304) }), 'test-gateway-jwt-a'),
   request: toolsCall('get_issue'), valid: true });
-await add('valid-delegated-pty-act', 'A delegated call: pty delegated with act {sub, azp} of the agent (defined in 8.0.0, not emitted by the gateway before stage T2).', {
-  token: await sign(userClaims({ pty: 'delegated', act: { sub: AGENT_SUB, azp: 'agent-triage' }, jti: jtiOf(305) }), 'test-gateway-jwt-a'),
+await add('valid-delegated-pty-act', 'A delegated call: pty delegated with act {sub, azp} of the agent (defined in 8.0.0, not emitted by the gateway before stage T2). azp is the agent client, equal to act.azp: the receiver checks it against allowedAgentClients, and the rule that ties azp to act.azp belongs to stage T2.', {
+  token: await sign(userClaims({ pty: 'delegated', azp: 'agent-triage', act: { sub: AGENT_SUB, azp: 'agent-triage' }, jti: jtiOf(305) }), 'test-gateway-jwt-a'),
   request: toolsCall('get_issue'), valid: true });
 await add('valid-broker-resolve-resource', 'Broker resolve that serves resources/read: exactly one of tool and resource, here resource.', {
   token: await sign(userWithoutTool({ aud: 'mcp-credential-broker', resource: TICKET_URI, jti: jtiOf(306) }), 'test-gateway-jwt-a'),
@@ -427,6 +427,37 @@ await add('broker-resolve-agent-resource', 'An agent token at broker resolve for
 await add('broker-resolve-delegated-without-act', 'pty delegated without act at broker resolve: invalid_claims, so the broker answers 401 (CC-261).', {
   token: await sign(userClaims({ pty: 'delegated', aud: 'mcp-credential-broker', jti: jtiOf(324) }), 'test-gateway-jwt-a'),
   request: http('POST', '/v1/credentials/resolve'), verifierOverrides: { audience: 'mcp-credential-broker' }, valid: false, reason: 'invalid_claims' });
+// ----- connection options: jwtHeader and the token of an intermediary -----
+const intermediaryConfig = { issuer: 'https://intermediary.corp.local', jwks: 'keys/test-idp-jwks.json', audience: 'mcp-jira' };
+const intermediaryToken = (overrides = {}) => sign({ iss: 'https://intermediary.corp.local', aud: 'mcp-jira', iat: T0, exp: T0 + 300, ...overrides }, 'test-idp-corp');
+const HEADER = { header: 'X-Gateway-Token' };
+const bareToken = await sign(userClaims({ jti: jtiOf(330) }), 'test-gateway-jwt-a');
+await add('custom-header-valid', 'jwtHeader X-Gateway-Token: the server reads the internal JWT only from that header, a bare compact JWS without a scheme.', {
+  token: bareToken, request: toolsCall('get_issue'), verifierOverrides: HEADER, valid: true });
+await add('custom-header-with-bearer-prefix-malformed', 'A scheme in a header other than Authorization is malformed: there the value is the compact JWS alone.', {
+  token: `Bearer ${bareToken}`, request: toolsCall('get_issue'), verifierOverrides: HEADER, valid: false, reason: 'malformed' });
+await add('custom-header-twice-malformed', 'Exactly one occurrence of the header: two are malformed.', {
+  token: bareToken, request: { ...toolsCall('get_issue'), headerOccurrences: 2 }, verifierOverrides: HEADER, valid: false, reason: 'malformed' });
+await add('custom-header-token-only-in-authorization', 'A server set to X-Gateway-Token never takes a token in Authorization for the internal JWT: with the header absent the answer is missing_token.', {
+  token: null, request: { ...toolsCall('get_issue'), authorization: `Bearer ${bareToken}` }, verifierOverrides: HEADER, valid: false, reason: 'missing_token' });
+await add('valid-intermediary-token', 'The optional token of an intermediary in Authorization: Bearer next to the internal JWT in its own header; both pass.', {
+  token: await sign(userClaims({ jti: jtiOf(331) }), 'test-gateway-jwt-a'), request: { ...toolsCall('get_issue'), intermediaryToken: await intermediaryToken() },
+  verifierOverrides: { ...HEADER, intermediary: intermediaryConfig }, valid: true });
+await add('intermediary-missing', 'The verification of the token of the intermediary is on and Authorization carries none: intermediary_token_missing.', {
+  token: await sign(userClaims({ jti: jtiOf(332) }), 'test-gateway-jwt-a'), request: toolsCall('get_issue'),
+  verifierOverrides: { ...HEADER, intermediary: intermediaryConfig }, valid: false, reason: 'intermediary_token_missing' });
+await add('intermediary-wrong-issuer', 'A token of another issuer.', {
+  token: await sign(userClaims({ jti: jtiOf(333) }), 'test-gateway-jwt-a'), request: { ...toolsCall('get_issue'), intermediaryToken: await intermediaryToken({ iss: 'https://elsewhere.corp.local' }) },
+  verifierOverrides: { ...HEADER, intermediary: intermediaryConfig }, valid: false, reason: 'intermediary_token_invalid' });
+await add('intermediary-wrong-audience', 'A token whose audience does not contain the configured one.', {
+  token: await sign(userClaims({ jti: jtiOf(334) }), 'test-gateway-jwt-a'), request: { ...toolsCall('get_issue'), intermediaryToken: await intermediaryToken({ aud: 'another-api' }) },
+  verifierOverrides: { ...HEADER, intermediary: intermediaryConfig }, valid: false, reason: 'intermediary_token_invalid' });
+await add('intermediary-expired', 'An expired token (the tolerance is 30 s).', {
+  token: await sign(userClaims({ jti: jtiOf(335) }), 'test-gateway-jwt-a'), request: { ...toolsCall('get_issue'), intermediaryToken: await intermediaryToken({ iat: T0 - 600, exp: T0 - 300 }) },
+  verifierOverrides: { ...HEADER, intermediary: intermediaryConfig }, valid: false, reason: 'intermediary_token_invalid' });
+await add('intermediary-and-wrong-purpose', 'The internal JWT is checked first: a token of the wrong purpose stays wrong_purpose whatever the token of the intermediary says.', {
+  token: await sign(serviceClaims({ use: 'policy-data', jti: jtiOf(336) }), 'test-gateway-jwt-a'), request: { ...rpc('tools/list'), intermediaryToken: await intermediaryToken({ aud: 'another-api' }) },
+  verifierOverrides: { ...HEADER, intermediary: intermediaryConfig }, valid: false, reason: 'wrong_purpose' });
 fresh = false;
 
 mkdirSync(path('test-vectors', 'jwt'), { recursive: true });

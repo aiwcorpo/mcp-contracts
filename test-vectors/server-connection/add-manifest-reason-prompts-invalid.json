@@ -1,0 +1,19 @@
+{
+  "description": "A failed rule of the prompts gets its own manifestReason.",
+  "kind": "createServer",
+  "input": {
+    "createServer": {
+      "internalUrl": "https://mcp-wiki.corp.local/mcp",
+      "manifest": {
+        "failedRule": "prompts-valid"
+      }
+    }
+  },
+  "expected": {
+    "status": 422,
+    "error": "server_rejected",
+    "reason": "manifest_invalid",
+    "manifestReason": "prompts_invalid",
+    "created": false
+  }
+}

@@ -1,0 +1,14 @@
+{
+  "description": "Without the option the manifest is at the origin, as before.",
+  "kind": "createServer",
+  "input": {
+    "createServer": {
+      "internalUrl": "https://gateway.corp.local/mcp"
+    }
+  },
+  "expected": {
+    "status": 201,
+    "manifestPulledFrom": "https://gateway.corp.local/.well-known/mcp-manifest",
+    "created": true
+  }
+}

@@ -1,0 +1,15 @@
+{
+  "description": "Any status other than 200.",
+  "kind": "response",
+  "input": {
+    "status": 401,
+    "bodyBytes": 20,
+    "body": {
+      "error": "invalid_client"
+    }
+  },
+  "expected": {
+    "accepted": false,
+    "lastTokenError": "intermediary_token_rejected"
+  }
+}

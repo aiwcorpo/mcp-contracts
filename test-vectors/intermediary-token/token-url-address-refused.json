@@ -1,0 +1,14 @@
+{
+  "description": "The host of tokenUrl resolves to a link-local address: the address rule refuses it before the fetch.",
+  "kind": "gate",
+  "input": {
+    "fileState": "valid",
+    "resolved": [
+      "169.254.169.254"
+    ]
+  },
+  "expected": {
+    "fetch": false,
+    "lastTokenError": "intermediary_address_refused"
+  }
+}

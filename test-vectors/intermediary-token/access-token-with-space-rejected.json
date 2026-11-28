@@ -1,0 +1,17 @@
+{
+  "description": "access_token has characters outside [!-~].",
+  "kind": "response",
+  "input": {
+    "status": 200,
+    "bodyBytes": 120,
+    "body": {
+      "access_token": "a b",
+      "token_type": "Bearer",
+      "expires_in": 300
+    }
+  },
+  "expected": {
+    "accepted": false,
+    "lastTokenError": "intermediary_token_rejected"
+  }
+}

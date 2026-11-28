@@ -1,5 +1,6 @@
 // Reference of what an administrator sees and what the gateway serves while a server is being connected (CC-249).
 // Used by the vectors in test-vectors/server-connection.
+import { wellKnownUrl } from './server-links.mjs';
 
 /**
  * The state right after `POST /admin/v1/servers`: the manifest was pulled and nothing is approved. `tools` is [{ name, risk }]. Every tool is
@@ -94,4 +95,40 @@ export function emissionDecision({ receiver, contractsVersion, confirmedBrokerVe
   const version = receiver === 'broker' ? confirmedBrokerVersion : contractsVersion;
   if (atLeast(version, CLAIMS_RELEASE)) return { emit: true };
   return { emit: false, errorCode: 'upstream_unavailable', auditReason: 'contracts_version_unsupported' };
+}
+
+const MANIFEST_REASONS = {
+  'prompts-valid': 'prompts_invalid',
+  'prompt-placeholders-declared': 'prompts_invalid',
+  'resources-valid': 'resources_invalid',
+  'resource-uri-scheme': 'resources_invalid',
+  'resource-templates-valid': 'resource_templates_invalid',
+  'uri-template-level1': 'resource_templates_invalid',
+  'uri-variables-bound': 'resource_templates_invalid',
+};
+
+/** The manifestReason of a rule of the manifest that fails; undefined for the rules that keep the older reasons or none. */
+export const manifestReasonOf = (rule) => MANIFEST_REASONS[rule];
+
+/**
+ * createServer for the options of the address and the manifest it meets. `manifest` is { failedRule? }. The path rule
+ * of wellKnownLocation path comes right after the syntax of the URL, before anything is resolved.
+ */
+export function createServerDecision({ internalUrl, wellKnownLocation = 'origin', manifest = {} }) {
+  const manifestUrl = wellKnownUrl(internalUrl, wellKnownLocation, 'mcp-manifest');
+  if (manifestUrl.refused !== undefined) return { status: 422, error: 'server_rejected', reason: manifestUrl.refused, created: false };
+  if (manifest.failedRule !== undefined) {
+    const manifestReason = manifestReasonOf(manifest.failedRule);
+    return { status: 422, error: 'server_rejected', reason: 'manifest_invalid', ...(manifestReason !== undefined && { manifestReason }), created: false };
+  }
+  return { status: 201, manifestPulledFrom: manifestUrl.url, created: true };
+}
+
+/** The fields of the view of a server that carry the options of the connection: absent at the default value (R1), so the view of an older server is as in 8.0.0. */
+export function connectionOptionsView({ wellKnownLocation = 'origin', jwtHeader = 'Authorization', intermediary }) {
+  return {
+    ...(wellKnownLocation !== 'origin' && { wellKnownLocation }),
+    ...(jwtHeader !== 'Authorization' && { jwtHeader }),
+    ...(intermediary !== undefined && { intermediary }),
+  };
 }

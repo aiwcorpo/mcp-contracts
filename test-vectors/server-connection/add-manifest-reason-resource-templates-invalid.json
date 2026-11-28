@@ -1,0 +1,19 @@
+{
+  "description": "A failed rule of the resource templates gets its own manifestReason.",
+  "kind": "createServer",
+  "input": {
+    "createServer": {
+      "internalUrl": "https://mcp-wiki.corp.local/mcp",
+      "manifest": {
+        "failedRule": "uri-variables-bound"
+      }
+    }
+  },
+  "expected": {
+    "status": 422,
+    "error": "server_rejected",
+    "reason": "manifest_invalid",
+    "manifestReason": "resource_templates_invalid",
+    "created": false
+  }
+}

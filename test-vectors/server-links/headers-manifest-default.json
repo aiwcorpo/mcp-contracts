@@ -1,0 +1,11 @@
+{
+  "description": "The manifest without options carries nothing.",
+  "kind": "headers",
+  "input": {
+    "request": "manifest"
+  },
+  "expected": {
+    "headers": {},
+    "intermediaryToken": "none"
+  }
+}

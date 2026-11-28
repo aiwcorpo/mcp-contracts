@@ -1,0 +1,17 @@
+{
+  "description": "Before the approval of the connection, with a certificate that does not validate as ca (a pinned proposal), the token of the intermediary is not sent.",
+  "kind": "headers",
+  "input": {
+    "request": "manifest",
+    "jwtHeader": "X-Gateway-Token",
+    "intermediary": true,
+    "connection": {
+      "approved": false,
+      "validatesAsCa": false
+    }
+  },
+  "expected": {
+    "headers": {},
+    "intermediaryToken": "withheld"
+  }
+}

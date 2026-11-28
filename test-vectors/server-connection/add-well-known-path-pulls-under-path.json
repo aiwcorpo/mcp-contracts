@@ -1,0 +1,15 @@
+{
+  "description": "wellKnownLocation path: the manifest is pulled next to the MCP endpoint.",
+  "kind": "createServer",
+  "input": {
+    "createServer": {
+      "internalUrl": "https://gateway.corp.local/jira/mcp",
+      "wellKnownLocation": "path"
+    }
+  },
+  "expected": {
+    "status": 201,
+    "manifestPulledFrom": "https://gateway.corp.local/jira/.well-known/mcp-manifest",
+    "created": true
+  }
+}

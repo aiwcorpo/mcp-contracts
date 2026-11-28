@@ -1,0 +1,12 @@
+{
+  "description": "A deeper path keeps all segments but the last.",
+  "kind": "well-known",
+  "input": {
+    "internalUrl": "https://gateway.corp.local/a/b/c/mcp",
+    "location": "path",
+    "name": "mcp-manifest"
+  },
+  "expected": {
+    "url": "https://gateway.corp.local/a/b/c/.well-known/mcp-manifest"
+  }
+}

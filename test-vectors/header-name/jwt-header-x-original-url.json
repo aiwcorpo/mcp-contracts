@@ -1,0 +1,11 @@
+{
+  "description": "The prefix X-Original- is reserved.",
+  "input": {
+    "name": "X-Original-URL",
+    "use": "jwt-header"
+  },
+  "expected": {
+    "allowed": false,
+    "reason": "jwt_header_not_allowed"
+  }
+}

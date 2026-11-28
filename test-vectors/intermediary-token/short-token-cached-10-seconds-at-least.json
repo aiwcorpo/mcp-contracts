@@ -1,0 +1,12 @@
+{
+  "description": "A token of 20 s is still cached for 10 s, so the identity provider is not asked on every call.",
+  "kind": "cache",
+  "input": {
+    "expiresIn": 20,
+    "ageSeconds": 9
+  },
+  "expected": {
+    "ttlSeconds": 10,
+    "usable": true
+  }
+}

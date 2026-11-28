@@ -1,0 +1,12 @@
+{
+  "description": "A query is refused.",
+  "kind": "well-known",
+  "input": {
+    "internalUrl": "https://gateway.corp.local/jira/mcp?x=1",
+    "location": "path",
+    "name": "mcp-manifest"
+  },
+  "expected": {
+    "refused": "internal_url_path_invalid"
+  }
+}

@@ -1,0 +1,12 @@
+{
+  "description": "A day-long token is cached for 3570 s.",
+  "kind": "cache",
+  "input": {
+    "expiresIn": 86400,
+    "ageSeconds": 3569
+  },
+  "expected": {
+    "ttlSeconds": 3570,
+    "usable": true
+  }
+}

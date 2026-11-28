@@ -1,0 +1,13 @@
+{
+  "description": "A wrong jwtHeader gives missing_token: the cache stays, so a mistake does not cost a fetch per call.",
+  "kind": "on401",
+  "input": {
+    "body": {
+      "error": "unauthenticated",
+      "reason": "missing_token"
+    }
+  },
+  "expected": {
+    "clearCache": false
+  }
+}

@@ -1,0 +1,16 @@
+{
+  "description": "With an intermediary the token of the intermediary is Authorization: Bearer and the internal JWT is in its own header; the internal JWT never goes to Authorization.",
+  "kind": "headers",
+  "input": {
+    "request": "mcp",
+    "jwtHeader": "X-Gateway-Token",
+    "intermediary": true
+  },
+  "expected": {
+    "headers": {
+      "X-Gateway-Token": "<internal-jwt>",
+      "Authorization": "Bearer <intermediary-token>"
+    },
+    "intermediaryToken": "sent"
+  }
+}

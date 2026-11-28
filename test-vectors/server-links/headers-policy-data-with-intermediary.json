@@ -1,0 +1,16 @@
+{
+  "description": "The push of policy data carries both tokens as well.",
+  "kind": "headers",
+  "input": {
+    "request": "policy-data",
+    "jwtHeader": "X-Gateway-Token",
+    "intermediary": true
+  },
+  "expected": {
+    "headers": {
+      "X-Gateway-Token": "<internal-jwt>",
+      "Authorization": "Bearer <intermediary-token>"
+    },
+    "intermediaryToken": "sent"
+  }
+}
