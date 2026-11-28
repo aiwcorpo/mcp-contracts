@@ -68,7 +68,7 @@
           "maxLength": 128
         },
         "use": {
-          "description": "Purpose of the token (CC-249). call: a request of the MCP endpoint of a server or of the credential broker (user variant, or the service variant for initialize, server/discover, tools/list, resources/list, resources/templates/list, ping and the broker GET /v1/systems). policy-data: the push of policy data to a server, POST /.well-known/mcp-policy-data (C14). A receiver refuses a token whose purpose is not the one of the endpoint, whatever else is valid, so that a token minted for one purpose cannot be used for another.",
+          "description": "Purpose of the token. call: a request of the MCP endpoint of a server or of the credential broker (user variant, or the service variant for initialize, server/discover, tools/list, resources/list, resources/templates/list, ping and the broker GET /v1/systems; the service variant of the list requests only outside a session). policy-data: the push of policy data to a server, POST /.well-known/mcp-policy-data (C14). A receiver refuses a token whose purpose is not the one of the endpoint, whatever else is valid, so that a token minted for one purpose cannot be used for another.",
           "type": "string",
           "enum": [
             "call",
@@ -91,7 +91,7 @@
       "unevaluatedProperties": false
     },
     "ServiceClaims": {
-      "description": "Gateway call without a user and without a session. Accepted only for initialize, server/discover, tools/list, resources/list, resources/templates/list, ping (use call) and POST /.well-known/mcp-policy-data (use policy-data) of a server, and GET /v1/systems of the broker (use call) (CC-069, CC-070, CC-249).",
+      "description": "Gateway call without a user and without a session. Accepted only for initialize, server/discover, tools/list, resources/list, resources/templates/list, ping (use call, outside a session) and POST /.well-known/mcp-policy-data (use policy-data) of a server, and GET /v1/systems of the broker (use call).",
       "allOf": [
         {
           "$ref": "#/$defs/Common"

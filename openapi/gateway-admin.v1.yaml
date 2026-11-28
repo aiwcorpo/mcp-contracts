@@ -2025,6 +2025,8 @@ paths:
         (`required`, `acceptedTypes`, `type` the first accepted type); when present it must pass the same checks as `updateServer`
         (`422`, reasons `credential_types_mixed`, `credential_type_not_accepted`) and the manifest must accept its types.
         The audit event is `admin_change` with reason `server_created`.
+
+        **Connection options.** `wellKnownLocation` `path` makes the gateway pull `mcp-manifest` and `mcp-policy-data` next to the MCP endpoint instead of at the origin; the path of `internalUrl` must have at least two segments (`^(/[A-Za-z0-9._~-]+){2,}$`, no dot segment, no trailing slash, no percent encoding), otherwise `422`, reason `internal_url_path_invalid`, checked right after the syntax of the URL. `jwtHeader` and `intermediary` are described at the fields; their refusals are `422 server_rejected` with the reasons of the connection options.
       security:
         - mtls: []
           bffUserToken: []
@@ -2203,6 +2205,7 @@ paths:
         it is the one change that needs no fresh MFA. Every other change needs it (`auth_time` within 300 s, checked by the gateway).
         A change of `credential` applies to the next call, and the manifest of the server must accept the new types (otherwise its
         tools are refused until it serves a matching manifest). `If-Match` is the `ETag` of the server that was edited.
+        `jwtHeader` and `intermediary` can be changed here; `wellKnownLocation` cannot (it is tied to the address: a `PATCH` that carries it is `400`).
       security:
         - mtls: []
           bffUserToken: []
@@ -4099,7 +4102,7 @@ components:
         system:
           $ref: '../schemas/common.schema.json#/$defs/SystemId'
         internalUrl:
-          description: The address of the MCP endpoint that the administrator gave; the well-known paths of C14 are at the origin of this address.
+          description: The address of the MCP endpoint that the administrator gave; the well-known paths of C14 are at the origin of this address, or next to the MCP endpoint with `wellKnownLocation` `path`.
           $ref: '#/components/schemas/ServerUrl'
         allowPlainHttp:
           description: True when an administrator allowed `http` for this server when adding it.
@@ -4119,7 +4122,7 @@ components:
             - $ref: '../schemas/common.schema.json#/$defs/Timestamp'
             - type: 'null'
         lastError:
-          description: Reason of the last failed check, null after a successful one. Known values are address_refused, tls_handshake_failed, certificate_changed, manifest_unreachable and manifest_invalid; show an unknown value as a generic message.
+          description: Reason of the last failed check, null after a successful one. Known values are address_refused, tls_handshake_failed, certificate_changed, manifest_unreachable and manifest_invalid; since the connection options also intermediary_token_failed and intermediary_token_withheld_until_approval; show an unknown value as a generic message.
           oneOf:
             - type: string
               pattern: '^[a-z][a-z0-9_]*$'
@@ -4135,6 +4138,15 @@ components:
           oneOf:
             - $ref: '#/components/schemas/PendingConnection'
             - type: 'null'
+        wellKnownLocation:
+          description: Present only when `path`; absent means `origin`, as in 8.0.0.
+          $ref: '#/components/schemas/WellKnownLocation'
+        jwtHeader:
+          description: Name of the header that carries the internal JWT. Present only when it is not `Authorization`.
+          $ref: '../schemas/common.schema.json#/$defs/HeaderName'
+        intermediary:
+          description: Present only when an intermediary is set.
+          $ref: '#/components/schemas/IntermediaryAuthView'
       additionalProperties: false
     ServerUrl:
       type: string
@@ -4158,6 +4170,15 @@ components:
         expectedSystem:
           description: Optional. The system the administrator expects the server to serve. When given and the manifest names another system, the add is refused (`422 server_rejected`, reason `system_mismatch`) and nothing is created. Without it the manifest decides, which lets a server claim a system whose users already hold credentials; the portal offers the field for that reason.
           $ref: '../schemas/common.schema.json#/$defs/SystemId'
+        wellKnownLocation:
+          description: Where the well-known paths of the server are. `origin` (default) keeps the paths at the origin of `internalUrl`; `path` puts them next to the MCP endpoint, for an intermediary that tells servers apart by path.
+          $ref: '#/components/schemas/WellKnownLocation'
+        jwtHeader:
+          description: 'Header that carries the internal JWT: `Authorization` (default) or a name matching `^X-[A-Za-z0-9-]{1,62}$` that is not reserved, otherwise `422 server_rejected`, reason `jwt_header_not_allowed`.'
+          $ref: '../schemas/common.schema.json#/$defs/HeaderName'
+        intermediary:
+          description: Token of an intermediary in `Authorization`; needs `jwtHeader` other than `Authorization`.
+          $ref: '#/components/schemas/IntermediaryAuth'
       additionalProperties: false
     ConnectionApproveRequest:
       type: object
@@ -4179,11 +4200,63 @@ components:
           $ref: '#/components/schemas/ServerCredentialConfig'
         enabled:
           type: boolean
+        jwtHeader:
+          description: As in `ServerAddRequest`. Needs a fresh MFA and `If-Match`, like every change other than `enabled`.
+          $ref: '../schemas/common.schema.json#/$defs/HeaderName'
+        intermediary:
+          description: As in `ServerAddRequest`; `null` removes the option.
+          oneOf:
+            - $ref: '#/components/schemas/IntermediaryAuth'
+            - type: 'null'
+      additionalProperties: false
+    WellKnownLocation:
+      description: Where the well-known paths `mcp-manifest` and `mcp-policy-data` of a server are. `origin` (default) keeps the paths at the origin of `internalUrl` ("one origin is one server"); `path` puts them next to the MCP endpoint, at the base of the path of `internalUrl` (`/s/mcp-jira/mcp` gives `/s/mcp-jira`), so that an intermediary that tells servers apart by path can serve several of them at one host.
+      type: string
+      enum: [origin, path]
+    IntermediaryAuth:
+      description: The token of an intermediary that stands between the gateway and the server. Only the name of a file in `MCP_BOUND_SECRETS_DIR` of the gateway; the file holds the token endpoint, the client credentials and the origins they are bound to (`schemas/bound-secret.schema.json`), so the administrator never chooses where the secret goes.
+      type: object
+      required: [credentialRef]
+      properties:
+        credentialRef:
+          type: string
+          pattern: '^[a-z][a-z0-9-]{0,62}$'
+      additionalProperties: false
+    IntermediaryAuthView:
+      description: The option as the administrator sees it. The fields from the file are read only and never include the client secret.
+      type: object
+      required: [credentialRef, lastTokenError]
+      properties:
+        credentialRef:
+          type: string
+          pattern: '^[a-z][a-z0-9-]{0,62}$'
+        tokenUrl:
+          type: string
+          maxLength: 255
+        clientId:
+          type: string
+          maxLength: 255
+        scope:
+          type: string
+          maxLength: 1024
+        audience:
+          type: string
+          maxLength: 255
+        resource:
+          type: string
+          maxLength: 255
+        lastTokenError:
+          description: Why the last fetch of the token failed, null after a success. Known values are intermediary_secret_missing, intermediary_secret_invalid, intermediary_secret_unbound, intermediary_address_refused, intermediary_unreachable, intermediary_token_rejected and intermediary_token_withheld_until_approval; show an unknown value in general terms.
+          oneOf:
+            - type: string
+              pattern: '^[a-z][a-z0-9_]*$'
+              maxLength: 64
+            - type: 'null'
       additionalProperties: false
     ServerRejected:
       type: object
       description: |
-        422 of adding or changing a server, or of approving its connection. Known reasons: address_refused (the host resolves to a loopback, link-local, unspecified, multicast or metadata address, or to one that the operator refuses by configuration), plain_http_not_allowed (`http` without allowPlainHttp), tls_handshake_failed (no TLS handshake could be completed with the address), manifest_unreachable (no `200` from `/.well-known/mcp-manifest`), manifest_invalid (the manifest fails the checks of Manifest intake; `manifestReason` is the cause), system_mismatch (the add named an `expectedSystem` and the manifest claims another), system_reserved (the system of the manifest is one of the reserved ids), namespace_conflict (another server owns the namespace of its policies), tls_mode_not_allowed (`approveServerConnection` chose a mode the pending connection does not allow), credential_types_mixed (service-account next to a user type, CC-168) and credential_type_not_accepted (type is not in acceptedTypes). A client must show an unknown value as a generic message.
+        422 of adding or changing a server, or of approving its connection. Known reasons: address_refused (the host resolves to a loopback, link-local, unspecified, multicast or metadata address, or to one that the operator refuses by configuration), plain_http_not_allowed (`http` without allowPlainHttp), tls_handshake_failed (no TLS handshake could be completed with the address), manifest_unreachable (no `200` from `/.well-known/mcp-manifest`), manifest_invalid (the manifest fails the checks of Manifest intake; `manifestReason` is the cause), system_mismatch (the add named an `expectedSystem` and the manifest claims another), system_reserved (the system of the manifest is one of the reserved ids), namespace_conflict (another server owns the namespace of its policies), tls_mode_not_allowed (`approveServerConnection` chose a mode the pending connection does not allow), credential_types_mixed (service-account next to a user type) and credential_type_not_accepted (type is not in acceptedTypes). The connection options add internal_url_path_invalid, jwt_header_not_allowed, jwt_header_conflict, intermediary_secret_missing, intermediary_secret_invalid, intermediary_secret_unbound and intermediary_requires_tls. A client must show an unknown value as a generic message.
       required: [error]
       properties:
         error:
@@ -4192,7 +4265,7 @@ components:
           type: string
           pattern: '^[a-z][a-z0-9_]*$'
         manifestReason:
-          description: With reason manifest_invalid, why the manifest failed. Known values are environment_mismatch (CC-138), credential_type_mismatch (CC-159, CC-168), policies_invalid, resource_types_invalid, adapter_source_mismatch (a later manifest whose `source` differs from the first one) and hash_mismatch or absent for the other rules of the manifest.
+          description: 'With reason manifest_invalid, why the manifest failed. Known values are environment_mismatch, credential_type_mismatch, policies_invalid, resource_types_invalid, adapter_source_mismatch (a later manifest whose `source` differs from the first one), prompts_invalid (`prompts-valid`, `prompt-placeholders-declared`), resources_invalid (`resources-valid`, `resource-uri-scheme`), resource_templates_invalid (`resource-templates-valid`, `uri-template-level1`, `uri-variables-bound`) and hash_mismatch or absent for the other rules of the manifest. The field is an open string: show an unknown value in general terms.'
           type: string
           pattern: '^[a-z][a-z0-9_]*$'
         message:

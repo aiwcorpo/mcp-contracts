@@ -221,6 +221,11 @@
       "type": "string",
       "pattern": "^sha256:[0-9a-f]{64}$"
     },
+    "HeaderName": {
+      "description": "Name of an HTTP header that an administrator picks: a letter, then letters, digits and hyphens, at most 64 characters, compared without regard to case. The reference rule headerNameDecision (scripts/lib/header-name.mjs, test-vectors/header-name) also refuses the reserved names, never allowed as a configured header: Host, Content-Type, Content-Length, Content-Encoding, Transfer-Encoding, Connection, Upgrade, Expect, TE, Trailer, Keep-Alive, Proxy-Connection, Proxy-Authorization, Proxy-Authenticate, Cookie, Set-Cookie, Accept, Accept-Encoding, Cache-Control, Pragma, User-Agent, Referer, Origin, Via, Forwarded, Mcp-Session-Id, MCP-Protocol-Version, Mcp-Name, Last-Event-ID, X-Request-Id, X-Real-IP, True-Client-IP, X-Rewrite-URL, X-HTTP-Method-Override and every name with the prefix X-MCP-, X-Forwarded- or X-Original-. The JDK HTTP client rejects some of them with an exception, an intermediary removes the hop-by-hop ones and logs others (a JWT in an access log).",
+      "type": "string",
+      "pattern": "^[A-Za-z][A-Za-z0-9-]{0,63}$"
+    },
     "ErrorCode": {
       "description": "Client-visible error codes (C10).",
       "type": "string",

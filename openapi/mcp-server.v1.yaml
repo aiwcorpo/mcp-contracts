@@ -12,7 +12,10 @@ info:
     server, next to the MCP endpoint itself (`internalUrl`, speaking MCP). The server fetches `GET /.well-known/mcp-jwks.json`
     from the gateway, at the public address of the platform (`MCP_GATEWAY_JWKS_URI`, `https://<domain>/.well-known/mcp-jwks.json`).
     The well-known paths are at the origin (scheme, host and port) of `internalUrl`, not under its path: one origin is one server (one
-    `serverId`), so a process that serves several systems needs one origin for each.
+    `serverId`), so a process that serves several systems needs one origin for each. With `wellKnownLocation: path` they are next to the
+    MCP endpoint instead, at the base B of the path of `internalUrl` (the path without its last segment: `/s/mcp-jira/mcp` gives `/s/mcp-jira`, `/jira/mcp` gives `/jira`),
+    for an intermediary that tells servers apart by path. A server behind such an intermediary usually sees `/mcp` and `/.well-known/...` because the intermediary
+    removes the prefix; the starter changes nothing.
 
     **Transport.** HTTPS with any certificate (a CA certificate, the self-signed certificate that the starter generates at its first start,
     or the certificate of the author), or `http` inside the Docker network of the platform when the administrator allowed it
@@ -20,9 +23,10 @@ info:
     servers". The server asks for no client certificate.
 
     **Authentication.** `GET /.well-known/mcp-manifest` is served WITHOUT authentication: a server must not require an `Authorization` header there, the
-    gateway sends none, and a header that arrives is ignored. The manifest holds nothing secret (tool descriptions and policies, which are in the source of the
-    server) and the port of a server is reachable only from the platform host. Every other path of the server except a minimal health check (not part of this
-    contract) needs `Authorization: Bearer <internal JWT>` of the right purpose (C2, `schemas/internal-jwt.schema.json`): ES256 signature against the JWKS of the
+    gateway sends no internal JWT, and a header that arrives (behind an intermediary, a token of the intermediary) is ignored. The manifest holds nothing secret (tool descriptions and policies, which are in the source of the
+    server). The port of a server is reachable only from the platform host; behind an intermediary (below) the manifest is reachable by everyone who passes the
+    intermediary, which is why it holds nothing beyond what is in the source of the server (the rule is unchanged, the reason is not). Every other path of the server except a minimal health check (not part of this
+    contract) needs `Authorization: Bearer <internal JWT>` (or the internal JWT in the header `jwtHeader`, see "Behind an intermediary") of the right purpose (C2, `schemas/internal-jwt.schema.json`): ES256 signature against the JWKS of the
     gateway, `iss`, `aud` equal to the `serverId` of the receiver, `exp` within 30 s of the clock and `exp - iat` at most 60 s, a `jti` not seen within its validity window
     (each request has a new token), and `rid` equal to the `X-Request-Id` header. **The purpose is the claim `use`**, and the receiver refuses a token
     whose purpose is not the one of the endpoint (`401`, reason `wrong_purpose`), whatever else is valid:
@@ -38,6 +42,18 @@ info:
     **How the gateway connects.** Before each connection the gateway applies the address rule of the README ("Connecting a server") to every resolved
     address and then connects with a standard HTTP client. The `Host` header carries the name of the server's address, as for any HTTP client, and a
     self-signed certificate is not matched against any `Host` by the server. A server does not depend on the `Host` header.
+
+    **Behind an intermediary.** An intermediary is a gateway or reverse proxy between the platform gateway and the server (described generically on purpose). The platform trusts it
+    for the confidentiality and the integrity of the traffic between the gateway and the server: it sees the internal JWT, `X-MCP-Credential` with the credential of the user and
+    the body, and the JWT does not bind the body, so an intermediary that terminates TLS could change the arguments of a `tools/call`. Requirements for the intermediary (normative, checked by a conformance
+    test and described in the documentation): (1) it does not retry `POST` or `DELETE` (a retry delivers the same JWT; the server refuses it as `replay`, but the first call may have run);
+    (2) it does not buffer streamed responses and does not store responses in a cache; (3) it passes `jwtHeader`, `X-MCP-Credential`, `X-MCP-Credential-Type`, `Mcp-Session-Id`,
+    `MCP-Protocol-Version`, `Mcp-Name` and the body unchanged; (4) it does not log the value of `jwtHeader`, `Authorization` or `X-MCP-Credential*`. A server behind an intermediary with more than one replica needs a shared store of `jti`.
+    With `jwtHeader` other than `Authorization` the gateway puts the internal JWT as a bare compact JWS (no scheme) in that header and, when `intermediary` is set and the conditions for sending it
+    hold (an `https` leg to `internalUrl` and an approved connection, or a certificate that passes the `ca` check), the token of the intermediary in `Authorization: Bearer`; the gateway never puts the internal JWT in `Authorization` then. The setting of the server (`Authorization` by default, the same name rules as `jwtHeader`) says where it reads the internal JWT: with another name it reads exactly one occurrence from it, a compact JWS (otherwise `malformed`;
+    absent is `missing_token`), and never takes a token in `Authorization` for the internal JWT. An optional verification of the token of the intermediary (`issuer`, `jwksUri` over `https`, `audience`, algorithms from `RS256`, `PS256`, `ES256`, a clock tolerance of 30 s) covers the MCP endpoint and the
+    policy data, not the manifest, and comes after the internal JWT (a token of the wrong purpose stays `wrong_purpose`); a failure is `401` with the reason `intermediary_token_missing` or `intermediary_token_invalid`. The token of the intermediary grants nothing: it never reaches Cedar or the `sub` of the audit. A server with the header
+    equal to `Authorization` and the verification turned on does not start. Every authenticated answer carries `Cache-Control: no-store`, because a JWT outside `Authorization` loses the protection of RFC 9111, 3.5.
 
     **The gate of policy data (fail-closed).** A server evaluates a `tools/call` and, since 8.0.0, a `resources/read` (CC-259) only with policy data that is at least as new as `prv` of the token
     and only when its own policies are the approved ones (README, "Policy data gate"). Which refusal the server returns:
@@ -78,8 +94,8 @@ paths:
         The gateway pulls it when a server is added, on a refresh requested by an administrator and in its runtime loop; it recomputes every
         hash, never trusts the declared ones and approves nothing by pulling (C5, "Manifest intake"). The answer is the same for every caller
         and carries no secret (tool descriptions and policies, which are in the source of the server), so it is served without authentication: no
-        `Authorization` header is required or read, and the gateway sends none. A server that has not built its manifest yet answers `503`.
-        `Cache-Control: no-store`.
+        `Authorization` header is required or read. A server that has not built its manifest yet answers `503`.
+        `Cache-Control: no-store`. The gateway sends no internal JWT; behind an intermediary a token of the intermediary may arrive in `Authorization` and is ignored.
       security: []
       responses:
         '200':
@@ -412,7 +428,7 @@ components:
       type: http
       scheme: bearer
       bearerFormat: JWT
-      description: Internal JWT of the gateway (C2), ES256, with the purpose (`use`) of the endpoint, `aud` equal to the serverId of the receiver and a one-time `jti`. No client certificate is used.
+      description: 'Internal JWT of the gateway (C2), ES256, with the purpose (`use`) of the endpoint, `aud` equal to the serverId of the receiver and a one-time `jti`. No client certificate is used. By default in `Authorization: Bearer`; with `jwtHeader` of the server the same compact JWS, without a scheme, in that header.'
   responses:
     Unauthenticated:
       description: Missing or invalid token. `reason` is the reason of C2 (`missing_token`, `malformed`, `alg_not_allowed`, `unknown_kid`, `bad_signature`, `wrong_issuer`, `wrong_audience`, `expired`, `not_yet_valid`, `lifetime_too_long`, `replayed_jti`, `request_id_mismatch`, `invalid_claims`, `test_key_not_allowed`, `jwks_unavailable`) or `wrong_purpose` (a token of another purpose than the endpoint). Nothing is done with the request.
