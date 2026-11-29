@@ -1,0 +1,21 @@
+{
+  "description": "A tool of a foreign server can be classified UPDATE (D25): the write is bound by the tool and the group, not by a resource.",
+  "input": {
+    "entry": {
+      "source": "adapter",
+      "serverKind": "foreign"
+    },
+    "body": {
+      "risk": "UPDATE",
+      "action": "update"
+    }
+  },
+  "expected": {
+    "status": 204,
+    "classification": {
+      "risk": "UPDATE",
+      "action": "update"
+    },
+    "auditReason": "definition_approved"
+  }
+}

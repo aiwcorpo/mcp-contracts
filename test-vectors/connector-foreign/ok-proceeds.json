@@ -1,0 +1,11 @@
+{
+  "description": "A 200 is not a redirect.",
+  "kind": "redirect",
+  "input": {
+    "status": 200
+  },
+  "expected": {
+    "follow": false,
+    "outcome": "proceed"
+  }
+}

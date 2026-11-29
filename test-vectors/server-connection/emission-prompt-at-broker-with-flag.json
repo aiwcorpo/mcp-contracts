@@ -1,0 +1,14 @@
+{
+  "description": "The broker confirmed at 9.0.0.",
+  "kind": "emission",
+  "input": {
+    "emission": {
+      "receiver": "broker",
+      "confirmedBrokerVersion": "9.0.0",
+      "claim": "prompt"
+    }
+  },
+  "expected": {
+    "emit": true
+  }
+}

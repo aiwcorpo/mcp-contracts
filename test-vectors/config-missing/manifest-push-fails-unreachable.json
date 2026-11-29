@@ -1,0 +1,23 @@
+{
+  "description": "For the pull of the manifest a failed push is status unreachable with lastError config_missing.",
+  "input": {
+    "server": "foreign",
+    "request": "manifest",
+    "answers": [
+      "config_missing"
+    ],
+    "push": "fails"
+  },
+  "expected": {
+    "actions": [
+      "push-config",
+      "push-policy-data"
+    ],
+    "configPushes": 1,
+    "policyDataPushes": 1,
+    "requestsRetried": 1,
+    "result": "upstream_unavailable",
+    "serverStatus": "unreachable",
+    "lastError": "config_missing"
+  }
+}

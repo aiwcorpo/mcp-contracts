@@ -7,7 +7,7 @@ export const FAILURE_BACKOFF_SECONDS = 10;
 const C2_REASONS = ['missing_token', 'malformed', 'alg_not_allowed', 'unknown_kid', 'bad_signature', 'wrong_issuer', 'wrong_audience', 'expired', 'not_yet_valid',
   'lifetime_too_long', 'replayed_jti', 'replay', 'request_id_mismatch', 'invalid_claims', 'test_key_not_allowed', 'jwks_unavailable', 'wrong_purpose',
   'service_token_not_allowed', 'tool_missing', 'tool_not_allowed', 'tool_mismatch', 'resource_missing', 'resource_not_allowed', 'resource_mismatch',
-  'classification_missing', 'replay_store_unavailable'];
+  'prompt_missing', 'prompt_not_allowed', 'prompt_mismatch', 'classification_missing', 'replay_store_unavailable'];
 
 /**
  * The answer of the token endpoint: `response` is { status, redirect?, bodyBytes, body }. Accepted: 200 JSON with access_token (1..8192 characters

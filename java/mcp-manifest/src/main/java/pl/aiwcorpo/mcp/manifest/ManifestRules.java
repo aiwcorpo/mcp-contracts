@@ -73,6 +73,17 @@ public final class ManifestRules {
     public static final String URI_TEMPLATE_ENTITY_VARIABLE = "uri-template-entity-variable";
     /** Every {{placeholder}} of a prompt message names a declared argument (CC-258). */
     public static final String PROMPT_PLACEHOLDERS_DECLARED = "prompt-placeholders-declared";
+    /** The pattern of a variable of an adapter template matches none of the probe values that a path traversal needs. */
+    public static final String ADAPTER_VARIABLE_PATTERN_TRAVERSAL = "adapter-variable-pattern-traversal";
+    /** A template of an adapter has no variable in its authority part. */
+    public static final String ADAPTER_TEMPLATE_AUTHORITY_FIXED = "adapter-template-authority-fixed";
+
+    /**
+     * Values that a pattern of a variable of an adapter template must not match in full. An early refusal for typical mistakes, not a proof: a finite
+     * list shows nothing about a pattern, and the guarantee is the check of the value at run time.
+     */
+    static final List<String> TRAVERSAL_PROBES = List.of(".", "..", "./a", "../a", "a/.", "a/..", "a/./b", "a/../b", "/a", "a/", "a//b", "a\\b", "a%2Fb",
+            "%2e%2e", "ab/../cd", "x/../y", "0/../9");
 
     private static final ObjectMapper JSON = StrictJson.MAPPER;
     private static final Set<String> ID_TYPES = Set.of("string", "integer");
@@ -336,7 +347,7 @@ public final class ManifestRules {
         if (names.size() != count) {
             found.add(RESOURCE_NAMES_UNIQUE);
         }
-        for (var kind : java.util.Map.of("resource", resources, "resourceTemplate", templates, "prompt", prompts).entrySet()) {
+        for (var kind : java.util.Map.of("resource", resources, "resourceTemplate", templates, adapter ? "adapterPrompt" : "prompt", prompts).entrySet()) {
             for (JsonNode entry : kind.getValue()) {
                 if (!DefinitionHash.hashOfPrimitive(manifest, kind.getKey(), entry).equals(entry.path("definitionHash").asText())) {
                     found.add(DEFINITION_HASH_MATCHES);
@@ -396,7 +407,12 @@ public final class ManifestRules {
                     String pattern = variable.path("pattern").asText();
                     if (!anchoredPattern(pattern) || PatternGrammar.violation(pattern) != null || !compiles(pattern)) {
                         found.add(RESOURCE_TEMPLATES_VALID);
+                    } else if (TRAVERSAL_PROBES.stream().anyMatch(probe -> java.util.regex.Pattern.compile(pattern).matcher(probe).matches())) {
+                        found.add(ADAPTER_VARIABLE_PATTERN_TRAVERSAL);
                     }
+                }
+                if (authorityHasVariable(uriTemplate)) {
+                    found.add(ADAPTER_TEMPLATE_AUTHORITY_FIXED);
                 }
             } else {
                 boolean entityVariable = false;
@@ -426,7 +442,8 @@ public final class ManifestRules {
             }
             for (JsonNode rule : prompt.path("argumentRules")) {
                 String pattern = rule.path("pattern").asText();
-                if (!anchoredPattern(pattern) || !compiles(pattern)) {
+                // the gateway matches this pattern against a value chosen by the client, so it needs the linear-time grammar like the others.
+                if (!anchoredPattern(pattern) || PatternGrammar.violation(pattern) != null || !compiles(pattern)) {
                     found.add(PROMPTS_VALID);
                 }
             }
@@ -445,6 +462,22 @@ public final class ManifestRules {
             }
         }
         return found;
+    }
+
+    /** @return whether a template has a variable between {@code ://} and the next slash, question mark or number sign */
+    static boolean authorityHasVariable(String template) {
+        int at = template.indexOf("://");
+        if (at < 0) {
+            return false;
+        }
+        String rest = template.substring(at + 3);
+        int end = -1;
+        for (int i = 0; i < rest.length() && end < 0; i++) {
+            if ("/?#".indexOf(rest.charAt(i)) >= 0) {
+                end = i;
+            }
+        }
+        return (end < 0 ? rest : rest.substring(0, end)).contains("{");
     }
 
     private static boolean schemeFits(String uri, String system, boolean adapter) {

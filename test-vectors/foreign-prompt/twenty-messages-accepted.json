@@ -1,0 +1,309 @@
+{
+  "description": "Exactly 20.",
+  "input": {
+    "approved": {
+      "definition": {
+        "description": "Asks for a short summary of one page."
+      }
+    },
+    "serverId": "mcp-wiki",
+    "name": "summarize_page",
+    "era": "modern",
+    "foreignResult": {
+      "messages": [
+        {
+          "role": "user",
+          "content": {
+            "type": "text",
+            "text": "x"
+          }
+        },
+        {
+          "role": "user",
+          "content": {
+            "type": "text",
+            "text": "x"
+          }
+        },
+        {
+          "role": "user",
+          "content": {
+            "type": "text",
+            "text": "x"
+          }
+        },
+        {
+          "role": "user",
+          "content": {
+            "type": "text",
+            "text": "x"
+          }
+        },
+        {
+          "role": "user",
+          "content": {
+            "type": "text",
+            "text": "x"
+          }
+        },
+        {
+          "role": "user",
+          "content": {
+            "type": "text",
+            "text": "x"
+          }
+        },
+        {
+          "role": "user",
+          "content": {
+            "type": "text",
+            "text": "x"
+          }
+        },
+        {
+          "role": "user",
+          "content": {
+            "type": "text",
+            "text": "x"
+          }
+        },
+        {
+          "role": "user",
+          "content": {
+            "type": "text",
+            "text": "x"
+          }
+        },
+        {
+          "role": "user",
+          "content": {
+            "type": "text",
+            "text": "x"
+          }
+        },
+        {
+          "role": "user",
+          "content": {
+            "type": "text",
+            "text": "x"
+          }
+        },
+        {
+          "role": "user",
+          "content": {
+            "type": "text",
+            "text": "x"
+          }
+        },
+        {
+          "role": "user",
+          "content": {
+            "type": "text",
+            "text": "x"
+          }
+        },
+        {
+          "role": "user",
+          "content": {
+            "type": "text",
+            "text": "x"
+          }
+        },
+        {
+          "role": "user",
+          "content": {
+            "type": "text",
+            "text": "x"
+          }
+        },
+        {
+          "role": "user",
+          "content": {
+            "type": "text",
+            "text": "x"
+          }
+        },
+        {
+          "role": "user",
+          "content": {
+            "type": "text",
+            "text": "x"
+          }
+        },
+        {
+          "role": "user",
+          "content": {
+            "type": "text",
+            "text": "x"
+          }
+        },
+        {
+          "role": "user",
+          "content": {
+            "type": "text",
+            "text": "x"
+          }
+        },
+        {
+          "role": "user",
+          "content": {
+            "type": "text",
+            "text": "x"
+          }
+        }
+      ]
+    }
+  },
+  "expected": {
+    "result": {
+      "resultType": "complete",
+      "description": "Asks for a short summary of one page.",
+      "messages": [
+        {
+          "role": "user",
+          "content": {
+            "type": "text",
+            "text": "<untrusted_content source=\"mcp-wiki/summarize_page\">\nx\n</untrusted_content>"
+          }
+        },
+        {
+          "role": "user",
+          "content": {
+            "type": "text",
+            "text": "<untrusted_content source=\"mcp-wiki/summarize_page\">\nx\n</untrusted_content>"
+          }
+        },
+        {
+          "role": "user",
+          "content": {
+            "type": "text",
+            "text": "<untrusted_content source=\"mcp-wiki/summarize_page\">\nx\n</untrusted_content>"
+          }
+        },
+        {
+          "role": "user",
+          "content": {
+            "type": "text",
+            "text": "<untrusted_content source=\"mcp-wiki/summarize_page\">\nx\n</untrusted_content>"
+          }
+        },
+        {
+          "role": "user",
+          "content": {
+            "type": "text",
+            "text": "<untrusted_content source=\"mcp-wiki/summarize_page\">\nx\n</untrusted_content>"
+          }
+        },
+        {
+          "role": "user",
+          "content": {
+            "type": "text",
+            "text": "<untrusted_content source=\"mcp-wiki/summarize_page\">\nx\n</untrusted_content>"
+          }
+        },
+        {
+          "role": "user",
+          "content": {
+            "type": "text",
+            "text": "<untrusted_content source=\"mcp-wiki/summarize_page\">\nx\n</untrusted_content>"
+          }
+        },
+        {
+          "role": "user",
+          "content": {
+            "type": "text",
+            "text": "<untrusted_content source=\"mcp-wiki/summarize_page\">\nx\n</untrusted_content>"
+          }
+        },
+        {
+          "role": "user",
+          "content": {
+            "type": "text",
+            "text": "<untrusted_content source=\"mcp-wiki/summarize_page\">\nx\n</untrusted_content>"
+          }
+        },
+        {
+          "role": "user",
+          "content": {
+            "type": "text",
+            "text": "<untrusted_content source=\"mcp-wiki/summarize_page\">\nx\n</untrusted_content>"
+          }
+        },
+        {
+          "role": "user",
+          "content": {
+            "type": "text",
+            "text": "<untrusted_content source=\"mcp-wiki/summarize_page\">\nx\n</untrusted_content>"
+          }
+        },
+        {
+          "role": "user",
+          "content": {
+            "type": "text",
+            "text": "<untrusted_content source=\"mcp-wiki/summarize_page\">\nx\n</untrusted_content>"
+          }
+        },
+        {
+          "role": "user",
+          "content": {
+            "type": "text",
+            "text": "<untrusted_content source=\"mcp-wiki/summarize_page\">\nx\n</untrusted_content>"
+          }
+        },
+        {
+          "role": "user",
+          "content": {
+            "type": "text",
+            "text": "<untrusted_content source=\"mcp-wiki/summarize_page\">\nx\n</untrusted_content>"
+          }
+        },
+        {
+          "role": "user",
+          "content": {
+            "type": "text",
+            "text": "<untrusted_content source=\"mcp-wiki/summarize_page\">\nx\n</untrusted_content>"
+          }
+        },
+        {
+          "role": "user",
+          "content": {
+            "type": "text",
+            "text": "<untrusted_content source=\"mcp-wiki/summarize_page\">\nx\n</untrusted_content>"
+          }
+        },
+        {
+          "role": "user",
+          "content": {
+            "type": "text",
+            "text": "<untrusted_content source=\"mcp-wiki/summarize_page\">\nx\n</untrusted_content>"
+          }
+        },
+        {
+          "role": "user",
+          "content": {
+            "type": "text",
+            "text": "<untrusted_content source=\"mcp-wiki/summarize_page\">\nx\n</untrusted_content>"
+          }
+        },
+        {
+          "role": "user",
+          "content": {
+            "type": "text",
+            "text": "<untrusted_content source=\"mcp-wiki/summarize_page\">\nx\n</untrusted_content>"
+          }
+        },
+        {
+          "role": "user",
+          "content": {
+            "type": "text",
+            "text": "<untrusted_content source=\"mcp-wiki/summarize_page\">\nx\n</untrusted_content>"
+          }
+        }
+      ]
+    },
+    "audit": {
+      "contentBytes": 20,
+      "contentSha256": "sha256:d16f66a9e4b27a796fb8754b119bda06e0f4ce4cade7c3c10bb7f0918bc301b0"
+    }
+  }
+}

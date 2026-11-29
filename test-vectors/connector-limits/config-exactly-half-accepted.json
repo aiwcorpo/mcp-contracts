@@ -1,0 +1,17 @@
+{
+  "description": "64 x 2 MiB is exactly 128 MiB: accepted.",
+  "kind": "budget",
+  "input": {
+    "limits": {
+      "maxConcurrentCalls": 64,
+      "maxResponseBytes": 2097152
+    },
+    "budget": {
+      "maxInFlight": 64,
+      "maxInFlightBytes": 268435456
+    }
+  },
+  "expected": {
+    "accepted": true
+  }
+}

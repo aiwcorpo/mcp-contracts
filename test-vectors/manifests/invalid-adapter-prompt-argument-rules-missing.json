@@ -1,0 +1,41 @@
+{
+  "description": "argumentRules is required for an adapter prompt too.",
+  "expected": {
+    "valid": false,
+    "rule": "schema"
+  },
+  "manifest": {
+    "serverId": "mcp-wiki",
+    "version": "0.1.0",
+    "contractsVersion": "9.0.0",
+    "system": "wiki",
+    "source": "adapter",
+    "internalUrl": "https://connector.platform.local:8443/s/mcp-wiki/mcp",
+    "credential": {
+      "required": true,
+      "acceptedTypes": [
+        "user-secret"
+      ]
+    },
+    "resourceTypes": [],
+    "tools": [],
+    "prompts": [
+      {
+        "name": "summarize_page",
+        "definition": {
+          "name": "summarize_page",
+          "title": "Summarize page",
+          "description": "Asks for a short summary of one page.",
+          "arguments": [
+            {
+              "name": "title",
+              "description": "Title of the page",
+              "required": true
+            }
+          ]
+        },
+        "definitionHash": "sha256:581088bd6c864047a71be60d3f1d811fbedbfba1e404cd7f5441a492396158de"
+      }
+    ]
+  }
+}

@@ -1,0 +1,14 @@
+{
+  "description": "A delegated principal is treated as an agent here.",
+  "kind": "decision",
+  "input": {
+    "pty": "delegated",
+    "mode": "none",
+    "event": "tools/call"
+  },
+  "expected": {
+    "allowed": false,
+    "errorCode": "access_denied",
+    "auditReason": "principal_not_eligible"
+  }
+}

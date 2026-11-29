@@ -1,0 +1,31 @@
+{
+  "description": "The approval of a prompt pins its description, so a prompt without one is left out.",
+  "input": {
+    "lists": {
+      "prompts": [
+        {
+          "name": "summarize_page"
+        }
+      ]
+    },
+    "config": {
+      "tools": {},
+      "resources": {},
+      "resourceTemplates": {},
+      "prompts": {},
+      "schemaLimits": {}
+    }
+  },
+  "expected": {
+    "entries": {
+      "tools": [],
+      "resources": [],
+      "resourceTemplates": [],
+      "prompts": []
+    },
+    "skipped": 1,
+    "skippedNames": [
+      "summarize_page"
+    ]
+  }
+}

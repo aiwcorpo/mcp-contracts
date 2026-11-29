@@ -1,0 +1,11 @@
+{
+  "description": "A value that still changes after three rounds of decoding.",
+  "kind": "adapter-value",
+  "input": {
+    "value": "%2525252525"
+  },
+  "expected": {
+    "valid": false,
+    "reason": "decoding_not_converging"
+  }
+}

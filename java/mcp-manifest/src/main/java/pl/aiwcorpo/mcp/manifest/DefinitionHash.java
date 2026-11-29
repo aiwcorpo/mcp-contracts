@@ -72,15 +72,18 @@ public final class DefinitionHash {
     private static final Map<String, List<String>> PRIMITIVE_MEMBERS = Map.of(
             "resource", List.of("name", "title", "description", "uri", "mimeType", "annotations"),
             "resourceTemplate", List.of("name", "title", "description", "uriTemplate", "mimeType", "annotations"),
-            "prompt", List.of("name", "title", "description", "arguments"));
+            "prompt", List.of("name", "title", "description", "arguments"),
+            // the prompt of a foreign server; its content is fetched live, so only the definition and the rules of the arguments are pinned.
+            "adapterPrompt", List.of("name", "title", "description", "arguments"));
     private static final Map<String, List<String>> PRIMITIVE_ENTRY_FIELDS = Map.of(
-            "resource", List.of(), "resourceTemplate", List.of("variables"), "prompt", List.of("argumentRules", "messages"));
+            "resource", List.of(), "resourceTemplate", List.of("variables"), "prompt", List.of("argumentRules", "messages"),
+            "adapterPrompt", List.of("argumentRules"));
 
     /**
      * Canonical input of the hash of a resource, resource template or prompt (CC-258): kind, the members of the definition,
      * the entry fields (variables, or argumentRules and messages), additionalGroup when present, system, credential.
      *
-     * @param kind {@code resource}, {@code resourceTemplate} or {@code prompt}
+     * @param kind {@code resource}, {@code resourceTemplate}, {@code prompt} or {@code adapterPrompt}
      * @param definitionJson the definition member of the entry
      * @param entryJson the manifest entry (its variables, argumentRules, messages and additionalGroup are read)
      */

@@ -1,0 +1,13 @@
+{
+  "description": "An invalid token is 401 even when there is no configuration: the 409 is after the check of the token.",
+  "kind": "receiver",
+  "input": {
+    "serverIdSegment": "mcp-wiki",
+    "path": "mcp",
+    "tokenValid": false,
+    "configHeld": false
+  },
+  "expected": {
+    "status": 401
+  }
+}

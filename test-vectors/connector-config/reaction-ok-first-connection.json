@@ -1,0 +1,18 @@
+{
+  "description": "ok before the approval: the certificate is a pending first connection.",
+  "kind": "reaction",
+  "input": {
+    "ack": {
+      "foreign": {
+        "status": "ok"
+      }
+    },
+    "approved": null
+  },
+  "expected": {
+    "lastError": null,
+    "pendingConnection": {
+      "reason": "first_connection"
+    }
+  }
+}

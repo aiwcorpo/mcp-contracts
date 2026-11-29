@@ -1,0 +1,18 @@
+{
+  "description": "Every classification of a foreign tool needs a fresh MFA: 401 step_up_required.",
+  "input": {
+    "entry": {
+      "source": "adapter",
+      "serverKind": "foreign"
+    },
+    "body": {
+      "risk": "UPDATE",
+      "action": "update"
+    },
+    "freshMfa": false
+  },
+  "expected": {
+    "status": 401,
+    "error": "step_up_required"
+  }
+}

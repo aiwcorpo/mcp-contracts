@@ -14,10 +14,11 @@ export function manifestPullDecision({ serverMode = null, manifestSource = null,
   if (serverMode !== null && serverMode !== sourceMode) {
     return { stored: false, lastError: 'manifest_invalid', manifestReason: 'adapter_source_mismatch' };
   }
-  // CC-258, CC-265: a prompt of a foreign author under the name of the platform is an injection channel, so the manifest of an adapter has none.
-  if (sourceMode === 'adapter' && prompts > 0) return { stored: false, lastError: 'manifest_invalid', manifestReason: 'prompts-valid' };
   // A tool missing from the manifest of an adapter is removed with its classification (CC-207): when it returns it is new and unclassified.
-  if (sourceMode === 'adapter') return { stored: true, adapter: true, ...pending(tools, 'adapter'), removed: removed(tools), classificationLost: removed(tools) };
+  // the prompts of a foreign server are entries like the others: pending until an administrator approves their definition, hidden meanwhile.
+  if (sourceMode === 'adapter') {
+    return { stored: true, adapter: true, ...pending(tools, 'adapter'), removed: removed(tools), classificationLost: removed(tools), ...(prompts > 0 && { pendingPrompts: prompts }) };
+  }
   return { stored: true, adapter: false, ...pending(tools, 'manifest'), removed: removed(tools) };
 }
 

@@ -1,0 +1,11 @@
+{
+  "description": "Accept is reserved: the connector sets it.",
+  "input": {
+    "name": "Accept",
+    "use": "foreign-auth"
+  },
+  "expected": {
+    "allowed": false,
+    "reason": "header_name_not_allowed"
+  }
+}

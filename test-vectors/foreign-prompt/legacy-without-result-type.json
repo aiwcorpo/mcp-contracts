@@ -1,0 +1,42 @@
+{
+  "description": "In the legacy era the result has no resultType.",
+  "input": {
+    "approved": {
+      "definition": {
+        "description": "Asks for a short summary of one page."
+      }
+    },
+    "serverId": "mcp-wiki",
+    "name": "summarize_page",
+    "era": "legacy",
+    "foreignResult": {
+      "messages": [
+        {
+          "role": "user",
+          "content": {
+            "type": "text",
+            "text": "Text."
+          }
+        }
+      ]
+    }
+  },
+  "expected": {
+    "result": {
+      "description": "Asks for a short summary of one page.",
+      "messages": [
+        {
+          "role": "user",
+          "content": {
+            "type": "text",
+            "text": "<untrusted_content source=\"mcp-wiki/summarize_page\">\nText.\n</untrusted_content>"
+          }
+        }
+      ]
+    },
+    "audit": {
+      "contentBytes": 5,
+      "contentSha256": "sha256:f06dce27b84e18ccb3c7e94a0679c279cd42027da23bcf1e1ca1f94e365ea420"
+    }
+  }
+}

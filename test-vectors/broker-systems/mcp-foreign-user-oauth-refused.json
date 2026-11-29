@@ -1,0 +1,37 @@
+{
+  "description": "user-oauth is not a mode of a foreign server (the broker has no general OAuth flow).",
+  "input": {
+    "config": {
+      "allowedAudiences": [
+        "wiki-api",
+        "docs-api"
+      ],
+      "allowedResources": [
+        "https://wiki.corp.local/api"
+      ],
+      "allowedScopes": [
+        "read",
+        "search"
+      ],
+      "reservedAudiences": [
+        "mcp-gateway"
+      ]
+    },
+    "others": [],
+    "body": {
+      "baseUrl": "https://wiki.corp.local/mcp",
+      "adapter": "mcp-foreign",
+      "defaultType": "user-oauth",
+      "secretScheme": "Bearer",
+      "supportedTypes": [
+        "user-oauth"
+      ]
+    }
+  },
+  "expected": {
+    "ok": false,
+    "status": 422,
+    "error": "system_rejected",
+    "reason": "credential_type_not_supported_by_adapter"
+  }
+}

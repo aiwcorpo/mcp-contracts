@@ -1,0 +1,52 @@
+{
+  "description": "A tool that declares confirmation_code itself would collide with C11.",
+  "input": {
+    "lists": {
+      "tools": [
+        {
+          "name": "search_pages",
+          "inputSchema": {
+            "type": "object",
+            "properties": {
+              "confirmation_code": {
+                "type": "string"
+              }
+            }
+          }
+        },
+        {
+          "name": "create_page",
+          "inputSchema": {
+            "type": "object",
+            "properties": {
+              "query": {
+                "type": "string"
+              }
+            }
+          }
+        }
+      ]
+    },
+    "config": {
+      "tools": {},
+      "resources": {},
+      "resourceTemplates": {},
+      "prompts": {},
+      "schemaLimits": {}
+    }
+  },
+  "expected": {
+    "entries": {
+      "tools": [
+        "create_page"
+      ],
+      "resources": [],
+      "resourceTemplates": [],
+      "prompts": []
+    },
+    "skipped": 1,
+    "skippedNames": [
+      "search_pages"
+    ]
+  }
+}

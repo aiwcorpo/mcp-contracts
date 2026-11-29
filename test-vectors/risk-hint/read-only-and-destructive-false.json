@@ -1,0 +1,17 @@
+{
+  "description": "readOnlyHint true with destructiveHint false is READ_ONLY.",
+  "input": {
+    "annotations": {
+      "readOnlyHint": true,
+      "destructiveHint": false
+    },
+    "name": "list_spaces"
+  },
+  "expected": {
+    "riskHint": "READ_ONLY",
+    "annotations": {
+      "readOnlyHint": true,
+      "destructiveHint": false
+    }
+  }
+}

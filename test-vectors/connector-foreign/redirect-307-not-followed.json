@@ -1,0 +1,12 @@
+{
+  "description": "Also a 307.",
+  "kind": "redirect",
+  "input": {
+    "status": 307
+  },
+  "expected": {
+    "follow": false,
+    "outcome": "error",
+    "reason": "redirect_refused"
+  }
+}

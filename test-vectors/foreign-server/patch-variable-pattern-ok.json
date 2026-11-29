@@ -1,0 +1,38 @@
+{
+  "description": "An override that passes the early rule.",
+  "kind": "patch",
+  "input": {
+    "server": {
+      "auth": {
+        "mode": "user-secret"
+      },
+      "tools": {
+        "stripPrefix": "wiki_"
+      }
+    },
+    "body": {
+      "resourceTemplates": {
+        "variables": {
+          "page": {
+            "path": {
+              "pattern": "^[a-z0-9]{1,20}/[a-z0-9]{1,20}$",
+              "maxLength": 41
+            }
+          }
+        }
+      }
+    },
+    "foreignTemplates": [
+      {
+        "name": "page",
+        "uriTemplate": "wiki+file:///pages/{path}"
+      }
+    ]
+  },
+  "expected": {
+    "status": 200,
+    "newRevision": true,
+    "push": true,
+    "pullManifest": true
+  }
+}

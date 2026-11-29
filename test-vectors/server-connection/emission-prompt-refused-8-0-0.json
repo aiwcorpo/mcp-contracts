@@ -1,0 +1,16 @@
+{
+  "description": "A manifest of 8.0.0 does not know it: upstream_unavailable, contracts_version_unsupported.",
+  "kind": "emission",
+  "input": {
+    "emission": {
+      "receiver": "server",
+      "contractsVersion": "8.0.0",
+      "claim": "prompt"
+    }
+  },
+  "expected": {
+    "emit": false,
+    "errorCode": "upstream_unavailable",
+    "auditReason": "contracts_version_unsupported"
+  }
+}

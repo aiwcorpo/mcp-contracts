@@ -1,0 +1,17 @@
+{
+  "description": "A server of kind server in adapter mode (adapter 2.x) stays read only: 422 classification_not_allowed.",
+  "input": {
+    "entry": {
+      "source": "adapter",
+      "serverKind": "server"
+    },
+    "body": {
+      "risk": "UPDATE",
+      "action": "update"
+    }
+  },
+  "expected": {
+    "status": 422,
+    "reason": "classification_not_allowed"
+  }
+}

@@ -1,0 +1,11 @@
+{
+  "description": "Another name in braces.",
+  "kind": "template",
+  "input": {
+    "template": "Bearer {credential} {user}"
+  },
+  "expected": {
+    "valid": false,
+    "reason": "header_template_invalid"
+  }
+}

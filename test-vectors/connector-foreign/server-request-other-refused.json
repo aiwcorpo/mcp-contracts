@@ -1,0 +1,15 @@
+{
+  "description": "Any other request of the server.",
+  "kind": "serverRequest",
+  "input": {
+    "method": "custom/anything"
+  },
+  "expected": {
+    "reply": {
+      "error": {
+        "code": -32601,
+        "message": "Method not found"
+      }
+    }
+  }
+}

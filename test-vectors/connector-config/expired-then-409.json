@@ -1,0 +1,14 @@
+{
+  "description": "A configuration that no push refreshed for 15 minutes is gone and the requests of its server are 409 config_missing.",
+  "kind": "ttl",
+  "input": {
+    "ageSeconds": 900
+  },
+  "expected": {
+    "held": false,
+    "answer": {
+      "status": 409,
+      "error": "config_missing"
+    }
+  }
+}

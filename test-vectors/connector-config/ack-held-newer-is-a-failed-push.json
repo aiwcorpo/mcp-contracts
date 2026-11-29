@@ -1,0 +1,15 @@
+{
+  "description": "accepted false with a higher revision: the connector holds a newer configuration of this configId; the push failed.",
+  "kind": "ackOutcome",
+  "input": {
+    "pushed": 100,
+    "ack": {
+      "accepted": false,
+      "revision": 105
+    }
+  },
+  "expected": {
+    "outcome": "failed",
+    "reason": "connector_holds_newer_revision"
+  }
+}

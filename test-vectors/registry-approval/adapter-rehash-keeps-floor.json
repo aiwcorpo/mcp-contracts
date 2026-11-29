@@ -1,0 +1,13 @@
+{
+  "description": "The floor of a foreign entry is per name and survives a new hash: the highest approved risk and the hints of every version, a pending one included.",
+  "input": {
+    "approvedRisks": [
+      "UPDATE"
+    ],
+    "hints": [
+      "READ_ONLY",
+      "DESTRUCTIVE"
+    ]
+  },
+  "expected": "DESTRUCTIVE"
+}

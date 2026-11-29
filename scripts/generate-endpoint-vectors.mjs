@@ -615,7 +615,7 @@ adapterVector('runtime-read-in-starter-mode', 'The same read for a server on the
 const adapterPrimitive = (name, description, input, expected) => adapterOut(name, { description, input, expected });
 adapterPrimitive('adapter-resources-approved-without-classification', 'A resource of an adapter is approved with the hash only: the approval is its classification (D7), a read has no risk and no action.', { entry: { source: 'adapter', hashMatches: true }, body: {} }, approvePrimitiveDecision({ entry: { source: 'adapter', hashMatches: true }, body: {} }));
 adapterPrimitive('adapter-resources-with-risk-refused', 'risk in the approval of a resource of an adapter is 422 classification_not_allowed.', { entry: { source: 'adapter', hashMatches: true }, body: { risk: 'READ_ONLY' } }, approvePrimitiveDecision({ entry: { source: 'adapter', hashMatches: true }, body: { risk: 'READ_ONLY' } }));
-adapterPrimitive('adapter-prompts-refused', 'The manifest of an adapter with a prompt is refused and the registry keeps what it has: a prompt of a foreign author under the name of the platform is an injection channel.', { serverMode: 'adapter', manifestSource: 'adapter', tools: [], prompts: 1 }, manifestPullDecision({ serverMode: 'adapter', manifestSource: 'adapter', tools: [], prompts: 1 }));
+adapterPrimitive('adapter-prompts-pending', 'The manifest of an adapter with a prompt is stored: the prompt waits for approval and is hidden meanwhile, like any entry (D27); an earlier rule refused it.', { serverMode: 'adapter', manifestSource: 'adapter', tools: [], prompts: 1 }, manifestPullDecision({ serverMode: 'adapter', manifestSource: 'adapter', tools: [], prompts: 1 }));
 
 const approvalOut = writer('registry-approval');
 const approvalVector = (name, description, input) => approvalOut(name, { description, input, expected: approveDecision(input) });
@@ -901,9 +901,10 @@ const PROMPT = {
   ],
 };
 const TYPE_PATTERNS = { 'ServiceDesk::Ticket': '^SD-[0-9]{1,9}$' };
+const PROMPT_REQUESTED_NAME = 'servicedesk__summarize_ticket';
 const promptVector = (name, description, args, era = 'modern') => {
-  const input = { prompt: PROMPT, typePatterns: TYPE_PATTERNS, arguments: args, era };
-  promptOut(name, { description, input, expected: renderPrompt({ prompt: PROMPT, typePatterns: TYPE_PATTERNS, args, era }) });
+  const input = { prompt: PROMPT, typePatterns: TYPE_PATTERNS, arguments: args, era, requestedName: PROMPT_REQUESTED_NAME };
+  promptOut(name, { description, input, expected: renderPrompt({ prompt: PROMPT, typePatterns: TYPE_PATTERNS, args, era, requestedName: PROMPT_REQUESTED_NAME }) });
 };
 promptVector('substitution-is-literal', 'Each {{name}} is replaced by the value, the messages keep their order and roles, the result carries the description of the definition.', { ticketId: 'SD-1042', note: 'urgent' });
 promptVector('optional-argument-missing', 'A missing optional argument gives an empty string.', { ticketId: 'SD-1042' });
@@ -965,7 +966,7 @@ readVector('legacy-without-header', 'Legacy era: there is no Mcp-Name and none i
 readVector('legacy-ignores-header', 'Legacy era: a header that arrives is not compared.', { era: 'legacy', header: 'servicedesk://ticket/SD-1' });
 readVector('header-mismatch-before-uri-check', 'The header check comes before the match: a header mismatch with an unknown uri is still -32020.', { uri: 'servicedesk://other/1', header: 'servicedesk://ticket/SD-1' });
 
-const promptGetBase = { name: 'servicedesk__summarize_ticket', render: renderPrompt({ prompt: PROMPT, typePatterns: TYPE_PATTERNS, args: { ticketId: 'SD-1042' } }) };
+const promptGetBase = { name: 'servicedesk__summarize_ticket', render: renderPrompt({ prompt: PROMPT, typePatterns: TYPE_PATTERNS, args: { ticketId: 'SD-1042' }, requestedName: PROMPT_REQUESTED_NAME }) };
 const promptGetVector = (name, description, override) => {
   const input = { ...promptGetBase, ...override };
   endpointOut(`resources-prompt-get-${name}`, { description, kind: 'prompt-get', input, expected: promptGetDecision(input) });
@@ -978,8 +979,51 @@ promptGetVector('cut-by-filter', 'The filter leaves the prompt out.', { inFilter
 promptGetVector('server-hidden', 'The server is pending_approval, not approved or disabled: the prompt is hidden.', { hidden: true });
 promptGetVector('kill-switch', 'A server kill switch.', { killSwitch: 'set' });
 promptGetVector('kill-switch-store-unreadable', 'An unreadable store: -32603.', { killSwitch: 'unreadable' });
-promptGetVector('bad-argument', 'An argument outside the rules: the same -32602 as an unknown prompt, reason argument_invalid.', { render: renderPrompt({ prompt: PROMPT, typePatterns: TYPE_PATTERNS, args: { ticketId: 'SD-1042', note: '<x>' } }) });
-promptGetVector('access-before-argument', 'A user without a grant gets not_granted even with a bad argument: the arguments are looked at last.', { access: 'not_granted', render: renderPrompt({ prompt: PROMPT, typePatterns: TYPE_PATTERNS, args: { ticketId: 'x' } }) });
+promptGetVector('bad-argument', 'An argument outside the rules: the same -32602 as an unknown prompt, reason argument_invalid.', { render: renderPrompt({ prompt: PROMPT, typePatterns: TYPE_PATTERNS, args: { ticketId: 'SD-1042', note: '<x>' }, requestedName: PROMPT_REQUESTED_NAME }) });
+promptGetVector('access-before-argument', 'A user without a grant gets not_granted even with a bad argument: the arguments are looked at last.', { access: 'not_granted', render: renderPrompt({ prompt: PROMPT, typePatterns: TYPE_PATTERNS, args: { ticketId: 'x' }, requestedName: PROMPT_REQUESTED_NAME }) });
+
+// prompts and resources of a foreign server through the connector
+{
+  const WIKI_PROMPT = {
+    name: 'summarize_page',
+    definition: { name: 'summarize_page', title: 'Summarize page', description: 'Asks for a short summary of one page.', arguments: [{ name: 'title', description: 'Title of the page', required: true }] },
+    argumentRules: [{ name: 'title', maxLength: 256, pattern: '^[^<>{}]{1,256}$' }],
+    messages: [],
+  };
+  const WIKI_NAME = 'wiki__summarize_page';
+  const argumentsCheck = (args) => renderPrompt({ prompt: WIKI_PROMPT, args, requestedName: WIKI_NAME });
+  const adapterBase = {
+    name: WIKI_NAME, render: argumentsCheck({ title: 'Onboarding' }),
+    adapter: { serverAvailable: true, serverId: 'mcp-wiki', localName: 'summarize_page', approved: { definition: { description: WIKI_PROMPT.definition.description } },
+      connector: { outsideSelection: false }, foreignResult: { messages: [{ role: 'assistant', content: { type: 'text', text: 'Onboarding covers the first week.' } }] } },
+  };
+  const adapterVector = (name, description, override, adapterOverride = {}) => {
+    const input = { ...adapterBase, ...override, adapter: { ...adapterBase.adapter, ...adapterOverride } };
+    endpointOut(`prompts-adapter-${name}`, { description, kind: 'prompt-get', input, expected: promptGetDecision(input) });
+  };
+  adapterVector('ok-wrapped-as-untrusted', 'The result is built by the gateway: the description of the approved entry, the role user and the text in the marking of untrusted content.', {});
+  adapterVector('unreachable-upstream-unavailable', 'A foreign prompt stays on the list when the server is unreachable (like a resource template); the call is -32603 upstream_unavailable.', {}, { serverAvailable: false });
+  adapterVector('credential-required', 'A prompt of a server that needs a credential, not connected: -32603 with connectUrl built by the gateway.', {}, { credential: { required: true, connected: false, system: 'wiki', connectUrl: 'https://portal.aiwcorpo.pl/connect/wiki' } });
+  adapterVector('argument-invalid-same-bytes', 'An argument outside the rules: the same -32602 bytes as for any other refusal, the requested name in data.', { render: argumentsCheck({ title: '<x>' }) });
+  adapterVector('name-outside-selection-refused-by-connector', 'The connector checks the name against its selection prompts: a name outside it is -32602 with the same bytes, the gateway passes them on.', {}, { connector: { outsideSelection: true } });
+  adapterVector('content-not-text-refused', 'An image in the result: -32603 upstream_unavailable, the audit reason prompt_content_not_text.', {}, { foreignResult: { messages: [{ role: 'user', content: { type: 'image', data: 'AAAA', mimeType: 'image/png' } }] } });
+  adapterVector('not-granted-before-anything-else', 'A user without a grant gets the same -32602 before the server or the broker is looked at.', { access: 'not_granted' }, { serverAvailable: false });
+  adapterVector('hidden-server-pending', 'A server that is pending_approval hides its foreign prompts.', { hidden: true });
+
+  const WIKI_RESOURCE_URI = 'wiki+file:///docs/guide.md';
+  const adapterEntries = { resources: [{ name: 'guide', uri: WIKI_RESOURCE_URI }], templates: [] };
+  const adapterRead = (name, description, override) => {
+    const input = { ...readBase, uri: WIKI_RESOURCE_URI, header: WIKI_RESOURCE_URI, entries: adapterEntries, upstream: upstreamOk(WIKI_RESOURCE_URI), ...override };
+    endpointOut(`resources-adapter-${name}`, { description, kind: 'read', input, expected: readDecision(input) });
+  };
+  adapterRead('static-read-without-credential', 'A static resource of a foreign server is a catalog document: no credential is asked for and the broker is not called even when the server needs one.', { credential: { required: true, connected: false, system: 'wiki', connectUrl: 'https://portal.aiwcorpo.pl/connect/wiki' } });
+  adapterRead('uri-reprefixed', 'The client sees wiki+file://...; the connector strips wiki+ for the foreign server and writes it back into contents[0].uri of the answer, so the check of the gateway (uri equal to the requested one) holds.', {});
+  adapterRead('foreign-uri-differs-refused', 'The foreign server answered with another uri (the connector never copies the one of the request): result_invalid.', { upstream: upstreamOk('wiki+file:///docs/other.md') });
+  const templateEntries = { resources: [], templates: [{ name: 'page', uriTemplate: 'wiki+file:///pages/{path}', variables: [{ name: 'path', idPattern: '^[A-Za-z0-9_-][A-Za-z0-9._-]{0,127}$' }] }] };
+  const PAGE_URI = 'wiki+file:///pages/onboarding';
+  adapterRead('template-ok', 'A template of a foreign server with the default pattern of its variable.', { uri: PAGE_URI, header: PAGE_URI, entries: templateEntries, upstream: upstreamOk(PAGE_URI) });
+  adapterRead('template-dotdot-refused', 'The value .. does not match the default pattern: variable_invalid, the same -32602 bytes.', { uri: 'wiki+file:///pages/..', header: 'wiki+file:///pages/..', entries: templateEntries, upstream: upstreamOk('wiki+file:///pages/..') });
+}
 
 for (const era of ['modern', 'legacy']) {
   endpointOut(`resources-capabilities-${era}`, { description: `Declared in ${capabilities(era).declaredIn} whatever the registry holds; completions never.`, kind: 'capabilities', input: { era }, expected: capabilities(era) });

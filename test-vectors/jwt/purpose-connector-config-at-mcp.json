@@ -1,0 +1,43 @@
+{
+  "description": "A connector-config token at the MCP endpoint of the connector: wrong_purpose.",
+  "token": "eyJhbGciOiJFUzI1NiIsImtpZCI6InRlc3QtZ3ctMjAyNi0xMC1hIiwidHlwIjoiSldUIn0.eyJpc3MiOiJodHRwczovL21jcC1nYXRld2F5LmludGVybmFsIiwiYXVkIjoibWNwLXdpa2kiLCJ1c2UiOiJjb25uZWN0b3ItY29uZmlnIiwic3ViIjoic3lzdGVtOm1jcC1nYXRld2F5IiwiZ3JwIjpbXSwicmlkIjoiMDE5MmQxYjItN2MzYS03ZDRlLThmMTAtMmEzYjRjNWQ2ZTgwIiwicHJ2Ijo0MSwiaWF0IjoxNzkzMDE2MDAwLCJleHAiOjE3OTMwMTYwNjAsImp0aSI6IjAxOTJkMWIyLTdjM2EtN2YwMC05YTExLTAwMDAwMDAwMDMzOSJ9.xYGm9Vn82MAQ4iLQuegR18HHSm4Co_TVU-eiq6gLZHyfkxRBo1zmC3KAknVpp6fgBkn2wsU7J_3YESkyC0oKJw",
+  "header": {
+    "alg": "ES256",
+    "kid": "test-gw-2026-10-a",
+    "typ": "JWT"
+  },
+  "claims": {
+    "iss": "https://mcp-gateway.internal",
+    "aud": "mcp-wiki",
+    "use": "connector-config",
+    "sub": "system:mcp-gateway",
+    "grp": [],
+    "rid": "0192d1b2-7c3a-7d4e-8f10-2a3b4c5d6e80",
+    "prv": 41,
+    "iat": 1793016000,
+    "exp": 1793016060,
+    "jti": "0192d1b2-7c3a-7f00-9a11-000000000339"
+  },
+  "verifier": {
+    "issuer": "https://mcp-gateway.internal",
+    "audience": "mcp-wiki",
+    "jwks": "keys/test-gateway-jwks.json",
+    "now": "2026-10-26T12:00:10Z",
+    "clockSkewSeconds": 30,
+    "maxLifetimeSeconds": 60,
+    "seenJtis": [],
+    "allowTestKeys": true,
+    "receiverMode": "connector"
+  },
+  "request": {
+    "kind": "jsonrpc",
+    "method": "tools/list",
+    "xRequestId": "0192d1b2-7c3a-7d4e-8f10-2a3b4c5d6e80",
+    "pathServerId": "mcp-wiki"
+  },
+  "expected": {
+    "valid": false,
+    "httpStatus": 401,
+    "reason": "wrong_purpose"
+  }
+}

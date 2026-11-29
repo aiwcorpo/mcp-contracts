@@ -1,0 +1,11 @@
+{
+  "description": "A human passes.",
+  "kind": "decision",
+  "input": {
+    "mode": "none",
+    "event": "tools/call"
+  },
+  "expected": {
+    "allowed": true
+  }
+}

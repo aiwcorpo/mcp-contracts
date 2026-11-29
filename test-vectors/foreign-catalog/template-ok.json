@@ -1,0 +1,32 @@
+{
+  "description": "A level 1 template with the variable in the path.",
+  "input": {
+    "lists": {
+      "resourceTemplates": [
+        {
+          "name": "page",
+          "uriTemplate": "wiki+file:///pages/{path}"
+        }
+      ]
+    },
+    "config": {
+      "tools": {},
+      "resources": {},
+      "resourceTemplates": {},
+      "prompts": {},
+      "schemaLimits": {}
+    }
+  },
+  "expected": {
+    "entries": {
+      "tools": [],
+      "resources": [],
+      "resourceTemplates": [
+        "page"
+      ],
+      "prompts": []
+    },
+    "skipped": 0,
+    "skippedNames": []
+  }
+}

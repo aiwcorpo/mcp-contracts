@@ -1,0 +1,15 @@
+{
+  "description": "address_refused gives foreign_address_refused.",
+  "kind": "reaction",
+  "input": {
+    "ack": {
+      "foreign": {
+        "status": "address_refused"
+      }
+    },
+    "approved": null
+  },
+  "expected": {
+    "lastError": "foreign_address_refused"
+  }
+}

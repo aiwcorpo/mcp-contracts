@@ -1,0 +1,13 @@
+{
+  "description": "At most 20 pages: the 21st is not fetched.",
+  "kind": "paging",
+  "input": {
+    "pages": 20,
+    "entries": 100,
+    "nextCursor": "c"
+  },
+  "expected": {
+    "continue": false,
+    "capped": "pages"
+  }
+}

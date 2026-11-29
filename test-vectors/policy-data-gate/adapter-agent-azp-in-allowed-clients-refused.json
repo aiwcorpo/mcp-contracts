@@ -1,0 +1,26 @@
+{
+  "description": "An agent azp that is only in allowedClients (a human list) is refused when the token has pty.",
+  "input": {
+    "held": {
+      "revision": 40,
+      "allowedClients": [
+        "claude-code"
+      ],
+      "allowedAgentClients": [
+        "agent-reports"
+      ],
+      "overridesValid": false
+    },
+    "prv": 40,
+    "method": "tools/call",
+    "receiverMode": "adapter",
+    "azp": "claude-code",
+    "pty": "agent"
+  },
+  "expected": {
+    "decision": "deny",
+    "errorCode": "access_denied",
+    "reason": "policy_forbid",
+    "gatewayAction": "none"
+  }
+}

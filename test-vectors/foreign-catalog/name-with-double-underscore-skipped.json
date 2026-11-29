@@ -1,0 +1,39 @@
+{
+  "description": "A double underscore is the separator of the gateway.",
+  "input": {
+    "lists": {
+      "tools": [
+        {
+          "name": "search__pages",
+          "inputSchema": {
+            "type": "object",
+            "properties": {
+              "query": {
+                "type": "string"
+              }
+            }
+          }
+        }
+      ]
+    },
+    "config": {
+      "tools": {},
+      "resources": {},
+      "resourceTemplates": {},
+      "prompts": {},
+      "schemaLimits": {}
+    }
+  },
+  "expected": {
+    "entries": {
+      "tools": [],
+      "resources": [],
+      "resourceTemplates": [],
+      "prompts": []
+    },
+    "skipped": 1,
+    "skippedNames": [
+      "search__pages"
+    ]
+  }
+}

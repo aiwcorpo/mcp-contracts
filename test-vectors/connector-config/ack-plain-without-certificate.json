@@ -1,0 +1,18 @@
+{
+  "description": "plain: no certificate, ok.",
+  "kind": "observation",
+  "input": {
+    "approved": {
+      "mode": "plain",
+      "fingerprint": null
+    },
+    "handshake": {
+      "completed": false,
+      "certificate": null
+    }
+  },
+  "expected": {
+    "status": "ok",
+    "certificate": null
+  }
+}

@@ -1,0 +1,12 @@
+{
+  "description": "Built: 200.",
+  "kind": "receiver",
+  "input": {
+    "serverIdSegment": "mcp-wiki",
+    "path": "manifest",
+    "catalog": "ready"
+  },
+  "expected": {
+    "status": 200
+  }
+}

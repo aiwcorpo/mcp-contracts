@@ -1,0 +1,13 @@
+{
+  "description": "A native server only pulls.",
+  "kind": "op",
+  "input": {
+    "op": "refresh",
+    "kind": "server"
+  },
+  "expected": {
+    "calls": [
+      "pull manifest"
+    ]
+  }
+}

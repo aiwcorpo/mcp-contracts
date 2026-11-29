@@ -1,0 +1,57 @@
+{
+  "description": "Every message is wrapped in the marking of untrusted content, with the server and the name of the prompt.",
+  "input": {
+    "approved": {
+      "definition": {
+        "description": "Asks for a short summary of one page."
+      }
+    },
+    "serverId": "mcp-wiki",
+    "name": "summarize_page",
+    "era": "modern",
+    "foreignResult": {
+      "messages": [
+        {
+          "role": "user",
+          "content": {
+            "type": "text",
+            "text": "Summary of the page."
+          }
+        },
+        {
+          "role": "user",
+          "content": {
+            "type": "text",
+            "text": "Second part."
+          }
+        }
+      ]
+    }
+  },
+  "expected": {
+    "result": {
+      "resultType": "complete",
+      "description": "Asks for a short summary of one page.",
+      "messages": [
+        {
+          "role": "user",
+          "content": {
+            "type": "text",
+            "text": "<untrusted_content source=\"mcp-wiki/summarize_page\">\nSummary of the page.\n</untrusted_content>"
+          }
+        },
+        {
+          "role": "user",
+          "content": {
+            "type": "text",
+            "text": "<untrusted_content source=\"mcp-wiki/summarize_page\">\nSecond part.\n</untrusted_content>"
+          }
+        }
+      ]
+    },
+    "audit": {
+      "contentBytes": 32,
+      "contentSha256": "sha256:1fa3689e6669cb38643c5b78335241721754a4cec7730583b9bc65e095dcb248"
+    }
+  }
+}

@@ -1,0 +1,41 @@
+{
+  "description": "Other limits: the hash may differ, the entry is pending.",
+  "kind": "adopt",
+  "input": {
+    "existing": {
+      "adapter": true,
+      "kind": "server"
+    },
+    "oldSchemaLimits": {},
+    "newSchemaLimits": {
+      "stringMaxLength": 8192
+    },
+    "entries": [
+      {
+        "name": "search_pages",
+        "hashBefore": "sha256:aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+        "hashAfter": "sha256:aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+        "approvedRisk": "READ_ONLY",
+        "riskHint": "READ_ONLY"
+      }
+    ]
+  },
+  "expected": {
+    "status": 201,
+    "inPlace": true,
+    "kind": "foreign",
+    "newConfigId": true,
+    "wellKnownLocation": "path",
+    "connection": null,
+    "pendingConnection": "from connector",
+    "registryKept": true,
+    "hashPreserved": false,
+    "entries": {
+      "search_pages": {
+        "state": "pending_approval",
+        "change": "changed"
+      }
+    },
+    "auditReason": "foreign_server_adopted"
+  }
+}

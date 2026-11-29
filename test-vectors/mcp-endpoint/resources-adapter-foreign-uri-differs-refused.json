@@ -1,0 +1,42 @@
+{
+  "description": "The foreign server answered with another uri (the connector never copies the one of the request): result_invalid.",
+  "kind": "read",
+  "input": {
+    "era": "modern",
+    "header": "wiki+file:///docs/guide.md",
+    "uri": "wiki+file:///docs/guide.md",
+    "entries": {
+      "resources": [
+        {
+          "name": "guide",
+          "uri": "wiki+file:///docs/guide.md"
+        }
+      ],
+      "templates": []
+    },
+    "upstream": {
+      "outcome": "ok",
+      "contents": [
+        {
+          "uri": "wiki+file:///docs/other.md",
+          "mimeType": "text/plain",
+          "text": "Ticket text"
+        }
+      ],
+      "bytes": 11
+    },
+    "maxBytes": 1048576
+  },
+  "expected": {
+    "outcome": "error",
+    "error": {
+      "code": -32603,
+      "message": "Internal error",
+      "data": {
+        "error": "upstream_unavailable"
+      }
+    },
+    "auditReason": "result_invalid",
+    "step": 10
+  }
+}

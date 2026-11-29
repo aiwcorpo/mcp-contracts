@@ -1,0 +1,14 @@
+{
+  "description": "accepted true: in sync.",
+  "kind": "ackOutcome",
+  "input": {
+    "pushed": 100,
+    "ack": {
+      "accepted": true,
+      "revision": 100
+    }
+  },
+  "expected": {
+    "outcome": "in_sync"
+  }
+}

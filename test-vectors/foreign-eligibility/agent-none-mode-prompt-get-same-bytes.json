@@ -1,0 +1,21 @@
+{
+  "description": "A prompt as well.",
+  "kind": "decision",
+  "input": {
+    "pty": "agent",
+    "mode": "none",
+    "event": "prompts/get",
+    "name": "wiki__summarize_page"
+  },
+  "expected": {
+    "allowed": false,
+    "error": {
+      "code": -32602,
+      "message": "Prompt not found",
+      "data": {
+        "name": "wiki__summarize_page"
+      }
+    },
+    "auditReason": "principal_not_eligible"
+  }
+}

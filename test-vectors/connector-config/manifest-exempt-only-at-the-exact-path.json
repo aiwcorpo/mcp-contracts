@@ -1,0 +1,12 @@
+{
+  "description": "Only the manifest path is open: another path that ends alike needs the token.",
+  "kind": "receiver",
+  "input": {
+    "serverIdSegment": "mcp-wiki",
+    "path": "manifest-lookalike",
+    "tokenValid": false
+  },
+  "expected": {
+    "status": 401
+  }
+}

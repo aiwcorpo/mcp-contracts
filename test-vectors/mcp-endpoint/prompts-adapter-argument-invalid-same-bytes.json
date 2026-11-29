@@ -1,0 +1,52 @@
+{
+  "description": "An argument outside the rules: the same -32602 bytes as for any other refusal, the requested name in data.",
+  "kind": "prompt-get",
+  "input": {
+    "name": "wiki__summarize_page",
+    "render": {
+      "error": {
+        "code": -32602,
+        "message": "Prompt not found",
+        "data": {
+          "name": "wiki__summarize_page"
+        }
+      },
+      "reason": "argument_invalid"
+    },
+    "adapter": {
+      "serverAvailable": true,
+      "serverId": "mcp-wiki",
+      "localName": "summarize_page",
+      "approved": {
+        "definition": {
+          "description": "Asks for a short summary of one page."
+        }
+      },
+      "connector": {
+        "outsideSelection": false
+      },
+      "foreignResult": {
+        "messages": [
+          {
+            "role": "assistant",
+            "content": {
+              "type": "text",
+              "text": "Onboarding covers the first week."
+            }
+          }
+        ]
+      }
+    }
+  },
+  "expected": {
+    "outcome": "denied",
+    "error": {
+      "code": -32602,
+      "message": "Prompt not found",
+      "data": {
+        "name": "wiki__summarize_page"
+      }
+    },
+    "auditReason": "argument_invalid"
+  }
+}

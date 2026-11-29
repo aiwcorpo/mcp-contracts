@@ -1,0 +1,11 @@
+{
+  "description": "No change: nothing needed.",
+  "kind": "change",
+  "input": {
+    "before": true,
+    "after": true
+  },
+  "expected": {
+    "freshMfa": false
+  }
+}

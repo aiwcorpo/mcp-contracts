@@ -1,0 +1,16 @@
+{
+  "description": "A word without the final s counts.",
+  "input": {
+    "annotations": {
+      "readOnlyHint": true
+    },
+    "name": "purges_cache"
+  },
+  "expected": {
+    "riskHint": "DESTRUCTIVE",
+    "annotations": {
+      "readOnlyHint": false,
+      "destructiveHint": true
+    }
+  }
+}

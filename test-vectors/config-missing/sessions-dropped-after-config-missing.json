@@ -1,0 +1,25 @@
+{
+  "description": "A call with a session meets 409: the sessions are dropped before the retry.",
+  "input": {
+    "server": "foreign",
+    "request": "list",
+    "answers": [
+      "config_missing",
+      "ok"
+    ]
+  },
+  "expected": {
+    "actions": [
+      "push-config",
+      "push-policy-data",
+      "drop-sessions",
+      "retry"
+    ],
+    "configPushes": 1,
+    "policyDataPushes": 1,
+    "requestsRetried": 1,
+    "retryNewSession": true,
+    "retryNewJti": true,
+    "result": "ok"
+  }
+}

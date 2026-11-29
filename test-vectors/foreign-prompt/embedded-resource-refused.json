@@ -1,0 +1,37 @@
+{
+  "description": "And an embedded resource.",
+  "input": {
+    "approved": {
+      "definition": {
+        "description": "Asks for a short summary of one page."
+      }
+    },
+    "serverId": "mcp-wiki",
+    "name": "summarize_page",
+    "era": "modern",
+    "foreignResult": {
+      "messages": [
+        {
+          "role": "user",
+          "content": {
+            "type": "resource",
+            "resource": {
+              "uri": "wiki+file:///x",
+              "text": "x"
+            }
+          }
+        }
+      ]
+    }
+  },
+  "expected": {
+    "error": {
+      "code": -32603,
+      "message": "Internal error",
+      "data": {
+        "error": "upstream_unavailable"
+      }
+    },
+    "reason": "prompt_content_not_text"
+  }
+}

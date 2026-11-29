@@ -1,0 +1,16 @@
+{
+  "description": "A hint that is not a boolean counts as absent.",
+  "input": {
+    "annotations": {
+      "readOnlyHint": "true"
+    },
+    "name": "search_pages"
+  },
+  "expected": {
+    "riskHint": "DESTRUCTIVE",
+    "annotations": {
+      "readOnlyHint": false,
+      "destructiveHint": true
+    }
+  }
+}

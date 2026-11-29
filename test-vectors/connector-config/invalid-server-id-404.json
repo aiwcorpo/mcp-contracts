@@ -1,0 +1,11 @@
+{
+  "description": "A segment that is not a ServerId is 404 without a body.",
+  "kind": "receiver",
+  "input": {
+    "serverIdSegment": "Mcp_Wiki",
+    "path": "mcp"
+  },
+  "expected": {
+    "status": 404
+  }
+}

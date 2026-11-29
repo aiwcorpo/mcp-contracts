@@ -1,0 +1,14 @@
+{
+  "description": "An agent at a server in the mode none: access_denied and the audit reason principal_not_eligible (the broker is not called, so the gateway decides).",
+  "kind": "decision",
+  "input": {
+    "pty": "agent",
+    "mode": "none",
+    "event": "tools/call"
+  },
+  "expected": {
+    "allowed": false,
+    "errorCode": "access_denied",
+    "auditReason": "principal_not_eligible"
+  }
+}

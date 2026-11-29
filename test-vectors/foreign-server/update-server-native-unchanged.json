@@ -1,0 +1,14 @@
+{
+  "description": "A native server keeps the rules of a native server.",
+  "kind": "op",
+  "input": {
+    "op": "updateServer",
+    "kind": "server",
+    "body": {
+      "jwtHeader": "X-Gateway-Token"
+    }
+  },
+  "expected": {
+    "status": 200
+  }
+}

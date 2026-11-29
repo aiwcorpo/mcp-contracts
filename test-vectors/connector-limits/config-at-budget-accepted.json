@@ -1,0 +1,17 @@
+{
+  "description": "maxConcurrentCalls * maxResponseBytes at half of the byte budget: 8 x 2 MiB is 16 MiB, far below 128 MiB.",
+  "kind": "budget",
+  "input": {
+    "limits": {
+      "maxConcurrentCalls": 8,
+      "maxResponseBytes": 2097152
+    },
+    "budget": {
+      "maxInFlight": 64,
+      "maxInFlightBytes": 268435456
+    }
+  },
+  "expected": {
+    "accepted": true
+  }
+}

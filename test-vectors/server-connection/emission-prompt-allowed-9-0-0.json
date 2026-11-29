@@ -1,0 +1,14 @@
+{
+  "description": "The claim prompt goes to a foreign server whose manifest has contractsVersion 9.0.0.",
+  "kind": "emission",
+  "input": {
+    "emission": {
+      "receiver": "server",
+      "contractsVersion": "9.0.0",
+      "claim": "prompt"
+    }
+  },
+  "expected": {
+    "emit": true
+  }
+}

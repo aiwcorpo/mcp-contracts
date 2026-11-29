@@ -1,0 +1,23 @@
+{
+  "description": "The process is at MCP_CONNECTOR_MAX_IN_FLIGHT.",
+  "kind": "admit",
+  "input": {
+    "inFlightForServer": 0,
+    "inFlightTotal": 64,
+    "reservedBytes": 0,
+    "limits": {
+      "maxConcurrentCalls": 8,
+      "maxResponseBytes": 2097152
+    },
+    "budget": {
+      "maxInFlight": 64,
+      "maxInFlightBytes": 268435456
+    }
+  },
+  "expected": {
+    "admitted": false,
+    "errorCode": "upstream_unavailable",
+    "auditReason": "concurrency_limit",
+    "scope": "global-count"
+  }
+}

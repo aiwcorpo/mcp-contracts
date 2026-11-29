@@ -1,0 +1,16 @@
+{
+  "description": "readOnlyHint true, no destructive word: READ_ONLY.",
+  "input": {
+    "annotations": {
+      "readOnlyHint": true
+    },
+    "name": "search_pages"
+  },
+  "expected": {
+    "riskHint": "READ_ONLY",
+    "annotations": {
+      "readOnlyHint": true,
+      "destructiveHint": false
+    }
+  }
+}

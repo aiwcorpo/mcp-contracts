@@ -1,0 +1,26 @@
+{
+  "description": "The connector answers 503 connection_not_approved to a call before the approval; the gateway that believes the connection approved takes it for config_missing.",
+  "input": {
+    "server": "foreign",
+    "request": "tools-call",
+    "answers": [
+      "connection_not_approved",
+      "ok"
+    ],
+    "believesApproved": true
+  },
+  "expected": {
+    "actions": [
+      "push-config",
+      "push-policy-data",
+      "drop-sessions",
+      "retry"
+    ],
+    "configPushes": 1,
+    "policyDataPushes": 1,
+    "requestsRetried": 1,
+    "retryNewSession": true,
+    "retryNewJti": true,
+    "result": "ok"
+  }
+}

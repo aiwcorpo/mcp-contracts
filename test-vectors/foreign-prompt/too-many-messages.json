@@ -1,0 +1,174 @@
+{
+  "description": "More than 20 messages: result_too_large.",
+  "input": {
+    "approved": {
+      "definition": {
+        "description": "Asks for a short summary of one page."
+      }
+    },
+    "serverId": "mcp-wiki",
+    "name": "summarize_page",
+    "era": "modern",
+    "foreignResult": {
+      "messages": [
+        {
+          "role": "user",
+          "content": {
+            "type": "text",
+            "text": "x"
+          }
+        },
+        {
+          "role": "user",
+          "content": {
+            "type": "text",
+            "text": "x"
+          }
+        },
+        {
+          "role": "user",
+          "content": {
+            "type": "text",
+            "text": "x"
+          }
+        },
+        {
+          "role": "user",
+          "content": {
+            "type": "text",
+            "text": "x"
+          }
+        },
+        {
+          "role": "user",
+          "content": {
+            "type": "text",
+            "text": "x"
+          }
+        },
+        {
+          "role": "user",
+          "content": {
+            "type": "text",
+            "text": "x"
+          }
+        },
+        {
+          "role": "user",
+          "content": {
+            "type": "text",
+            "text": "x"
+          }
+        },
+        {
+          "role": "user",
+          "content": {
+            "type": "text",
+            "text": "x"
+          }
+        },
+        {
+          "role": "user",
+          "content": {
+            "type": "text",
+            "text": "x"
+          }
+        },
+        {
+          "role": "user",
+          "content": {
+            "type": "text",
+            "text": "x"
+          }
+        },
+        {
+          "role": "user",
+          "content": {
+            "type": "text",
+            "text": "x"
+          }
+        },
+        {
+          "role": "user",
+          "content": {
+            "type": "text",
+            "text": "x"
+          }
+        },
+        {
+          "role": "user",
+          "content": {
+            "type": "text",
+            "text": "x"
+          }
+        },
+        {
+          "role": "user",
+          "content": {
+            "type": "text",
+            "text": "x"
+          }
+        },
+        {
+          "role": "user",
+          "content": {
+            "type": "text",
+            "text": "x"
+          }
+        },
+        {
+          "role": "user",
+          "content": {
+            "type": "text",
+            "text": "x"
+          }
+        },
+        {
+          "role": "user",
+          "content": {
+            "type": "text",
+            "text": "x"
+          }
+        },
+        {
+          "role": "user",
+          "content": {
+            "type": "text",
+            "text": "x"
+          }
+        },
+        {
+          "role": "user",
+          "content": {
+            "type": "text",
+            "text": "x"
+          }
+        },
+        {
+          "role": "user",
+          "content": {
+            "type": "text",
+            "text": "x"
+          }
+        },
+        {
+          "role": "user",
+          "content": {
+            "type": "text",
+            "text": "x"
+          }
+        }
+      ]
+    }
+  },
+  "expected": {
+    "error": {
+      "code": -32603,
+      "message": "Internal error",
+      "data": {
+        "error": "upstream_unavailable"
+      }
+    },
+    "reason": "result_too_large"
+  }
+}

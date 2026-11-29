@@ -1,0 +1,16 @@
+{
+  "description": "The broker is confirmed at 8.0.0 only: the claim prompt is not sent (MCP_BROKER_CONTRACTS_VERSION).",
+  "kind": "emission",
+  "input": {
+    "emission": {
+      "receiver": "broker",
+      "confirmedBrokerVersion": "8.0.0",
+      "claim": "prompt"
+    }
+  },
+  "expected": {
+    "emit": false,
+    "errorCode": "upstream_unavailable",
+    "auditReason": "contracts_version_unsupported"
+  }
+}

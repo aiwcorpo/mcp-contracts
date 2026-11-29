@@ -1,0 +1,16 @@
+{
+  "description": "destructiveHint true: DESTRUCTIVE.",
+  "input": {
+    "annotations": {
+      "destructiveHint": true
+    },
+    "name": "archive_space"
+  },
+  "expected": {
+    "riskHint": "DESTRUCTIVE",
+    "annotations": {
+      "readOnlyHint": false,
+      "destructiveHint": true
+    }
+  }
+}

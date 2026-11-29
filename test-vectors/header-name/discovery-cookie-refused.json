@@ -1,0 +1,11 @@
+{
+  "description": "Cookie is reserved for discovery too.",
+  "input": {
+    "name": "Cookie",
+    "use": "discovery"
+  },
+  "expected": {
+    "allowed": false,
+    "reason": "header_name_not_allowed"
+  }
+}

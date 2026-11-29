@@ -1,0 +1,10 @@
+{
+  "description": "DELETE answers 204 also when nothing was held, and leaves no tombstone.",
+  "kind": "delete",
+  "input": {
+    "held": null
+  },
+  "expected": {
+    "status": 204
+  }
+}

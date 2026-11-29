@@ -1,0 +1,14 @@
+{
+  "description": "The purpose connector-config needs 9.0.0 as well.",
+  "kind": "emission",
+  "input": {
+    "emission": {
+      "receiver": "server",
+      "contractsVersion": "9.0.0",
+      "claim": "connector-config"
+    }
+  },
+  "expected": {
+    "emit": true
+  }
+}

@@ -1,0 +1,25 @@
+{
+  "description": "The sessions of the gateway to this server are dropped: the connector does not know them after a restart.",
+  "input": {
+    "server": "foreign",
+    "request": "tools-call",
+    "answers": [
+      "config_missing",
+      "ok"
+    ]
+  },
+  "expected": {
+    "actions": [
+      "push-config",
+      "push-policy-data",
+      "drop-sessions",
+      "retry"
+    ],
+    "configPushes": 1,
+    "policyDataPushes": 1,
+    "requestsRetried": 1,
+    "retryNewSession": true,
+    "retryNewJti": true,
+    "result": "ok"
+  }
+}

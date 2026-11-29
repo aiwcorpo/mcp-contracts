@@ -1,0 +1,13 @@
+{
+  "description": "The value .. does not match.",
+  "kind": "adapter-value",
+  "input": {
+    "pattern": "^[A-Za-z0-9_-][A-Za-z0-9._-]{0,127}$",
+    "maxLength": 128,
+    "value": ".."
+  },
+  "expected": {
+    "valid": false,
+    "reason": "pattern"
+  }
+}

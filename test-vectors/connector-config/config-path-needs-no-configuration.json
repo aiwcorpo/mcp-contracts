@@ -1,0 +1,12 @@
+{
+  "description": "The path of the configuration works without one.",
+  "kind": "receiver",
+  "input": {
+    "serverIdSegment": "mcp-wiki",
+    "path": "config",
+    "configHeld": false
+  },
+  "expected": {
+    "status": 200
+  }
+}

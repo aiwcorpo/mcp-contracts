@@ -1,0 +1,15 @@
+{
+  "description": "sampling/createMessage from the foreign server: -32601.",
+  "kind": "serverRequest",
+  "input": {
+    "method": "sampling/createMessage"
+  },
+  "expected": {
+    "reply": {
+      "error": {
+        "code": -32601,
+        "message": "Method not found"
+      }
+    }
+  }
+}

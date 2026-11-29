@@ -1,0 +1,24 @@
+{
+  "description": "With acceptRiskLowering the lower risk is approved and the audit reason is risk_lowered_by_admin; the hint is in the audit.",
+  "input": {
+    "entry": {
+      "source": "adapter",
+      "serverKind": "foreign",
+      "riskHint": "DESTRUCTIVE"
+    },
+    "body": {
+      "risk": "READ_ONLY",
+      "action": "read",
+      "acceptRiskLowering": true
+    }
+  },
+  "expected": {
+    "status": 204,
+    "classification": {
+      "risk": "READ_ONLY",
+      "action": "read"
+    },
+    "auditReason": "risk_lowered_by_admin",
+    "auditRiskHint": "DESTRUCTIVE"
+  }
+}

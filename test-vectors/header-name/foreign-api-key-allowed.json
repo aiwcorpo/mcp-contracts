@@ -1,0 +1,10 @@
+{
+  "description": "Api-Key is allowed next to the X- names.",
+  "input": {
+    "name": "Api-Key",
+    "use": "foreign-auth"
+  },
+  "expected": {
+    "allowed": true
+  }
+}

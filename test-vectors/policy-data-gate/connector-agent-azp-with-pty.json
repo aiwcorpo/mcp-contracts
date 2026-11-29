@@ -1,0 +1,23 @@
+{
+  "description": "An agent token is checked against allowedAgentClients.",
+  "input": {
+    "held": {
+      "revision": 40,
+      "allowedClients": [
+        "claude-code"
+      ],
+      "allowedAgentClients": [
+        "agent-reports"
+      ],
+      "overridesValid": false
+    },
+    "prv": 40,
+    "method": "tools/call",
+    "receiverMode": "connector",
+    "azp": "agent-reports",
+    "pty": "agent"
+  },
+  "expected": {
+    "decision": "continue"
+  }
+}

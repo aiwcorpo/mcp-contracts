@@ -1,0 +1,36 @@
+{
+  "description": "ca with a chain or a host name that do not pass although the handshake completed: certificate_changed.",
+  "kind": "observation",
+  "input": {
+    "approved": {
+      "mode": "ca",
+      "fingerprint": null
+    },
+    "handshake": {
+      "completed": true,
+      "certificate": {
+        "fingerprint": "sha256:cccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccc",
+        "subject": "CN=wiki.corp.local",
+        "issuer": "CN=Corp Issuing CA 2",
+        "sans": [
+          "wiki.corp.local"
+        ],
+        "notAfter": "2027-03-01T12:00:00Z",
+        "validatesAsCa": false
+      }
+    }
+  },
+  "expected": {
+    "status": "certificate_changed",
+    "certificate": {
+      "fingerprint": "sha256:cccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccc",
+      "subject": "CN=wiki.corp.local",
+      "issuer": "CN=Corp Issuing CA 2",
+      "sans": [
+        "wiki.corp.local"
+      ],
+      "notAfter": "2027-03-01T12:00:00Z",
+      "validatesAsCa": false
+    }
+  }
+}

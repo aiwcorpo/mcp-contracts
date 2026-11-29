@@ -1,0 +1,15 @@
+{
+  "description": "After the approval the header goes.",
+  "kind": "discovery",
+  "input": {
+    "hasDiscovery": true,
+    "tlsApproved": true,
+    "validatesAsCa": false,
+    "foreignRefusesWithoutHeader": true
+  },
+  "expected": {
+    "sendHeader": true,
+    "discovery": "sent",
+    "catalog": "built"
+  }
+}

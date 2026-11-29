@@ -1,0 +1,11 @@
+{
+  "description": "The gateway does not start when the connector address plus /s/ plus the longest ServerId plus /mcp passes the 255 characters of the column.",
+  "kind": "startup",
+  "input": {
+    "connectorUrl": "https://cccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccc.local"
+  },
+  "expected": {
+    "start": true,
+    "length": null
+  }
+}

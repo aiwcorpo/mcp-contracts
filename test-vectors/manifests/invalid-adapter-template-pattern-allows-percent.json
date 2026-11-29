@@ -1,0 +1,42 @@
+{
+  "description": "A pattern that matches a%2Fb and %2e%2e: a decoder behind the connector would read them as a slash and dots.",
+  "expected": {
+    "valid": false,
+    "rule": "adapter-variable-pattern-traversal"
+  },
+  "manifest": {
+    "serverId": "mcp-wiki",
+    "version": "0.1.0",
+    "contractsVersion": "9.0.0",
+    "system": "wiki",
+    "source": "adapter",
+    "internalUrl": "https://connector.platform.local:8443/s/mcp-wiki/mcp",
+    "credential": {
+      "required": true,
+      "acceptedTypes": [
+        "user-secret"
+      ]
+    },
+    "resourceTypes": [],
+    "tools": [],
+    "resourceTemplates": [
+      {
+        "name": "page",
+        "definition": {
+          "name": "page",
+          "title": "Page",
+          "description": "One page of the wiki.",
+          "uriTemplate": "wiki+file:///pages/{path}"
+        },
+        "variables": [
+          {
+            "name": "path",
+            "maxLength": 128,
+            "pattern": "^[A-Za-z0-9%]{1,20}$"
+          }
+        ],
+        "definitionHash": "sha256:06288f269850052f746907b14201c9ad212e0124e400c50c93c804682ae8f22e"
+      }
+    ]
+  }
+}

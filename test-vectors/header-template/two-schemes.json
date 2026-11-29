@@ -1,0 +1,11 @@
+{
+  "description": "Two {scheme}.",
+  "kind": "template",
+  "input": {
+    "template": "{scheme} {scheme} {credential}"
+  },
+  "expected": {
+    "valid": false,
+    "reason": "header_template_invalid"
+  }
+}

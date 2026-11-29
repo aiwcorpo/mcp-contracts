@@ -1,0 +1,12 @@
+{
+  "description": "Under both limits with a cursor: another page.",
+  "kind": "paging",
+  "input": {
+    "pages": 5,
+    "entries": 100,
+    "nextCursor": "c"
+  },
+  "expected": {
+    "continue": true
+  }
+}

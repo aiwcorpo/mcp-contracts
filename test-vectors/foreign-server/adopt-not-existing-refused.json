@@ -1,0 +1,12 @@
+{
+  "description": "Nothing to take over.",
+  "kind": "adopt",
+  "input": {
+    "existing": null
+  },
+  "expected": {
+    "status": 422,
+    "error": "server_rejected",
+    "reason": "adopt_not_applicable"
+  }
+}

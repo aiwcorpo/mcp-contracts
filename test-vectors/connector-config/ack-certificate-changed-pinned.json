@@ -1,0 +1,36 @@
+{
+  "description": "Pinned and another fingerprint: certificate_changed.",
+  "kind": "observation",
+  "input": {
+    "approved": {
+      "mode": "pinned",
+      "fingerprint": "sha256:aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa"
+    },
+    "handshake": {
+      "completed": true,
+      "certificate": {
+        "fingerprint": "sha256:bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb",
+        "subject": "CN=wiki.corp.local",
+        "issuer": "CN=Corp Issuing CA 2",
+        "sans": [
+          "wiki.corp.local"
+        ],
+        "notAfter": "2027-03-01T12:00:00Z",
+        "validatesAsCa": false
+      }
+    }
+  },
+  "expected": {
+    "status": "certificate_changed",
+    "certificate": {
+      "fingerprint": "sha256:bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb",
+      "subject": "CN=wiki.corp.local",
+      "issuer": "CN=Corp Issuing CA 2",
+      "sans": [
+        "wiki.corp.local"
+      ],
+      "notAfter": "2027-03-01T12:00:00Z",
+      "validatesAsCa": false
+    }
+  }
+}

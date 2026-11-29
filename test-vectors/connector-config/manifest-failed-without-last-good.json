@@ -1,0 +1,16 @@
+{
+  "description": "A failed build without a good one before it is 503 catalog_pending.",
+  "kind": "receiver",
+  "input": {
+    "serverIdSegment": "mcp-wiki",
+    "path": "manifest",
+    "catalog": "failed",
+    "lastCatalogExists": false
+  },
+  "expected": {
+    "status": 503,
+    "body": {
+      "error": "catalog_pending"
+    }
+  }
+}

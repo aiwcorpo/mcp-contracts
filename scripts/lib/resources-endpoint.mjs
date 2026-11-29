@@ -3,6 +3,7 @@
 // test-vectors/mcp-endpoint/resources-*; the gateway implements the same rules. Era is modern (MCP 2026-07-28) or legacy (2025-11-25).
 import { gatewayAuthenticationResponse } from './gateway-authentication.mjs';
 import { resolveUri } from './resource-uri.mjs';
+import { buildForeignPromptResult } from './foreign-prompt.mjs';
 
 export const SUPPORTED_METHODS = ['resources/list', 'resources/templates/list', 'resources/read', 'prompts/list', 'prompts/get'];
 
@@ -96,7 +97,7 @@ export function readDecision(input) {
  * it, the state of the entry and the server (hidden: pending, not approved, disabled, kill switch; an unreadable store is -32603), and
  * only then the arguments (renderPrompt). The server is never called. `render` is the outcome of renderPrompt, given as input.
  */
-export function promptGetDecision({ name, known = true, access = 'allowed', inFilter = true, hidden = false, killSwitch = 'none', render }) {
+export function promptGetDecision({ name, known = true, access = 'allowed', inFilter = true, hidden = false, killSwitch = 'none', render, adapter }) {
   const data = { name };
   const denied = (auditReason) => ({ outcome: 'denied', error: { code: -32602, message: 'Prompt not found', data }, auditReason });
   if (!known) return denied('not_granted');
@@ -107,7 +108,25 @@ export function promptGetDecision({ name, known = true, access = 'allowed', inFi
   if (killSwitch === 'set') return denied('kill_switch');
   if (hidden) return denied('not_granted');
   if (render.error) return { outcome: 'denied', error: render.error, auditReason: render.reason };
+  if (adapter !== undefined) return foreignPromptDecision({ name, adapter, denied });
   return { outcome: 'ok', result: render.result };
+}
+
+/**
+ * The steps of prompts/get for a prompt of a foreign server after the checks above, which are the same: (7) the server must be reachable, (8) the credential of
+ * the user when the entry needs one, (9) the connector, which checks the name against its selection and the arguments against the rules of the entry (a mismatch is the same
+ * -32602 bytes), (10) the check of the result and the marking. `adapter` is { serverAvailable, credential, connector: { outsideSelection }, foreignResult, approved, serverId, localName }.
+ */
+function foreignPromptDecision({ name, adapter, denied }) {
+  if (adapter.serverAvailable === false) return { outcome: 'error', error: upstreamUnavailable(), auditReason: 'upstream_unavailable' };
+  const credential = adapter.credential;
+  if (credential?.required && !credential.connected) {
+    return { outcome: 'error', error: { code: -32603, message: 'Internal error', data: { error: 'credential_required', system: credential.system, connectUrl: credential.connectUrl } }, auditReason: 'credential_required' };
+  }
+  if (adapter.connector?.outsideSelection === true) return denied('argument_invalid');
+  const built = buildForeignPromptResult({ approved: adapter.approved, serverId: adapter.serverId, name: adapter.localName, foreignResult: adapter.foreignResult, era: adapter.era ?? 'modern' });
+  if (built.error) return { outcome: 'error', error: built.error, auditReason: built.reason };
+  return { outcome: 'ok', result: built.result, audit: built.audit };
 }
 
 /**

@@ -1,0 +1,14 @@
+{
+  "description": "kind is present only for a foreign server.",
+  "kind": "connectionOptionsView",
+  "input": {
+    "connectionOptionsView": {
+      "kind": "foreign",
+      "wellKnownLocation": "path"
+    }
+  },
+  "expected": {
+    "wellKnownLocation": "path",
+    "kind": "foreign"
+  }
+}

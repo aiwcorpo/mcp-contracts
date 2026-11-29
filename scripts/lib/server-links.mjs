@@ -1,6 +1,6 @@
 // Reference for the addresses and the headers of the requests that the gateway sends to a server. Used by test-vectors/server-links.
 
-const NAMES = ['mcp-manifest', 'mcp-policy-data'];
+const NAMES = ['mcp-manifest', 'mcp-policy-data', 'mcp-connector-config'];
 const isAuthorization = (name) => name.toLowerCase() === 'authorization';
 const PATH = /^(\/[A-Za-z0-9._~-]+){2,}$/;
 

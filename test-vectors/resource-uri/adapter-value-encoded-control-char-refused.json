@@ -1,0 +1,11 @@
+{
+  "description": "A control character behind one decoding.",
+  "kind": "adapter-value",
+  "input": {
+    "value": "a%01b"
+  },
+  "expected": {
+    "valid": false,
+    "reason": "control_character"
+  }
+}

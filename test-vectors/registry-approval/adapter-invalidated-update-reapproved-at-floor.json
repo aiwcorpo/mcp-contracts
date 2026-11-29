@@ -1,0 +1,22 @@
+{
+  "description": "A classification that 6.3.2 invalidated is approved at the level of its threshold without acceptRiskLowering.",
+  "input": {
+    "entry": {
+      "source": "adapter",
+      "serverKind": "foreign"
+    },
+    "body": {
+      "risk": "UPDATE",
+      "action": "update"
+    },
+    "floor": "UPDATE"
+  },
+  "expected": {
+    "status": 204,
+    "classification": {
+      "risk": "UPDATE",
+      "action": "update"
+    },
+    "auditReason": "definition_approved"
+  }
+}

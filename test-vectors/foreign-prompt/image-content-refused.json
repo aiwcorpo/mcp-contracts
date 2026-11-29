@@ -1,0 +1,42 @@
+{
+  "description": "Another type of content refuses the whole result: -32603 upstream_unavailable, reason prompt_content_not_text.",
+  "input": {
+    "approved": {
+      "definition": {
+        "description": "Asks for a short summary of one page."
+      }
+    },
+    "serverId": "mcp-wiki",
+    "name": "summarize_page",
+    "era": "modern",
+    "foreignResult": {
+      "messages": [
+        {
+          "role": "user",
+          "content": {
+            "type": "text",
+            "text": "Text."
+          }
+        },
+        {
+          "role": "user",
+          "content": {
+            "type": "image",
+            "data": "AAAA",
+            "mimeType": "image/png"
+          }
+        }
+      ]
+    }
+  },
+  "expected": {
+    "error": {
+      "code": -32603,
+      "message": "Internal error",
+      "data": {
+        "error": "upstream_unavailable"
+      }
+    },
+    "reason": "prompt_content_not_text"
+  }
+}

@@ -1,0 +1,39 @@
+{
+  "description": "The pattern of an argument changed: the entry needs approval again.",
+  "input": {
+    "kind": "adapterPrompt",
+    "definition": {
+      "name": "summarize_page",
+      "title": "Summarize page",
+      "description": "Asks for a short summary of one page.",
+      "arguments": [
+        {
+          "name": "title",
+          "description": "Title of the page",
+          "required": true
+        }
+      ]
+    },
+    "entry": {
+      "argumentRules": [
+        {
+          "name": "title",
+          "maxLength": 256,
+          "pattern": "^[^<>{}]{1,128}$"
+        }
+      ]
+    },
+    "server": {
+      "system": "wiki",
+      "credential": {
+        "required": true,
+        "acceptedTypes": [
+          "user-secret"
+        ]
+      }
+    }
+  },
+  "canonical": "{\"argumentRules\":[{\"maxLength\":256,\"name\":\"title\",\"pattern\":\"^[^<>{}]{1,128}$\"}],\"arguments\":[{\"description\":\"Title of the page\",\"name\":\"title\",\"required\":true}],\"credential\":{\"acceptedTypes\":[\"user-secret\"],\"required\":true},\"description\":\"Asks for a short summary of one page.\",\"kind\":\"adapterPrompt\",\"name\":\"summarize_page\",\"system\":\"wiki\",\"title\":\"Summarize page\"}",
+  "expected": "sha256:be961eb3ebafda68b99657543d9830eea1ecee3b64fc03baa416e5860f19895d",
+  "differsFrom": "adapter-prompt-summarize-page.json"
+}

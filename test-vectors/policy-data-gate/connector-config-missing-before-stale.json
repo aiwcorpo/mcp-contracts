@@ -1,0 +1,18 @@
+{
+  "description": "Without a configuration the answer is 409 config_missing, before the question of the policy data.",
+  "input": {
+    "held": null,
+    "prv": 40,
+    "method": "tools/call",
+    "receiverMode": "connector",
+    "configHeld": false,
+    "azp": "claude-code"
+  },
+  "expected": {
+    "decision": "deny",
+    "errorCode": "config_missing",
+    "reason": "config_missing",
+    "httpStatus": 409,
+    "gatewayAction": "push_config_and_retry_once"
+  }
+}

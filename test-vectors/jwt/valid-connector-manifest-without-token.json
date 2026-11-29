@@ -1,0 +1,28 @@
+{
+  "description": "The manifest of every server under /s/<serverId>/ is open, like the one at the origin.",
+  "token": null,
+  "header": null,
+  "claims": null,
+  "verifier": {
+    "issuer": "https://mcp-gateway.internal",
+    "audience": "mcp-wiki",
+    "jwks": "keys/test-gateway-jwks.json",
+    "now": "2026-10-26T12:00:10Z",
+    "clockSkewSeconds": 30,
+    "maxLifetimeSeconds": 60,
+    "seenJtis": [],
+    "allowTestKeys": true,
+    "receiverMode": "connector"
+  },
+  "request": {
+    "kind": "http",
+    "method": "GET",
+    "path": "/s/mcp-wiki/.well-known/mcp-manifest",
+    "xRequestId": "0192d1b2-7c3a-7d4e-8f10-2a3b4c5d6e80",
+    "pathServerId": "mcp-wiki"
+  },
+  "expected": {
+    "valid": true,
+    "httpStatus": 200
+  }
+}

@@ -1,0 +1,13 @@
+{
+  "description": "With noneAgentsAllowed true the agent passes.",
+  "kind": "decision",
+  "input": {
+    "pty": "agent",
+    "mode": "none",
+    "noneAgentsAllowed": true,
+    "event": "tools/call"
+  },
+  "expected": {
+    "allowed": true
+  }
+}

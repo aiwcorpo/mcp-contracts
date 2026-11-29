@@ -1,0 +1,32 @@
+{
+  "description": "A template that is not RFC 6570 level 1.",
+  "input": {
+    "lists": {
+      "resourceTemplates": [
+        {
+          "name": "page",
+          "uriTemplate": "wiki+file:///pages/{+path}"
+        }
+      ]
+    },
+    "config": {
+      "tools": {},
+      "resources": {},
+      "resourceTemplates": {},
+      "prompts": {},
+      "schemaLimits": {}
+    }
+  },
+  "expected": {
+    "entries": {
+      "tools": [],
+      "resources": [],
+      "resourceTemplates": [],
+      "prompts": []
+    },
+    "skipped": 1,
+    "skippedNames": [
+      "page"
+    ]
+  }
+}

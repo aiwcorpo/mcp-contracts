@@ -1,0 +1,49 @@
+{
+  "description": "A template of a foreign server with the default pattern of its variable.",
+  "kind": "read",
+  "input": {
+    "era": "modern",
+    "header": "wiki+file:///pages/onboarding",
+    "uri": "wiki+file:///pages/onboarding",
+    "entries": {
+      "resources": [],
+      "templates": [
+        {
+          "name": "page",
+          "uriTemplate": "wiki+file:///pages/{path}",
+          "variables": [
+            {
+              "name": "path",
+              "idPattern": "^[A-Za-z0-9_-][A-Za-z0-9._-]{0,127}$"
+            }
+          ]
+        }
+      ]
+    },
+    "upstream": {
+      "outcome": "ok",
+      "contents": [
+        {
+          "uri": "wiki+file:///pages/onboarding",
+          "mimeType": "text/plain",
+          "text": "Ticket text"
+        }
+      ],
+      "bytes": 11
+    },
+    "maxBytes": 1048576
+  },
+  "expected": {
+    "outcome": "ok",
+    "result": {
+      "contents": [
+        {
+          "uri": "wiki+file:///pages/onboarding",
+          "mimeType": "text/plain",
+          "text": "Ticket text"
+        }
+      ]
+    },
+    "step": 10
+  }
+}

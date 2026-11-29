@@ -35,6 +35,10 @@ class PolicyDataGateTest {
         JsonNode v = JSON.readTree(file.toFile());
         JsonNode in = v.get("input");
         // Vectors of the agent registry (CC-266) check the azp lists and the revision rule of the gateway, not this gate; the starter runs them.
+        if (in.has("receiverMode") && !"native".equals(in.get("receiverMode").asText())) {
+            multiServerGateMatchesJavaScript(file, v, in);
+            return;
+        }
         if (!in.has("ownHash")) {
             return;
         }
@@ -45,6 +49,30 @@ class PolicyDataGateTest {
         if (!d.allowed()) {
             assertEquals(v.get("expected").get("reason").asText(), d.reason(), file::toString);
         }
+    }
+
+    /** The connector and the sidecar of an adapter have no approved hash and check the client. */
+    private static void multiServerGateMatchesJavaScript(Path file, JsonNode v, JsonNode in) {
+        JsonNode held = in.get("held");
+        PolicyDataGate.ClientData data = held == null || held.isNull() ? null : new PolicyDataGate.ClientData(held.get("revision").asLong(),
+                strings(held.get("allowedClients")), strings(held.get("allowedAgentClients")));
+        PolicyDataGate.ClientDecision d = PolicyDataGate.decideWithoutPolicies("connector".equals(in.get("receiverMode").asText()),
+                !in.has("configHeld") || in.get("configHeld").asBoolean(), data,
+                in.get("prv").isNull() ? OptionalLong.empty() : OptionalLong.of(in.get("prv").asLong()), in.get("method").asText(),
+                in.has("azp") ? in.get("azp").asText() : "", in.has("pty") ? Optional.of(in.get("pty").asText()) : Optional.empty());
+        JsonNode expected = v.get("expected");
+        assertEquals("continue".equals(expected.get("decision").asText()), d.allowed(), file::toString);
+        if (!d.allowed()) {
+            assertEquals(expected.get("reason").asText(), d.reason(), file::toString);
+        }
+    }
+
+    private static java.util.List<String> strings(JsonNode array) {
+        java.util.List<String> out = new java.util.ArrayList<>();
+        if (array != null) {
+            array.forEach(n -> out.add(n.asText()));
+        }
+        return out;
     }
 
     @Test

@@ -1,0 +1,33 @@
+{
+  "description": "Nothing approved yet and a completed handshake: ok with the certificate (the first connection).",
+  "kind": "observation",
+  "input": {
+    "approved": null,
+    "handshake": {
+      "completed": true,
+      "certificate": {
+        "fingerprint": "sha256:aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+        "subject": "CN=wiki.corp.local",
+        "issuer": "CN=Corp Issuing CA 2",
+        "sans": [
+          "wiki.corp.local"
+        ],
+        "notAfter": "2027-03-01T12:00:00Z",
+        "validatesAsCa": true
+      }
+    }
+  },
+  "expected": {
+    "status": "ok",
+    "certificate": {
+      "fingerprint": "sha256:aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+      "subject": "CN=wiki.corp.local",
+      "issuer": "CN=Corp Issuing CA 2",
+      "sans": [
+        "wiki.corp.local"
+      ],
+      "notAfter": "2027-03-01T12:00:00Z",
+      "validatesAsCa": true
+    }
+  }
+}

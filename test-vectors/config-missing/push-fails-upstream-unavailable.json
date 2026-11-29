@@ -1,0 +1,23 @@
+{
+  "description": "A failed push ends the request without a retry.",
+  "input": {
+    "server": "foreign",
+    "request": "tools-call",
+    "answers": [
+      "config_missing"
+    ],
+    "push": "fails"
+  },
+  "expected": {
+    "actions": [
+      "push-config",
+      "push-policy-data",
+      "drop-sessions"
+    ],
+    "configPushes": 1,
+    "policyDataPushes": 1,
+    "requestsRetried": 1,
+    "result": "upstream_unavailable",
+    "auditReason": "config_missing"
+  }
+}

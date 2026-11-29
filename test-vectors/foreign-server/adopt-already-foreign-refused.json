@@ -1,0 +1,15 @@
+{
+  "description": "A foreign server is not taken over again.",
+  "kind": "adopt",
+  "input": {
+    "existing": {
+      "adapter": true,
+      "kind": "foreign"
+    }
+  },
+  "expected": {
+    "status": 422,
+    "error": "server_rejected",
+    "reason": "adopt_not_applicable"
+  }
+}

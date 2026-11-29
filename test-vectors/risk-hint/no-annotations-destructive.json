@@ -1,0 +1,13 @@
+{
+  "description": "Nothing said: the safe side, DESTRUCTIVE.",
+  "input": {
+    "name": "sync_pages"
+  },
+  "expected": {
+    "riskHint": "DESTRUCTIVE",
+    "annotations": {
+      "readOnlyHint": false,
+      "destructiveHint": true
+    }
+  }
+}

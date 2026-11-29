@@ -1,0 +1,16 @@
+{
+  "description": "Digits split words.",
+  "input": {
+    "annotations": {
+      "readOnlyHint": true
+    },
+    "name": "reset2_cache"
+  },
+  "expected": {
+    "riskHint": "DESTRUCTIVE",
+    "annotations": {
+      "readOnlyHint": false,
+      "destructiveHint": true
+    }
+  }
+}

@@ -1,0 +1,18 @@
+{
+  "description": "READ_ONLY too: a read classification of a tool that writes is the worst mistake, and the foreign server can suggest it.",
+  "input": {
+    "entry": {
+      "source": "adapter",
+      "serverKind": "foreign"
+    },
+    "body": {
+      "risk": "READ_ONLY",
+      "action": "read"
+    },
+    "freshMfa": false
+  },
+  "expected": {
+    "status": 401,
+    "error": "step_up_required"
+  }
+}

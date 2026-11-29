@@ -1,0 +1,23 @@
+{
+  "description": "At the hint the approval is plain and the audit carries riskHint next to risk.",
+  "input": {
+    "entry": {
+      "source": "adapter",
+      "serverKind": "foreign",
+      "riskHint": "UPDATE"
+    },
+    "body": {
+      "risk": "UPDATE",
+      "action": "update"
+    }
+  },
+  "expected": {
+    "status": 204,
+    "classification": {
+      "risk": "UPDATE",
+      "action": "update"
+    },
+    "auditReason": "definition_approved",
+    "auditRiskHint": "UPDATE"
+  }
+}

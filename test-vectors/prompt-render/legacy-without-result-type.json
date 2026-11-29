@@ -54,7 +54,8 @@
     "arguments": {
       "ticketId": "SD-1042"
     },
-    "era": "legacy"
+    "era": "legacy",
+    "requestedName": "servicedesk__summarize_ticket"
   },
   "expected": {
     "result": {

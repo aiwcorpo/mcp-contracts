@@ -427,7 +427,12 @@ await add('broker-resolve-agent-resource', 'An agent token at broker resolve for
 await add('broker-resolve-delegated-without-act', 'pty delegated without act at broker resolve: invalid_claims, so the broker answers 401 (CC-261).', {
   token: await sign(userClaims({ pty: 'delegated', aud: 'mcp-credential-broker', jti: jtiOf(324) }), 'test-gateway-jwt-a'),
   request: http('POST', '/v1/credentials/resolve'), verifierOverrides: { audience: 'mcp-credential-broker' }, valid: false, reason: 'invalid_claims' });
-// ----- connection options: jwtHeader and the token of an intermediary -----
+// ----- package 3 -----
+const WIKI = 'mcp-wiki';
+const connectorVerifier = (extra = {}) => ({ audience: WIKI, receiverMode: 'connector', ...extra });
+const connectorRpc = (method, extra = {}, xRequestId = USER_RID) => ({ kind: 'jsonrpc', method, xRequestId, pathServerId: WIKI, ...extra });
+const connectorHttp = (method, path, xRequestId = SERVICE_RID) => ({ kind: 'http', method, path, xRequestId, pathServerId: WIKI });
+const wikiUser = (overrides = {}) => userClaims({ aud: WIKI, ...overrides });
 const intermediaryConfig = { issuer: 'https://intermediary.corp.local', jwks: 'keys/test-idp-jwks.json', audience: 'mcp-jira' };
 const intermediaryToken = (overrides = {}) => sign({ iss: 'https://intermediary.corp.local', aud: 'mcp-jira', iat: T0, exp: T0 + 300, ...overrides }, 'test-idp-corp');
 const HEADER = { header: 'X-Gateway-Token' };
@@ -458,6 +463,65 @@ await add('intermediary-expired', 'An expired token (the tolerance is 30 s).', {
 await add('intermediary-and-wrong-purpose', 'The internal JWT is checked first: a token of the wrong purpose stays wrong_purpose whatever the token of the intermediary says.', {
   token: await sign(serviceClaims({ use: 'policy-data', jti: jtiOf(336) }), 'test-gateway-jwt-a'), request: { ...rpc('tools/list'), intermediaryToken: await intermediaryToken({ aud: 'another-api' }) },
   verifierOverrides: { ...HEADER, intermediary: intermediaryConfig }, valid: false, reason: 'wrong_purpose' });
+await add('valid-connector-config-push', 'The push of the configuration to the connector: the service variant, use connector-config, aud equal to the server of the path.', {
+  token: await sign(serviceClaims({ aud: WIKI, use: 'connector-config', prv: 1795771800000, jti: jtiOf(337) }), 'test-gateway-jwt-a'),
+  request: connectorHttp('POST', `/s/${WIKI}/.well-known/mcp-connector-config`), verifierOverrides: connectorVerifier(), valid: true });
+await add('valid-connector-config-delete', 'DELETE of the configuration with the same token rules.', {
+  token: await sign(serviceClaims({ aud: WIKI, use: 'connector-config', prv: 1795771800000, jti: jtiOf(338) }), 'test-gateway-jwt-a'),
+  request: connectorHttp('DELETE', `/s/${WIKI}/.well-known/mcp-connector-config`), verifierOverrides: connectorVerifier(), valid: true });
+await add('purpose-connector-config-at-mcp', 'A connector-config token at the MCP endpoint of the connector: wrong_purpose.', {
+  token: await sign(serviceClaims({ aud: WIKI, use: 'connector-config', jti: jtiOf(339) }), 'test-gateway-jwt-a'),
+  request: connectorRpc('tools/list', {}, SERVICE_RID), verifierOverrides: connectorVerifier(), valid: false, reason: 'wrong_purpose' });
+await add('purpose-call-at-connector-config', 'A call token at the path of the configuration: wrong_purpose.', {
+  token: await sign(serviceClaims({ aud: WIKI, jti: jtiOf(340) }), 'test-gateway-jwt-a'),
+  request: connectorHttp('POST', `/s/${WIKI}/.well-known/mcp-connector-config`), verifierOverrides: connectorVerifier(), valid: false, reason: 'wrong_purpose' });
+await add('purpose-policy-data-at-connector-config', 'A policy-data token at the path of the configuration: wrong_purpose.', {
+  token: await sign(serviceClaims({ aud: WIKI, use: 'policy-data', jti: jtiOf(341) }), 'test-gateway-jwt-a'),
+  request: connectorHttp('POST', `/s/${WIKI}/.well-known/mcp-connector-config`), verifierOverrides: connectorVerifier(), valid: false, reason: 'wrong_purpose' });
+await add('purpose-connector-config-user-variant', 'The user variant has use call only: use connector-config with a user is invalid_claims.', {
+  token: await sign(wikiUser({ use: 'connector-config', jti: jtiOf(342) }), 'test-gateway-jwt-a'),
+  request: connectorHttp('POST', `/s/${WIKI}/.well-known/mcp-connector-config`, USER_RID), verifierOverrides: connectorVerifier(), valid: false, reason: 'invalid_claims' });
+await add('connector-config-at-native-server', 'A native server 9.0.0 refuses the purpose everywhere: connector-config at its MCP endpoint is wrong_purpose.', {
+  token: await sign(serviceClaims({ use: 'connector-config', jti: jtiOf(343) }), 'test-gateway-jwt-a'),
+  request: rpc('tools/list'), verifierOverrides: { receiverMode: 'native' }, valid: false, reason: 'wrong_purpose' });
+await add('connector-aud-equals-path', 'A tools/call at the connector: aud is the server of the path.', {
+  token: await sign(wikiUser({ tool: 'search_pages', jti: jtiOf(344) }), 'test-gateway-jwt-a'),
+  request: connectorRpc('tools/call', { toolName: 'search_pages' }), verifierOverrides: connectorVerifier(), valid: true });
+await add('connector-aud-differs-from-path', 'A token minted for mcp-wiki is useless under /s/mcp-docs/: wrong_audience.', {
+  token: await sign(wikiUser({ tool: 'search_pages', jti: jtiOf(345) }), 'test-gateway-jwt-a'),
+  request: { ...connectorRpc('tools/call', { toolName: 'search_pages' }), pathServerId: 'mcp-docs' }, verifierOverrides: connectorVerifier(), valid: false, reason: 'wrong_audience' });
+await add('connector-jti-shared-across-servers', 'jti is one-time within the process for every server: a jti seen under another server is replayed_jti.', {
+  token: await sign(wikiUser({ tool: 'search_pages', jti: jtiOf(346) }), 'test-gateway-jwt-a'),
+  request: connectorRpc('tools/call', { toolName: 'search_pages' }), verifierOverrides: connectorVerifier({ seenJtis: [jtiOf(346)] }), valid: false, reason: 'replayed_jti' });
+await add('valid-connector-manifest-without-token', 'The manifest of every server under /s/<serverId>/ is open, like the one at the origin.', {
+  token: null, request: connectorHttp('GET', `/s/${WIKI}/.well-known/mcp-manifest`), verifierOverrides: connectorVerifier(), valid: true });
+await add('valid-prompt-get-connector', 'prompts/get at the connector: the claim prompt equals params.name, no tool.', {
+  token: await sign(wikiUser({ tool: undefined, prompt: 'summarize_page', jti: jtiOf(347) }), 'test-gateway-jwt-a'),
+  request: connectorRpc('prompts/get', { promptName: 'summarize_page' }), verifierOverrides: connectorVerifier(), valid: true });
+await add('prompt-with-tool', 'At most one of tool, resource and prompt: prompt next to tool is invalid_claims.', {
+  token: await sign(wikiUser({ prompt: 'summarize_page', jti: jtiOf(348) }), 'test-gateway-jwt-a'),
+  request: connectorRpc('prompts/get', { promptName: 'summarize_page' }), verifierOverrides: connectorVerifier(), valid: false, reason: 'invalid_claims' });
+await add('prompt-at-native-server', 'A native server never serves prompts/get, so a token with prompt is invalid_claims there.', {
+  token: await sign(userWithoutTool({ prompt: 'summarize_page', jti: jtiOf(349) }), 'test-gateway-jwt-a'),
+  request: rpc('prompts/get', USER_RID), verifierOverrides: { receiverMode: 'native' }, valid: false, reason: 'invalid_claims' });
+await add('prompt-differs-from-name', 'The token was minted for another prompt than params.name: prompt_mismatch.', {
+  token: await sign(userWithoutTool({ aud: WIKI, prompt: 'summarize_page', jti: jtiOf(350) }), 'test-gateway-jwt-a'),
+  request: connectorRpc('prompts/get', { promptName: 'other_prompt' }), verifierOverrides: connectorVerifier(), valid: false, reason: 'prompt_mismatch' });
+await add('prompt-missing-at-prompts-get', 'prompts/get at the connector without the claim: prompt_missing.', {
+  token: await sign(userWithoutTool({ aud: WIKI, jti: jtiOf(351) }), 'test-gateway-jwt-a'),
+  request: connectorRpc('prompts/get', { promptName: 'summarize_page' }), verifierOverrides: connectorVerifier(), valid: false, reason: 'prompt_missing' });
+await add('prompt-at-tools-call', 'The claim prompt on a request that is not prompts/get: prompt_not_allowed.', {
+  token: await sign(userWithoutTool({ aud: WIKI, prompt: 'summarize_page', jti: jtiOf(352) }), 'test-gateway-jwt-a'),
+  request: connectorRpc('tools/call', { toolName: 'search_pages' }), verifierOverrides: connectorVerifier(), valid: false, reason: 'prompt_not_allowed' });
+await add('valid-broker-resolve-prompt', 'Broker resolve that serves prompts/get of a foreign server: exactly one of tool, resource and prompt, here prompt.', {
+  token: await sign(userWithoutTool({ aud: 'mcp-credential-broker', prompt: 'summarize_page', jti: jtiOf(353) }), 'test-gateway-jwt-a'),
+  request: http('POST', '/v1/credentials/resolve'), verifierOverrides: { audience: 'mcp-credential-broker' }, valid: true });
+await add('broker-resolve-tool-and-prompt', 'tool and prompt together at resolve: invalid_claims.', {
+  token: await sign(userClaims({ aud: 'mcp-credential-broker', prompt: 'summarize_page', jti: jtiOf(354) }), 'test-gateway-jwt-a'),
+  request: http('POST', '/v1/credentials/resolve'), verifierOverrides: { audience: 'mcp-credential-broker' }, valid: false, reason: 'invalid_claims' });
+await add('valid-adapter-classification-update', 'tools/call of a foreign tool classified UPDATE: mcp_risk UPDATE with mcp_action update, as the connector expects.', {
+  token: await sign(wikiUser({ tool: 'create_page', mcp_risk: 'UPDATE', mcp_action: 'update', jti: jtiOf(355) }), 'test-gateway-jwt-a'),
+  request: connectorRpc('tools/call', { toolName: 'create_page' }), verifierOverrides: connectorVerifier(), valid: true });
 fresh = false;
 
 mkdirSync(path('test-vectors', 'jwt'), { recursive: true });

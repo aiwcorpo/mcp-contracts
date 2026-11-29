@@ -1,22 +1,33 @@
 // Reference of approveTool for the classification of adapter tools (CC-193, CC-206). Used by test-vectors/registry-approval.
 
 const RISK_ORDER = { READ_ONLY: 0, UPDATE: 1, DESTRUCTIVE: 2 };
+const highest = (a, b) => (a === null ? b : b === null ? a : RISK_ORDER[a] >= RISK_ORDER[b] ? a : b);
 
 /**
  * `entry` is the pending entry: { source: manifest | server | adapter, riskLowered? }. `body` is the ApproveRequest without definitionHash:
  * { risk?, action?, acceptRiskLowering? }. `floor` is the highest classification given earlier to the tool (null when none).
  * Returns the answer and, on success, the classification stored and the audit reason.
  */
-export function approveDecision({ entry, body = {}, floor = null }) {
+export function approveDecision({ entry, body = {}, floor = null, freshMfa = true }) {
   const classifies = body.risk !== undefined || body.action !== undefined;
   if (entry.source === 'adapter') {
+    const foreign = entry.serverKind === 'foreign';
+    // every classification of a tool of a foreign server needs a fresh MFA, READ_ONLY too: the most dangerous mistake is READ_ONLY for a tool that
+    // writes, and the foreign server can suggest it with an annotation.
+    if (foreign && body.risk !== undefined && !freshMfa) return { status: 401, error: 'step_up_required' };
     if (body.risk === undefined || body.action === undefined) return { status: 422, reason: 'classification_required' };
     if (!consistent(body.risk, body.action)) return { status: 422, reason: 'classification_inconsistent' };
-    // CC-227: the adapter has no resource scope, so the gateway has nothing to evaluate a write against; only reads are classified.
-    if (body.risk !== 'READ_ONLY') return { status: 422, reason: 'classification_not_allowed' };
-    if (floor !== null && RISK_ORDER[body.risk] < RISK_ORDER[floor] && body.acceptRiskLowering !== true) return { status: 422, reason: 'risk_lowered' };
-    const lowered = floor !== null && RISK_ORDER[body.risk] < RISK_ORDER[floor];
-    return { status: 204, classification: { risk: body.risk, action: body.action }, auditReason: lowered ? 'risk_lowered_by_admin' : 'definition_approved' };
+    // CC-227 (a server of kind server in adapter mode, adapter 2.x): no resource scope, so only reads are classified. The rule is lifted for kind foreign:
+    // the write is bound by the tool and the group only, and the portal says so.
+    if (!foreign && body.risk !== 'READ_ONLY') return { status: 422, reason: 'classification_not_allowed' };
+    // The floor of a foreign entry is kept per (serverId, name), survives a change of the hash and also holds the hint of every version, a pending one included.
+    const effectiveFloor = foreign ? highest(floor, entry.riskHint ?? null) : floor;
+    const lowered = effectiveFloor !== null && RISK_ORDER[body.risk] < RISK_ORDER[effectiveFloor];
+    if (lowered && body.acceptRiskLowering !== true) return { status: 422, reason: 'risk_lowered' };
+    return {
+      status: 204, classification: { risk: body.risk, action: body.action }, auditReason: lowered ? 'risk_lowered_by_admin' : 'definition_approved',
+      ...(foreign && entry.riskHint !== undefined && { auditRiskHint: entry.riskHint }),
+    };
   }
   if (classifies) return { status: 422, reason: 'classification_not_allowed' };
   if (entry.riskLowered && body.acceptRiskLowering !== true) return { status: 422, reason: 'risk_lowered' };
@@ -43,8 +54,18 @@ export function pullDecision({ approved, submitted, riskFloor = null }) {
 const FITS = { READ_ONLY: ['read'], UPDATE: ['update', 'admin'], DESTRUCTIVE: ['delete', 'admin'] };
 const consistent = (risk, action) => FITS[risk]?.includes(action) === true;
 
+/**
+ * The risk floor of an entry of a foreign server after a change of its hash: per (serverId, name), the highest risk ever approved for the name and the
+ * hint of every version, so a server cannot lower the classification by changing the description and forcing a new approval. `approvedRisks` are the risks approved
+ * so far, `hints` the hints of every version seen.
+ */
+export function foreignFloor({ approvedRisks = [], hints = [] }) {
+  return [...approvedRisks, ...hints].reduce((floor, risk) => highest(floor, risk), null);
+}
+
 /** What a tool of an adapter is for callers: until it is classified and approved it is hidden and refused as tool_disabled. */
-export function adapterToolState({ classified, risk = 'READ_ONLY' }) {
+export function adapterToolState({ classified, risk = 'READ_ONLY', serverKind = 'server' }) {
+  if (serverKind === 'foreign') return classified ? { listed: true } : { listed: false, errorCode: 'tool_disabled', auditReason: 'tool_disabled' };
   // CC-227, 6.3.1: a classification above READ_ONLY stored before the adapter became read only is not valid; the tool is as if it were
   // not classified until an administrator approves it again as a read.
   return classified && risk === 'READ_ONLY' ? { listed: true } : { listed: false, errorCode: 'tool_disabled', auditReason: 'tool_disabled' };

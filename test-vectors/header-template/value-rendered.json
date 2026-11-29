@@ -1,0 +1,12 @@
+{
+  "description": "The value of X-MCP-Credential after the scheme goes into the template.",
+  "kind": "render",
+  "input": {
+    "template": "Bearer {credential}",
+    "credential": "abc123",
+    "scheme": "Bearer"
+  },
+  "expected": {
+    "value": "Bearer abc123"
+  }
+}

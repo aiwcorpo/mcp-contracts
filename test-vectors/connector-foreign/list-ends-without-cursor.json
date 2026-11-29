@@ -1,0 +1,11 @@
+{
+  "description": "No cursor: the list is complete.",
+  "kind": "paging",
+  "input": {
+    "pages": 3,
+    "entries": 40
+  },
+  "expected": {
+    "continue": false
+  }
+}

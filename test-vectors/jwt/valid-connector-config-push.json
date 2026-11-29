@@ -1,0 +1,43 @@
+{
+  "description": "The push of the configuration to the connector: the service variant, use connector-config, aud equal to the server of the path.",
+  "token": "eyJhbGciOiJFUzI1NiIsImtpZCI6InRlc3QtZ3ctMjAyNi0xMC1hIiwidHlwIjoiSldUIn0.eyJpc3MiOiJodHRwczovL21jcC1nYXRld2F5LmludGVybmFsIiwiYXVkIjoibWNwLXdpa2kiLCJ1c2UiOiJjb25uZWN0b3ItY29uZmlnIiwic3ViIjoic3lzdGVtOm1jcC1nYXRld2F5IiwiZ3JwIjpbXSwicmlkIjoiMDE5MmQxYjItN2MzYS03ZDRlLThmMTAtMmEzYjRjNWQ2ZTgwIiwicHJ2IjoxNzk1NzcxODAwMDAwLCJpYXQiOjE3OTMwMTYwMDAsImV4cCI6MTc5MzAxNjA2MCwianRpIjoiMDE5MmQxYjItN2MzYS03ZjAwLTlhMTEtMDAwMDAwMDAwMzM3In0.ldgyDV3TIkqopyF_W4zo1Hju2ow3zTMr2gi06np6DMUPDKgzFfp8Tr9BO7VXBx_NxlMKjA8rEQlqc_6K-Qr5zQ",
+  "header": {
+    "alg": "ES256",
+    "kid": "test-gw-2026-10-a",
+    "typ": "JWT"
+  },
+  "claims": {
+    "iss": "https://mcp-gateway.internal",
+    "aud": "mcp-wiki",
+    "use": "connector-config",
+    "sub": "system:mcp-gateway",
+    "grp": [],
+    "rid": "0192d1b2-7c3a-7d4e-8f10-2a3b4c5d6e80",
+    "prv": 1795771800000,
+    "iat": 1793016000,
+    "exp": 1793016060,
+    "jti": "0192d1b2-7c3a-7f00-9a11-000000000337"
+  },
+  "verifier": {
+    "issuer": "https://mcp-gateway.internal",
+    "audience": "mcp-wiki",
+    "jwks": "keys/test-gateway-jwks.json",
+    "now": "2026-10-26T12:00:10Z",
+    "clockSkewSeconds": 30,
+    "maxLifetimeSeconds": 60,
+    "seenJtis": [],
+    "allowTestKeys": true,
+    "receiverMode": "connector"
+  },
+  "request": {
+    "kind": "http",
+    "method": "POST",
+    "path": "/s/mcp-wiki/.well-known/mcp-connector-config",
+    "xRequestId": "0192d1b2-7c3a-7d4e-8f10-2a3b4c5d6e80",
+    "pathServerId": "mcp-wiki"
+  },
+  "expected": {
+    "valid": true,
+    "httpStatus": 200
+  }
+}

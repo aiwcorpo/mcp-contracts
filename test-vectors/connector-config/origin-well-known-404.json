@@ -1,0 +1,10 @@
+{
+  "description": "At the origin there is no /.well-known/*.",
+  "kind": "receiver",
+  "input": {
+    "path": "manifest"
+  },
+  "expected": {
+    "status": 404
+  }
+}

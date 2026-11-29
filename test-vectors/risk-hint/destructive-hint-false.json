@@ -1,0 +1,16 @@
+{
+  "description": "destructiveHint false without readOnlyHint: UPDATE.",
+  "input": {
+    "annotations": {
+      "destructiveHint": false
+    },
+    "name": "create_page"
+  },
+  "expected": {
+    "riskHint": "UPDATE",
+    "annotations": {
+      "readOnlyHint": false,
+      "destructiveHint": false
+    }
+  }
+}

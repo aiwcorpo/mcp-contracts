@@ -1,0 +1,26 @@
+{
+  "description": "A second 409 ends the request: upstream_unavailable with the audit reason config_missing; no third attempt.",
+  "input": {
+    "server": "foreign",
+    "request": "tools-call",
+    "answers": [
+      "config_missing",
+      "config_missing"
+    ]
+  },
+  "expected": {
+    "actions": [
+      "push-config",
+      "push-policy-data",
+      "drop-sessions",
+      "retry"
+    ],
+    "configPushes": 1,
+    "policyDataPushes": 1,
+    "requestsRetried": 1,
+    "retryNewSession": true,
+    "retryNewJti": true,
+    "result": "upstream_unavailable",
+    "auditReason": "config_missing"
+  }
+}

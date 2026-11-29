@@ -1,0 +1,37 @@
+{
+  "description": "A variable in the authority part of the template is refused whatever the override.",
+  "kind": "patch",
+  "input": {
+    "server": {
+      "auth": {
+        "mode": "user-secret"
+      },
+      "tools": {
+        "stripPrefix": "wiki_"
+      }
+    },
+    "body": {
+      "resourceTemplates": {
+        "variables": {
+          "page": {
+            "host": {
+              "pattern": "^[a-z]{1,10}$",
+              "maxLength": 10
+            }
+          }
+        }
+      }
+    },
+    "foreignTemplates": [
+      {
+        "name": "page",
+        "uriTemplate": "wiki+https://{host}/x"
+      }
+    ]
+  },
+  "expected": {
+    "status": 422,
+    "error": "server_rejected",
+    "reason": "variable_pattern_refused"
+  }
+}

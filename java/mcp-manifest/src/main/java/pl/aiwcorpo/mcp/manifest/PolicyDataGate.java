@@ -1,5 +1,6 @@
 package pl.aiwcorpo.mcp.manifest;
 
+import java.util.List;
 import java.util.Optional;
 import java.util.OptionalLong;
 
@@ -63,6 +64,51 @@ public final class PolicyDataGate {
             return new Decision(false, "policies_differ");
         }
         return held.overridesValid() ? new Decision(true, "ok") : new Decision(false, "overrides_invalid");
+    }
+
+    /**
+     * Policy data of a receiver that has no policies of its own (the connector, the sidecar of an adapter): the revision and the lists of clients.
+     *
+     * @param revision revision of the data
+     * @param allowedClients {@code azp} of the AI clients of people
+     * @param allowedAgentClients {@code azp} of the agents
+     */
+    public record ClientData(long revision, List<String> allowedClients, List<String> allowedAgentClients) {
+    }
+
+    /**
+     * @param allowed whether the call may go on
+     * @param reason {@code ok}, {@code config_missing} (409, connector only), {@code policy_data_stale} (409; the gateway pushes and repeats once) or
+     *     {@code policy_forbid} (the client is not in the list of the principal; the answer of a native server for this case)
+     */
+    public record ClientDecision(boolean allowed, String reason) {
+    }
+
+    /**
+     * The gate of a receiver without policies. The connector covers {@code tools/call}, {@code resources/read} and {@code prompts/get}, the
+     * sidecar of an adapter {@code tools/call}. Order: a configuration is held (connector), the policy data is held and {@code prv} is not above its
+     * revision, then the check of the client: {@code azp} of a token without {@code pty} only from {@code allowedClients}, with {@code pty} only from
+     * {@code allowedAgentClients}. There is no approved hash, so the policy steps of {@link #decide} do not apply and overrides are ignored.
+     * The twin is {@code policyDataGate} of {@code scripts/lib/policy-data-gate.mjs} with {@code receiverMode} connector or adapter.
+     *
+     * @param connector true for the connector, false for the sidecar of an adapter
+     * @param configHeld whether the connector holds a configuration for the server of the path
+     * @param pty {@code agent} or {@code delegated} for an agent, empty for a person
+     */
+    public static ClientDecision decideWithoutPolicies(boolean connector, boolean configHeld, ClientData held, OptionalLong prv, String method, String azp,
+            Optional<String> pty) {
+        boolean covered = "tools/call".equals(method) || (connector && ("resources/read".equals(method) || "prompts/get".equals(method)));
+        if (!covered) {
+            return new ClientDecision(true, "ok");
+        }
+        if (connector && !configHeld) {
+            return new ClientDecision(false, "config_missing");
+        }
+        if (held == null || (prv.isPresent() && prv.getAsLong() > held.revision())) {
+            return new ClientDecision(false, "policy_data_stale");
+        }
+        List<String> list = pty.isEmpty() ? held.allowedClients() : held.allowedAgentClients();
+        return list.contains(azp) ? new ClientDecision(true, "ok") : new ClientDecision(false, "policy_forbid");
     }
 
     /** @return whether data just pushed replaces the data held: only a strictly newer revision does */

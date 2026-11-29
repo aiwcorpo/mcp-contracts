@@ -1,0 +1,15 @@
+{
+  "description": "elicitation/create: -32601.",
+  "kind": "serverRequest",
+  "input": {
+    "method": "elicitation/create"
+  },
+  "expected": {
+    "reply": {
+      "error": {
+        "code": -32601,
+        "message": "Method not found"
+      }
+    }
+  }
+}

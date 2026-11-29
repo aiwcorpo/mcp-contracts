@@ -1,0 +1,10 @@
+{
+  "description": "Basic with the value as it is stored.",
+  "kind": "template",
+  "input": {
+    "template": "Basic {credential}"
+  },
+  "expected": {
+    "valid": true
+  }
+}

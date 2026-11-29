@@ -1,0 +1,10 @@
+{
+  "description": "Authorization is the usual header of a foreign server.",
+  "input": {
+    "name": "Authorization",
+    "use": "foreign-auth"
+  },
+  "expected": {
+    "allowed": true
+  }
+}

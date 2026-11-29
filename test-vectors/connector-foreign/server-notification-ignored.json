@@ -1,0 +1,11 @@
+{
+  "description": "A notification in the stream is ignored.",
+  "kind": "serverRequest",
+  "input": {
+    "method": "notifications/message",
+    "notification": true
+  },
+  "expected": {
+    "ignored": true
+  }
+}

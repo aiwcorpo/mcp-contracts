@@ -1,0 +1,13 @@
+{
+  "description": "At most 500 entries.",
+  "kind": "paging",
+  "input": {
+    "pages": 5,
+    "entries": 500,
+    "nextCursor": "c"
+  },
+  "expected": {
+    "continue": false,
+    "capped": "entries"
+  }
+}

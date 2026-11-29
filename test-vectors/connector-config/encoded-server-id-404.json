@@ -1,0 +1,11 @@
+{
+  "description": "The segment is compared as raw bytes: percent encoding is not decoded, so mcp%2Dwiki is not a ServerId.",
+  "kind": "receiver",
+  "input": {
+    "serverIdSegment": "mcp%2Dwiki",
+    "path": "mcp"
+  },
+  "expected": {
+    "status": 404
+  }
+}

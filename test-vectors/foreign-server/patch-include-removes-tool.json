@@ -1,0 +1,44 @@
+{
+  "description": "A narrower include removes the entry.",
+  "kind": "patch",
+  "input": {
+    "server": {
+      "auth": {
+        "mode": "user-secret"
+      },
+      "tools": {
+        "stripPrefix": "wiki_"
+      }
+    },
+    "body": {
+      "tools": {
+        "include": [
+          "wiki_search_pages"
+        ]
+      }
+    },
+    "entries": [
+      {
+        "name": "search_pages",
+        "approved": true
+      },
+      {
+        "name": "create_page",
+        "approved": true
+      }
+    ],
+    "listed": [
+      "wiki_search_pages",
+      "wiki_create_page"
+    ]
+  },
+  "expected": {
+    "status": 200,
+    "newRevision": true,
+    "push": true,
+    "pullManifest": true,
+    "removed": [
+      "create_page"
+    ]
+  }
+}

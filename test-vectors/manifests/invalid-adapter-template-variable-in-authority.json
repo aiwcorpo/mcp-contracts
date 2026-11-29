@@ -1,0 +1,42 @@
+{
+  "description": "A variable before the first slash after // would let the client choose where the foreign server sends its request.",
+  "expected": {
+    "valid": false,
+    "rule": "adapter-template-authority-fixed"
+  },
+  "manifest": {
+    "serverId": "mcp-wiki",
+    "version": "0.1.0",
+    "contractsVersion": "9.0.0",
+    "system": "wiki",
+    "source": "adapter",
+    "internalUrl": "https://connector.platform.local:8443/s/mcp-wiki/mcp",
+    "credential": {
+      "required": true,
+      "acceptedTypes": [
+        "user-secret"
+      ]
+    },
+    "resourceTypes": [],
+    "tools": [],
+    "resourceTemplates": [
+      {
+        "name": "page",
+        "definition": {
+          "name": "page",
+          "title": "Page",
+          "description": "One page of the wiki.",
+          "uriTemplate": "wiki+https://{host}/x"
+        },
+        "variables": [
+          {
+            "name": "host",
+            "maxLength": 64,
+            "pattern": "^[A-Za-z0-9_-][A-Za-z0-9._-]{0,127}$"
+          }
+        ],
+        "definitionHash": "sha256:05bb345f7777d7ff9df8f2b77655da610e148624420a711fcf728b1dfceb87d4"
+      }
+    ]
+  }
+}

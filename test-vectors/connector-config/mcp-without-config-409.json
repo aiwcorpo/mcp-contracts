@@ -1,0 +1,16 @@
+{
+  "description": "A valid token and no configuration: 409 config_missing.",
+  "kind": "receiver",
+  "input": {
+    "serverIdSegment": "mcp-wiki",
+    "path": "mcp",
+    "configHeld": false
+  },
+  "expected": {
+    "status": 409,
+    "body": {
+      "error": "config_missing",
+      "serverId": "mcp-wiki"
+    }
+  }
+}

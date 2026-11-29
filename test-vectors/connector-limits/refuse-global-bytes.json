@@ -1,0 +1,23 @@
+{
+  "description": "The reserved bytes plus maxResponseBytes would pass the byte budget.",
+  "kind": "admit",
+  "input": {
+    "inFlightForServer": 0,
+    "inFlightTotal": 10,
+    "reservedBytes": 267386880,
+    "limits": {
+      "maxConcurrentCalls": 8,
+      "maxResponseBytes": 2097152
+    },
+    "budget": {
+      "maxInFlight": 64,
+      "maxInFlightBytes": 268435456
+    }
+  },
+  "expected": {
+    "admitted": false,
+    "errorCode": "upstream_unavailable",
+    "auditReason": "concurrency_limit",
+    "scope": "global-bytes"
+  }
+}

@@ -1,0 +1,11 @@
+{
+  "description": "An empty segment.",
+  "kind": "adapter-value",
+  "input": {
+    "value": "a//b"
+  },
+  "expected": {
+    "valid": false,
+    "reason": "empty_segment"
+  }
+}

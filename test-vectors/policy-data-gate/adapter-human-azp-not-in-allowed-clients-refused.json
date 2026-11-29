@@ -1,0 +1,25 @@
+{
+  "description": "The sidecar of an adapter checks azp in code: a client outside allowedClients is refused before the call.",
+  "input": {
+    "held": {
+      "revision": 40,
+      "allowedClients": [
+        "claude-code"
+      ],
+      "allowedAgentClients": [
+        "agent-reports"
+      ],
+      "overridesValid": false
+    },
+    "prv": 40,
+    "method": "tools/call",
+    "receiverMode": "adapter",
+    "azp": "other-client"
+  },
+  "expected": {
+    "decision": "deny",
+    "errorCode": "access_denied",
+    "reason": "policy_forbid",
+    "gatewayAction": "none"
+  }
+}

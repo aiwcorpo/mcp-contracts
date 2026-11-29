@@ -1,0 +1,15 @@
+{
+  "description": "Without a fresh MFA: 401.",
+  "kind": "adopt",
+  "input": {
+    "existing": {
+      "adapter": true,
+      "kind": "server"
+    },
+    "freshMfa": false
+  },
+  "expected": {
+    "status": 401,
+    "error": "step_up_required"
+  }
+}

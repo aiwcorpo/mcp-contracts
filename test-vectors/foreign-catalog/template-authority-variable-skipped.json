@@ -1,0 +1,32 @@
+{
+  "description": "A variable in the authority part.",
+  "input": {
+    "lists": {
+      "resourceTemplates": [
+        {
+          "name": "page",
+          "uriTemplate": "wiki+https://{host}/x"
+        }
+      ]
+    },
+    "config": {
+      "tools": {},
+      "resources": {},
+      "resourceTemplates": {},
+      "prompts": {},
+      "schemaLimits": {}
+    }
+  },
+  "expected": {
+    "entries": {
+      "tools": [],
+      "resources": [],
+      "resourceTemplates": [],
+      "prompts": []
+    },
+    "skipped": 1,
+    "skippedNames": [
+      "page"
+    ]
+  }
+}

@@ -1,0 +1,17 @@
+{
+  "description": "destructiveHint true wins over readOnlyHint true.",
+  "input": {
+    "annotations": {
+      "readOnlyHint": true,
+      "destructiveHint": true
+    },
+    "name": "search_pages"
+  },
+  "expected": {
+    "riskHint": "DESTRUCTIVE",
+    "annotations": {
+      "readOnlyHint": false,
+      "destructiveHint": true
+    }
+  }
+}

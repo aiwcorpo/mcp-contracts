@@ -1,0 +1,17 @@
+{
+  "description": "prv equals revision, the path equals serverId.",
+  "kind": "bodyCheck",
+  "input": {
+    "pathServerId": "mcp-wiki",
+    "prv": 100,
+    "body": {
+      "configId": "3f0c2a9e-4d4b-4c51-9a53-1e0f0c7d2b11",
+      "revision": 100,
+      "serverId": "mcp-wiki",
+      "system": "wiki"
+    }
+  },
+  "expected": {
+    "status": 200
+  }
+}
