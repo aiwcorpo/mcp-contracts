@@ -7,12 +7,20 @@ versions are historical and are kept in the language they were written in.
 
 ## Unreleased
 
-Linia addytywna pakietu 3 (wpisy `proposed`, proponowana wersja 8.1.0): wdrożenie za pośrednikiem i drobne poprawki opisów.
+Pakiet 3 (CC-270 ... CC-281, wpisy `proposed`): connector serwerów obcych i wdrożenie za pośrednikiem. Proponowana wersja: 9.0.0 (linia A z CC-270, CC-280 (2), (3), (5) i CC-281 jest addytywna i może wyjść jako 8.1.0).
 
-- Opcja serwera `wellKnownLocation` (`origin` albo `path`): ścieżki well-known obok punktu MCP, gdy pośrednik rozróżnia serwery ścieżką.
-- Wewnętrzny JWT w nagłówku `jwtHeader`, token pośrednika w `Authorization` (client credentials z pliku operatora w `MCP_BOUND_SECRETS_DIR`), model zaufania pośrednika.
-- Nowe wartości otwartego napisu `manifestReason`: `prompts_invalid`, `resources_invalid`, `resource_templates_invalid`.
-- Poprawki opisów: powód `blob_not_supported`, opis `header_mismatch`, odczyt list zasobów wariantem użytkownika, przykład `azp` w `jwt/valid-delegated-pty-act`.
+- **CC-270 (C5, C14):** opcja serwera `wellKnownLocation` (`origin` albo `path`): ścieżki well-known obok punktu MCP, gdy pośrednik rozróżnia serwery ścieżką.
+- **CC-271 (C5, C8, C14):** wewnętrzny JWT w nagłówku `jwtHeader`, token pośrednika w `Authorization` (client credentials z pliku operatora w `MCP_BOUND_SECRETS_DIR`), model zaufania pośrednika.
+- **CC-272 (C5, C8):** rodzaj serwera `foreign` i operacje `createForeignServer`, `getForeignServer`, `updateForeignServer`; nowe wartości `changedFields` (major).
+- **CC-273 (C2, C14):** `mcp-connector-config`, claim `use: connector-config` (major), `409 config_missing`, połączenie connectora z serwerem obcym.
+- **CC-274 (C6, C14):** zasoby i szablony `source: adapter`, wzorzec domyślny zmiennej, reguły `adapter-variable-pattern-traversal` i `adapter-template-authority-fixed`, kontrola wartości w czasie wykonania.
+- **CC-275 (C2, C4, C5, C6, C8, C14):** prompty serwerów obcych (`AdapterPromptEntry`, claim `prompt`, hash `adapterPrompt`, wynik tylko tekstowy i niezaufany).
+- **CC-276 (C5, C11, C12):** klasyfikacja `UPDATE` i `DESTRUCTIVE` narzędzi obcych, `riskHint`, podłoga ryzyka per nazwa; zastępuje CC-227 dla rodzaju `foreign`.
+- **CC-277 (C3, C4, C5, C12):** cztery tryby uwierzytelnienia (`ForeignAuth`), system brokera `mcp-foreign`, `exchangeResource`, `exchangeScope`, `credential` bez `type`.
+- **CC-278 (C2, C14):** tryb wielu serwerów odbiorcy (`/s/<serverId>/`), kontrola klienta w trybie adaptera, limity i budżet procesu.
+- **CC-279 (C5, C6, C8):** `createServer` odrzuca manifest `source: adapter`; `adoptServer` przejmuje serwer adaptera 2.x.
+- **CC-280 (C5, C6, C8, C14):** `data.name` w wektorach promptów, powód `blob_not_supported`, opis `header_mismatch`, gramatyka wzorców argumentów promptów (`maxLength` 512), `manifestReason`; skrypt `scripts/check-prompt-patterns.mjs` do uruchomienia przed aktualizacją gatewaya.
+- **CC-281 (C2):** przykład `azp` w `jwt/valid-delegated-pty-act`, odczyt list zasobów wariantem użytkownika.
 
 ## 8.0.0 - 2026-11-24
 
