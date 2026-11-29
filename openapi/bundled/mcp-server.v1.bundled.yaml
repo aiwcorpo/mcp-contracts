@@ -1333,7 +1333,7 @@ components:
                 minimum: 1
                 maximum: 4096
               pattern:
-                description: Anchored like a pattern in inputSchema (CC-078, CC-123) and inside the grammar of PatternGrammar (linear time), at most 512 characters. TAB, LF and CR are forbidden in values with a pattern (README, 'Text hygiene'), so arguments are one line.
+                description: Anchored like a pattern in inputSchema and inside the grammar of PatternGrammar (linear time), at most 512 characters. TAB, LF and CR are forbidden in values with a pattern (README, 'Text hygiene'), so arguments are one line.
                 type: string
                 pattern: ^\^.+\$$
                 maxLength: 512
@@ -1970,7 +1970,7 @@ components:
               - $ref: "#/components/schemas/ResourceTemplateEntry"
               - $ref: "#/components/schemas/AdapterResourceTemplateEntry"
         prompts:
-          description: "Prompts of the server (CC-258): a static catalog pinned by definitionHash, messages included, from which the gateway builds the result of prompts/get without calling the server. A manifest with source adapter lists prompts of the foreign server without messages: the gateway fetches their content live through the connector."
+          description: "Prompts of the server: a static catalog pinned by definitionHash, messages included, from which the gateway builds the result of prompts/get without calling the server. A manifest with source adapter lists prompts of the foreign server without messages: the gateway fetches their content live through the connector."
           type: array
           maxItems: 100
           items:
@@ -2463,7 +2463,7 @@ components:
                     minimum: 1
                     maximum: 4096
                   pattern:
-                    description: Anchored like a pattern in inputSchema (CC-078, CC-123) and inside the grammar of PatternGrammar (linear time), at most 512 characters. TAB, LF and CR are forbidden in values with a pattern (README, 'Text hygiene'), so arguments are one line.
+                    description: Anchored like a pattern in inputSchema and inside the grammar of PatternGrammar (linear time), at most 512 characters. TAB, LF and CR are forbidden in values with a pattern (README, 'Text hygiene'), so arguments are one line.
                     type: string
                     pattern: ^\^.+\$$
                     maxLength: 512

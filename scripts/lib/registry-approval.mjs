@@ -17,7 +17,7 @@ export function approveDecision({ entry, body = {}, floor = null, freshMfa = tru
     if (foreign && body.risk !== undefined && !freshMfa) return { status: 401, error: 'step_up_required' };
     if (body.risk === undefined || body.action === undefined) return { status: 422, reason: 'classification_required' };
     if (!consistent(body.risk, body.action)) return { status: 422, reason: 'classification_inconsistent' };
-    // CC-227 (a server of kind server in adapter mode, adapter 2.x): no resource scope, so only reads are classified. The rule is lifted for kind foreign:
+    // A server of kind server in adapter mode (adapter 2.x): no resource scope, so only reads are classified. The rule is lifted for kind foreign:
     // the write is bound by the tool and the group only, and the portal says so.
     if (!foreign && body.risk !== 'READ_ONLY') return { status: 422, reason: 'classification_not_allowed' };
     // The floor of a foreign entry is kept per (serverId, name), survives a change of the hash and also holds the hint of every version, a pending one included.

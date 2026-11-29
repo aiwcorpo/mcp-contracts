@@ -8,7 +8,7 @@
 // and never an evaluation with older data.
 export function policyDataGate({ ownHash, held, prv, method = 'tools/call', receiverMode = 'native', configHeld = true, azp, pty = null }) {
   if (receiverMode === 'connector' || receiverMode === 'adapter') return multiServerGate({ held, prv, method, receiverMode, configHeld, azp, pty });
-  // CC-259: the gate covers tools/call and resources/read. prompts/get never reaches a native server (the gateway renders it), and the lists
+  // The gate covers tools/call and resources/read. prompts/get never reaches a native server (the gateway renders it), and the lists
   // are not evaluated against policy data by the server.
   if (method !== 'tools/call' && method !== 'resources/read') return { decision: 'continue' };
   if (held === null || (prv !== null && prv > held.revision)) {

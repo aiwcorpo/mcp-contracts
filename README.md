@@ -382,7 +382,7 @@ Rules for the JWT variants (CC-030, CC-033, CC-038, CC-069, CC-070):
 | connector `POST` and `DELETE /s/<serverId>/.well-known/mcp-connector-config` (the gateway pushes the configuration of a foreign server) | service only, `use: connector-config` | forbidden |
 | connector `prompts/get` (a prompt of a foreign server) | user | forbidden; `prompt` required, `== params.name` |
 | `subscriptions/listen`, `notifications/*`, JSON-RPC responses, `GET`/`DELETE` on the MCP endpoint | user only | forbidden |
-| broker `POST /v1/credentials/resolve` | user only | exactly one of `tool`, `resource` and `prompt` (`resource` for the resolve that serves `resources/read`, CC-260; `prompt` for the one that serves `prompts/get` of a foreign server) |
+| broker `POST /v1/credentials/resolve` | user only | exactly one of `tool`, `resource` and `prompt` (`resource` for the resolve that serves `resources/read`; `prompt` for the one that serves `prompts/get` of a foreign server) |
 | broker `GET /v1/authenticator`, `POST /v1/authenticator/verify`, `POST /v1/authenticator/invalidate-codes` (from the gateway, CC-092, CC-128) | user only | required (the tool being confirmed; for `invalidate-codes`, the tool of the operation that causes the burn) |
 | broker `GET /v1/systems` | user or service | forbidden |
 
@@ -417,7 +417,7 @@ gateway sends it only to a foreign server whose approved manifest has `contracts
 confirms a broker of 9.0.0 or higher (`MCP_BROKER_CONTRACTS_VERSION`); otherwise `upstream_unavailable` with `contracts_version_unsupported`.
 Vectors: `jwt/valid-prompt-get-connector`, `prompt-*`, `valid-broker-resolve-prompt`, `broker-resolve-tool-and-prompt`, `server-connection/emission-prompt-*`.
 
-**Purpose of a token, `use` (CC-249).** Every internal JWT carries `use`: `call`, `policy-data` or (since 9.0.0) `connector-config`, and a receiver refuses a token whose
+**Purpose of a token, `use`.** Every internal JWT carries `use`: `call`, `policy-data` or (since 9.0.0) `connector-config`, and a receiver refuses a token whose
 purpose is not the one of the endpoint, with `401` and the reason `wrong_purpose`, whatever else is valid (signature, `aud`, `exp`, `jti`):
 
 | Endpoint | `use` required |
@@ -1703,16 +1703,16 @@ handlers require an `X-XSRF-TOKEN` header equal to the `__Host-XSRF-TOKEN` cooki
 
 | Directory | Count | What it checks |
 | --- | --- | --- |
-| `jwt/` | 125 | the C2 receiver: 40 valid (two of them the manifest without a token), 85 rejections (12 of them about `resource`, `pty` and `act`, CC-260; the ones of package 3 about `jwtHeader`, the token of an intermediary, the purpose `connector-config`, the claim `prompt` and the connector), 9 of them about the purpose `use` (`purpose-*`: a call token at the policy-data endpoint and the reverse, a policy-data token at the MCP endpoint, `use: manifest` as an unknown value, a missing or unknown `use`, `jti` replay, wrong audience) (signature, `kid`, test key and a `kid` with the `dev-` prefix (CC-137), `alg`, `iss`, `aud`, `exp` with skew, `iat`, lifetime, `jti`, the service variant, presence and match of `tool`, `rid` != `X-Request-Id`, claims `vs`/`vsc` rejected as `invalid_claims` (CC-173), an IdP token, MCP 2026-07-28 methods, the service variant outside the list, broker `authenticator` calls with `tool`) |
+| `jwt/` | 125 | the C2 receiver: 40 valid (two of them the manifest without a token), 85 rejections (12 of them about `resource`, `pty` and `act`; the ones of package 3 about `jwtHeader`, the token of an intermediary, the purpose `connector-config`, the claim `prompt` and the connector), 9 of them about the purpose `use` (`purpose-*`: a call token at the policy-data endpoint and the reverse, a policy-data token at the MCP endpoint, `use: manifest` as an unknown value, a missing or unknown `use`, `jti` replay, wrong audience) (signature, `kid`, test key and a `kid` with the `dev-` prefix, `alg`, `iss`, `aud`, `exp` with skew, `iat`, lifetime, `jti`, the service variant, presence and match of `tool`, `rid` != `X-Request-Id`, claims `vs`/`vsc` rejected as `invalid_claims`, an IdP token, MCP 2026-07-28 methods, the service variant outside the list, broker `authenticator` calls with `tool`) |
 | `manifests/` | 174 | the C6 manifest: schema (including the required `title`), semantic rules, a closed and bounded `inputSchema`, a recomputed `definitionHash` |
-| `definition-hash/` | 26 | `definitionHash` (RFC 8785 + SHA-256), CC-004, CC-042 |
-| `audit-events/` | 188 | C8 events, including the ban on arguments, secrets, codes, seed and `otpauthUri`, control and bidi characters, rejected authentication (CC-071, CC-125), `authenticator`, the `filter` field (CC-174), resource reads, prompts and agent principals (CC-264), and the removed `virtualServer` and `virtual_server_change` as rejected |
+| `definition-hash/` | 26 | `definitionHash` (RFC 8785 + SHA-256) |
+| `audit-events/` | 188 | C8 events, including the ban on arguments, secrets, codes, seed and `otpauthUri`, control and bidi characters, rejected authentication, `authenticator`, the `filter` field, resource reads, prompts and agent principals, and the removed `virtualServer` and `virtual_server_change` as rejected |
 | `tool-errors/` | 33 | every C10 code plus rejected cases (two shapes of `confirmation_required`, `confirmation_superseded`, `confirmation_blocked`, `confirmation_cancelled`) |
 | `policies-hash/` | 5 | `policiesHash` of `policies` and `resourceTypes` of a manifest (RFC 8785 + SHA-256, CC-232) |
-| `policy-data-gate/` | 34 | the rule that binds a server to approved policies and current policy data, with `policy_data_stale` for a server that is behind (CC-237, CC-249) |
+| `policy-data-gate/` | 34 | the rule that binds a server to approved policies and current policy data, with `policy_data_stale` for a server that is behind |
 | `policy-data-push/` | 23 | the replacement rule of a push and the gateway sequence: push and one repeat, no third attempt, a refusal that is not retried (CC-249) |
 | `address-refusal/` | 70 | loopback, link-local, `169.254.169.254`, unspecified, multicast and limited broadcast in IPv4 and IPv6, the metadata addresses fd00:ec2::254, 100.100.100.200 and 192.0.0.192 (also in 6to4 and as inet_aton literals), configured refusals (`MCP_SERVER_REFUSED_ADDRESSES`), and behind IPv4-mapped, IPv4-compatible and NAT64 forms, URL literals, every resolved address, check before each connection (CC-249) |
-| `server-connection/` | 56 | first connection with every tool pending (`READ_ONLY` too), tool availability, `ca` renewal versus `pinned` change, approval of a connection (CC-249) |
+| `server-connection/` | 56 | first connection with every tool pending (`READ_ONLY` too), tool availability, `ca` renewal versus `pinned` change, approval of a connection |
 | `certificate-fingerprint/` | 12 | SHA-256 over the DER of real certificates (`sha256:<lower-case hex>`), PEM re-wrapping, wrong inputs, the format (CC-249); random keys, `scripts/generate-certificate-vectors.mjs` is not part of `generate:vectors` |
 | `fixtures/` | - | not vectors: the neutral Notes fragment (`notes/`: schema, `resource-types.json`, policies) and the scope mappings that the Cedar vectors run on; the Jira fragment is `cedar/examples/systems/jira` |
 | `return-paths/` | 35 | `returnPath` of C4/C12 (CC-032); since 3.0.0 without the prefixes `/api`, `/s`, `/v`, `/.well-known`, since 5.0.0 also `/mcp` (CC-169; `/f/` is free) and without `.`/`..` segments and the semicolon, which servers read as a path parameter (CC-099) |
@@ -1722,7 +1722,7 @@ handlers require an `X-XSRF-TOKEN` header equal to the `__Host-XSRF-TOKEN` cooki
 | `resource-checks/` | 7 | every value of every `resourceRef` evaluated (CC-061) |
 | `resource-ids/` | 16 | `idPattern` and `scopePattern` of the declarations, including the former built-in systems (CC-056, CC-074) |
 | `untrusted-text/` | 8 | the shape of `UntrustedText` (CC-072) |
-| `confirmation-binding/` | 78 | first call and retry with a code: the pending call, one `DESTRUCTIVE` operation, mapping of the broker result (CC-091, CC-126, CC-127) |
+| `confirmation-binding/` | 78 | first call and retry with a code: the pending call, one `DESTRUCTIVE` operation, mapping of the broker result |
 | `totp/` | 46 | the broker Authenticator: RFC 6238, the window, one-time use of a step, the 5/15 min block, the daily limit, registration, the `otpauth` URI (CC-092, CC-126); the seed comes from RFC 6238, NOT FOR PRODUCTION |
 | `text-hygiene/` | 79 | the forbidden set in arguments, identifiers and mention filters, and replacement in system text (CC-121, CC-122) |
 | `activity-calls/` | 88 | `ActivityCall` and aggregating the events of one call into a row, including resource reads and prompt gets (CC-095, CC-265) |
@@ -1734,16 +1734,16 @@ handlers require an `X-XSRF-TOKEN` header equal to the `__Host-XSRF-TOKEN` cooki
 | `credential-type-header/` | 13 | the `X-MCP-Credential-Type` header versus server configuration: match, mismatch, missing, unknown value (CC-166) |
 | `endpoint-filter/` | 119 | the `/mcp` query filter (CC-170, CC-172, CC-178, CC-184): syntax and normalization, the `/s/` route, the visible set (also a risk outside the set), `tools/call` under a filter and with tool, server and account state, session binding and the order of checks, the `400` body; Java runs `parse`, `route`, `apply`, `call`, `session` |
 | `endpoint-aggregate/` | 114 | the `/mcp` list as an intersection, order, routing by prefix, server availability and the time limit (CC-180), pages and the `tools/list` cursor (CC-181), `list_changed`, `/v/` as `404` (CC-169, CC-177) |
-| `mcp-endpoint/` | 101 | the BFF answer `GET /api/v1/me/mcp-endpoint`: the address, `clientConfigs`, `toolCount`, `400`, a query composed from decoded values (CC-175, CC-182); the 83 files `resources-*` and `prompts-adapter-*` (with a `kind`) are the answers of the gateway for resources and prompts, those of foreign servers included: capabilities, result fields per era, methods, the order of the checks of `resources/read` and `prompts/get`, the one `-32602`, `-32020`, links (CC-259) |
+| `mcp-endpoint/` | 101 | the BFF answer `GET /api/v1/me/mcp-endpoint`: the address, `clientConfigs`, `toolCount`, `400`, a query composed from decoded values; the 83 files `resources-*` and `prompts-adapter-*` (with a `kind`) are the answers of the gateway for resources and prompts, those of foreign servers included: capabilities, result fields per era, methods, the order of the checks of `resources/read` and `prompts/get`, the one `-32602`, `-32020`, links |
 | `kill-switch/` | 44 | the kill switch: the `tool_disabled` refusal with the reason `kill_switch`, the list, confirmation, fail-closed on unreadable state, `approve` and `PUT` do not lift it, lifting per scope (CC-194) |
 | `agent-clients/` | 10 | the agent registry: validation of `create` and `update` (`agent_group_not_allowed`, `max_risk_not_allowed`, duplicate), `owner=me`, the whole list needs the administrator group (CC-266) |
 | `broker-eligibility/` | 15 | what the broker answers for an agent or a delegated principal per credential type, `agentsAllowed` and `resolve` with `resource` (CC-261) |
 | `balancer-errors/` | 3 | the balancer's `502` after an instance dies mid-request, the constant text about an unknown result (CC-204) |
-| `adapter-registry/` | 13 | what a pulled manifest leaves in the registry: adapter mode derived from `source`, pending with `source: manifest` or `adapter`, a source that disagrees, a read at runtime (CC-206, CC-249) |
-| `registry-approval/` | 67 | `approve` with an adapter tool classification, `classification_required`, `classification_not_allowed`, lowering (CC-193, CC-206); `pull-*`: what a pulled manifest does with one tool, nothing approved, a `READ_ONLY` one included (CC-249) |
+| `adapter-registry/` | 13 | what a pulled manifest leaves in the registry: adapter mode derived from `source`, pending with `source: manifest` or `adapter`, a source that disagrees, a read at runtime |
+| `registry-approval/` | 67 | `approve` with an adapter tool classification, `classification_required`, `classification_not_allowed`, lowering; `pull-*`: what a pulled manifest does with one tool, nothing approved, a `READ_ONLY` one included |
 | `idp-token-claims/` | 9 | IdP token claims: `vs` and `vsc` ignored, not copied into the internal JWT (CC-201) |
 | `oauth-metadata/` | 6 | the protected resource metadata document: `resource` without a query, a query ignored, `/v/` as `404` (CC-171, CC-187) |
-| `resource-uri/` | 41 | matching a requested URI to a URI template of RFC 6570 level 1 and to static resources: one decoding, byte equality of the expansion, `%2F`, hex case, query, fragment, userinfo, scheme case, `ABC\n` (CC-259) |
+| `resource-uri/` | 41 | matching a requested URI to a URI template of RFC 6570 level 1 and to static resources: one decoding, byte equality of the expansion, `%2F`, hex case, query, fragment, userinfo, scheme case, `ABC\n` |
 | `prompt-render/` | 18 | `prompts/get` rendered by the gateway: literal substitution, optional argument, refusal of `<`, `>`, `{`, `}` and line breaks whatever the pattern of the author, one `-32602` for every refusal (CC-259) |
 | `server-links/` | 22 | the address of a well-known document (`origin` or under the path, the refusals of the path) and the headers of a request of the gateway with `jwtHeader` and an intermediary |
 | `header-name/` | 24 | the one rule of names of configured headers: `jwtHeader`, the header of a foreign server, `discovery`; reserved names and prefixes |
