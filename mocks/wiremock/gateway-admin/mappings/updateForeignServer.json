@@ -1,0 +1,484 @@
+{
+  "mappings": [
+    {
+      "name": "updateForeignServer without bearer token",
+      "priority": 1,
+      "request": {
+        "method": "PATCH",
+        "urlPathTemplate": "/admin/v1/foreign-servers/{serverId}",
+        "headers": {
+          "Authorization": {
+            "absent": true
+          }
+        }
+      },
+      "response": {
+        "status": 401,
+        "headers": {
+          "Content-Type": "application/json; charset=utf-8"
+        },
+        "jsonBody": {
+          "error": "unauthenticated"
+        }
+      }
+    },
+    {
+      "name": "updateForeignServer 200 wiki",
+      "priority": 5,
+      "request": {
+        "method": "PATCH",
+        "urlPathTemplate": "/admin/v1/foreign-servers/{serverId}",
+        "headers": {
+          "Authorization": {
+            "matches": "^Bearer .+$"
+          }
+        }
+      },
+      "response": {
+        "status": 200,
+        "headers": {
+          "ETag": "\"Zx8Tq2LmWk93vNpA\"",
+          "Content-Type": "application/json; charset=utf-8"
+        },
+        "jsonBody": {
+          "serverId": "mcp-wiki",
+          "system": "wiki",
+          "foreignUrl": "https://wiki.corp.local/mcp",
+          "allowPlainHttp": false,
+          "enabled": true,
+          "auth": {
+            "mode": "user-secret",
+            "header": {
+              "name": "Authorization",
+              "template": "Bearer {credential}"
+            }
+          },
+          "tools": {
+            "stripPrefix": "wiki_"
+          },
+          "resources": {},
+          "resourceTemplates": {},
+          "prompts": {},
+          "schemaLimits": {},
+          "limits": {},
+          "configId": "3f0c2a9e-4d4b-4c51-9a53-1e0f0c7d2b11",
+          "configRevision": 1795771800000,
+          "lastPushAt": "2026-11-27T09:30:00Z",
+          "foreign": {
+            "status": "ok",
+            "checkedAt": "2026-11-27T09:30:00Z",
+            "certificate": {
+              "fingerprint": "sha256:3b556e5421d66b7508742a96b309dc4c404075d02797d8fe5b38d76d1c870d14",
+              "subject": "CN=wiki.corp.local",
+              "issuer": "CN=Corp Issuing CA 2",
+              "sans": [
+                "wiki.corp.local"
+              ],
+              "notAfter": "2027-03-01T12:00:00Z",
+              "validatesAsCa": true
+            }
+          },
+          "catalog": {
+            "status": "ready",
+            "builtAt": "2026-11-27T09:30:02Z",
+            "skipped": 0
+          }
+        }
+      }
+    },
+    {
+      "name": "updateForeignServer 400 invalid_request",
+      "priority": 2,
+      "request": {
+        "method": "PATCH",
+        "urlPathTemplate": "/admin/v1/foreign-servers/{serverId}",
+        "headers": {
+          "Authorization": {
+            "matches": "^Bearer .+$"
+          },
+          "Prefer": {
+            "matches": "(^|.*[ ,;])example=invalid_request($|[ ,;].*)"
+          }
+        }
+      },
+      "response": {
+        "status": 400,
+        "headers": {
+          "Content-Type": "application/json; charset=utf-8"
+        },
+        "jsonBody": {
+          "error": "invalid_request"
+        }
+      }
+    },
+    {
+      "name": "updateForeignServer 401 step_up_required",
+      "priority": 2,
+      "request": {
+        "method": "PATCH",
+        "urlPathTemplate": "/admin/v1/foreign-servers/{serverId}",
+        "headers": {
+          "Authorization": {
+            "matches": "^Bearer .+$"
+          },
+          "Prefer": {
+            "matches": "(^|.*[ ,;])example=step_up_required($|[ ,;].*)"
+          }
+        }
+      },
+      "response": {
+        "status": 401,
+        "headers": {
+          "Content-Type": "application/json; charset=utf-8"
+        },
+        "jsonBody": {
+          "error": "step_up_required"
+        }
+      }
+    },
+    {
+      "name": "updateForeignServer 403 access_denied",
+      "priority": 2,
+      "request": {
+        "method": "PATCH",
+        "urlPathTemplate": "/admin/v1/foreign-servers/{serverId}",
+        "headers": {
+          "Authorization": {
+            "matches": "^Bearer .+$"
+          },
+          "Prefer": {
+            "matches": "(^|.*[ ,;])example=access_denied($|[ ,;].*)"
+          }
+        }
+      },
+      "response": {
+        "status": 403,
+        "headers": {
+          "Content-Type": "application/json; charset=utf-8"
+        },
+        "jsonBody": {
+          "error": "access_denied"
+        }
+      }
+    },
+    {
+      "name": "updateForeignServer 404 not_found_or_denied",
+      "priority": 2,
+      "request": {
+        "method": "PATCH",
+        "urlPathTemplate": "/admin/v1/foreign-servers/{serverId}",
+        "headers": {
+          "Authorization": {
+            "matches": "^Bearer .+$"
+          },
+          "Prefer": {
+            "matches": "(^|.*[ ,;])example=not_found_or_denied($|[ ,;].*)"
+          }
+        }
+      },
+      "response": {
+        "status": 404,
+        "headers": {
+          "Content-Type": "application/json; charset=utf-8"
+        },
+        "jsonBody": {
+          "error": "not_found_or_denied"
+        }
+      }
+    },
+    {
+      "name": "updateForeignServer 412 stale",
+      "priority": 2,
+      "request": {
+        "method": "PATCH",
+        "urlPathTemplate": "/admin/v1/foreign-servers/{serverId}",
+        "headers": {
+          "Authorization": {
+            "matches": "^Bearer .+$"
+          },
+          "Prefer": {
+            "matches": "(^|.*[ ,;])example=stale($|[ ,;].*)"
+          }
+        }
+      },
+      "response": {
+        "status": 412,
+        "headers": {
+          "Content-Type": "application/json; charset=utf-8"
+        },
+        "jsonBody": {
+          "error": "precondition_failed"
+        }
+      }
+    },
+    {
+      "name": "updateForeignServer 422 address_refused",
+      "priority": 2,
+      "request": {
+        "method": "PATCH",
+        "urlPathTemplate": "/admin/v1/foreign-servers/{serverId}",
+        "headers": {
+          "Authorization": {
+            "matches": "^Bearer .+$"
+          },
+          "Prefer": {
+            "matches": "(^|.*[ ,;])example=address_refused($|[ ,;].*)"
+          }
+        }
+      },
+      "response": {
+        "status": 422,
+        "headers": {
+          "Content-Type": "application/json; charset=utf-8"
+        },
+        "jsonBody": {
+          "error": "server_rejected",
+          "reason": "address_refused",
+          "message": "169.254.169.254 is a link-local address"
+        }
+      }
+    },
+    {
+      "name": "updateForeignServer 422 plain_http_not_allowed",
+      "priority": 2,
+      "request": {
+        "method": "PATCH",
+        "urlPathTemplate": "/admin/v1/foreign-servers/{serverId}",
+        "headers": {
+          "Authorization": {
+            "matches": "^Bearer .+$"
+          },
+          "Prefer": {
+            "matches": "(^|.*[ ,;])example=plain_http_not_allowed($|[ ,;].*)"
+          }
+        }
+      },
+      "response": {
+        "status": 422,
+        "headers": {
+          "Content-Type": "application/json; charset=utf-8"
+        },
+        "jsonBody": {
+          "error": "server_rejected",
+          "reason": "plain_http_not_allowed",
+          "message": "http needs allowPlainHttp"
+        }
+      }
+    },
+    {
+      "name": "updateForeignServer 422 tls_handshake_failed",
+      "priority": 2,
+      "request": {
+        "method": "PATCH",
+        "urlPathTemplate": "/admin/v1/foreign-servers/{serverId}",
+        "headers": {
+          "Authorization": {
+            "matches": "^Bearer .+$"
+          },
+          "Prefer": {
+            "matches": "(^|.*[ ,;])example=tls_handshake_failed($|[ ,;].*)"
+          }
+        }
+      },
+      "response": {
+        "status": 422,
+        "headers": {
+          "Content-Type": "application/json; charset=utf-8"
+        },
+        "jsonBody": {
+          "error": "server_rejected",
+          "reason": "tls_handshake_failed",
+          "message": "the server does not speak TLS on this port"
+        }
+      }
+    },
+    {
+      "name": "updateForeignServer 422 manifest_unreachable",
+      "priority": 2,
+      "request": {
+        "method": "PATCH",
+        "urlPathTemplate": "/admin/v1/foreign-servers/{serverId}",
+        "headers": {
+          "Authorization": {
+            "matches": "^Bearer .+$"
+          },
+          "Prefer": {
+            "matches": "(^|.*[ ,;])example=manifest_unreachable($|[ ,;].*)"
+          }
+        }
+      },
+      "response": {
+        "status": 422,
+        "headers": {
+          "Content-Type": "application/json; charset=utf-8"
+        },
+        "jsonBody": {
+          "error": "server_rejected",
+          "reason": "manifest_unreachable",
+          "message": "GET /.well-known/mcp-manifest answered 404"
+        }
+      }
+    },
+    {
+      "name": "updateForeignServer 422 manifest_invalid",
+      "priority": 2,
+      "request": {
+        "method": "PATCH",
+        "urlPathTemplate": "/admin/v1/foreign-servers/{serverId}",
+        "headers": {
+          "Authorization": {
+            "matches": "^Bearer .+$"
+          },
+          "Prefer": {
+            "matches": "(^|.*[ ,;])example=manifest_invalid($|[ ,;].*)"
+          }
+        }
+      },
+      "response": {
+        "status": 422,
+        "headers": {
+          "Content-Type": "application/json; charset=utf-8"
+        },
+        "jsonBody": {
+          "error": "server_rejected",
+          "reason": "manifest_invalid",
+          "manifestReason": "environment_mismatch",
+          "message": "manifest of mcp-notes declares environment dev"
+        }
+      }
+    },
+    {
+      "name": "updateForeignServer 422 system_mismatch",
+      "priority": 2,
+      "request": {
+        "method": "PATCH",
+        "urlPathTemplate": "/admin/v1/foreign-servers/{serverId}",
+        "headers": {
+          "Authorization": {
+            "matches": "^Bearer .+$"
+          },
+          "Prefer": {
+            "matches": "(^|.*[ ,;])example=system_mismatch($|[ ,;].*)"
+          }
+        }
+      },
+      "response": {
+        "status": 422,
+        "headers": {
+          "Content-Type": "application/json; charset=utf-8"
+        },
+        "jsonBody": {
+          "error": "server_rejected",
+          "reason": "system_mismatch",
+          "message": "the manifest claims confluence, not jira"
+        }
+      }
+    },
+    {
+      "name": "updateForeignServer 422 system_reserved",
+      "priority": 2,
+      "request": {
+        "method": "PATCH",
+        "urlPathTemplate": "/admin/v1/foreign-servers/{serverId}",
+        "headers": {
+          "Authorization": {
+            "matches": "^Bearer .+$"
+          },
+          "Prefer": {
+            "matches": "(^|.*[ ,;])example=system_reserved($|[ ,;].*)"
+          }
+        }
+      },
+      "response": {
+        "status": 422,
+        "headers": {
+          "Content-Type": "application/json; charset=utf-8"
+        },
+        "jsonBody": {
+          "error": "server_rejected",
+          "reason": "system_reserved",
+          "message": "gateway is a reserved system id"
+        }
+      }
+    },
+    {
+      "name": "updateForeignServer 422 namespace_conflict",
+      "priority": 2,
+      "request": {
+        "method": "PATCH",
+        "urlPathTemplate": "/admin/v1/foreign-servers/{serverId}",
+        "headers": {
+          "Authorization": {
+            "matches": "^Bearer .+$"
+          },
+          "Prefer": {
+            "matches": "(^|.*[ ,;])example=namespace_conflict($|[ ,;].*)"
+          }
+        }
+      },
+      "response": {
+        "status": 422,
+        "headers": {
+          "Content-Type": "application/json; charset=utf-8"
+        },
+        "jsonBody": {
+          "error": "server_rejected",
+          "reason": "namespace_conflict",
+          "message": "the namespace Notes belongs to mcp-wiki"
+        }
+      }
+    },
+    {
+      "name": "updateForeignServer 422 tls_mode_not_allowed",
+      "priority": 2,
+      "request": {
+        "method": "PATCH",
+        "urlPathTemplate": "/admin/v1/foreign-servers/{serverId}",
+        "headers": {
+          "Authorization": {
+            "matches": "^Bearer .+$"
+          },
+          "Prefer": {
+            "matches": "(^|.*[ ,;])example=tls_mode_not_allowed($|[ ,;].*)"
+          }
+        }
+      },
+      "response": {
+        "status": 422,
+        "headers": {
+          "Content-Type": "application/json; charset=utf-8"
+        },
+        "jsonBody": {
+          "error": "server_rejected",
+          "reason": "tls_mode_not_allowed",
+          "message": "the certificate does not validate as ca for the host"
+        }
+      }
+    },
+    {
+      "name": "updateForeignServer 428 required",
+      "priority": 2,
+      "request": {
+        "method": "PATCH",
+        "urlPathTemplate": "/admin/v1/foreign-servers/{serverId}",
+        "headers": {
+          "Authorization": {
+            "matches": "^Bearer .+$"
+          },
+          "Prefer": {
+            "matches": "(^|.*[ ,;])example=required($|[ ,;].*)"
+          }
+        }
+      },
+      "response": {
+        "status": 428,
+        "headers": {
+          "Content-Type": "application/json; charset=utf-8"
+        },
+        "jsonBody": {
+          "error": "precondition_required"
+        }
+      }
+    }
+  ]
+}

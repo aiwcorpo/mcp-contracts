@@ -514,10 +514,12 @@ paths:
         message that names the tool, and the entry stays pending. The refusal is audited as `admin_change` with reason `hidden_characters`, outcome `denied`, `tool` and
         `definitionHash` (the hash that was sent). The check comes after the hash comparison and before the classification of an adapter entry.
 
+        **Foreign tools.** For a server of kind `foreign` the body of an entry with source adapter may carry `risk` READ_ONLY, UPDATE or DESTRUCTIVE (with a fitting `action`), and every such classification, READ_ONLY too, needs a fresh MFA (`401 step_up_required`, as `acceptRiskLowering`). The risk floor of such an entry is kept per (`serverId`, name) and survives a change of the hash: the highest risk ever approved for the name and the `riskHint` of every version, a pending one included; approving below it needs `acceptRiskLowering` (else `422 risk_lowered`). Classifications that the READ_ONLY-only rule for adapter 2.x invalidated in 6.3.2 are approved at the level of their threshold without `acceptRiskLowering`. `admin_change` of the approval carries `riskHint` next to `risk`. For a server of kind `server` in adapter mode only READ_ONLY stays possible.
+
         **Entries of an adapter (CC-193).** An entry with source adapter has no risk and no action; the body must carry both (`risk`, `action`), otherwise 422
         manifest_rejected with reason classification_required, and a body with them for any other entry is 422 classification_not_allowed. Approval then also
         classifies: the registry stores risk, action, the administrator and the time (`classifiedBy`, `classifiedAt` in the registry listing); the audit event is
-        admin_change with reason definition_approved, the new risk and the new action (`action` of the audit event). `risk` and `action` must fit each other (read for READ_ONLY only, update for UPDATE, delete for DESTRUCTIVE, admin for UPDATE or DESTRUCTIVE), otherwise 422 classification_inconsistent. Since 6.3.0 only a read can be classified: `risk` other than READ_ONLY for an entry of an adapter is 422 classification_not_allowed, until the contract gives the adapter a scope of resources (CC-227). A tool of an adapter that is not classified is hidden and refused as tool_disabled. A changed
+        admin_change with reason definition_approved, the new risk and the new action (`action` of the audit event). `risk` and `action` must fit each other (read for READ_ONLY only, update for UPDATE, delete for DESTRUCTIVE, admin for UPDATE or DESTRUCTIVE), otherwise 422 classification_inconsistent. Since 6.3.0 only a read can be classified for a server of kind `server`: `risk` other than READ_ONLY is 422 classification_not_allowed (a rule that is lifted for kind `foreign`). A tool of an adapter that is not classified is hidden and refused as tool_disabled. A changed
         definition of an adapter tool is pending again; the earlier classification is shown to the administrator as a suggestion and is not applied.
       security:
         - mtls: []
@@ -2026,7 +2028,7 @@ paths:
         (`422`, reasons `credential_types_mixed`, `credential_type_not_accepted`) and the manifest must accept its types.
         The audit event is `admin_change` with reason `server_created`.
 
-        **Connection options.** `wellKnownLocation` `path` makes the gateway pull `mcp-manifest` and `mcp-policy-data` next to the MCP endpoint instead of at the origin; the path of `internalUrl` must have at least two segments (`^(/[A-Za-z0-9._~-]+){2,}$`, no dot segment, no trailing slash, no percent encoding), otherwise `422`, reason `internal_url_path_invalid`, checked right after the syntax of the URL. `jwtHeader` and `intermediary` are described at the fields; their refusals are `422 server_rejected` with the reasons of the connection options.
+        **Connection options.** `wellKnownLocation` `path` makes the gateway pull `mcp-manifest` and `mcp-policy-data` next to the MCP endpoint instead of at the origin; the path of `internalUrl` must have at least two segments (`^(/[A-Za-z0-9._~-]+){2,}$`, no dot segment, no trailing slash, no percent encoding), otherwise `422`, reason `internal_url_path_invalid`, checked right after the syntax of the URL. `jwtHeader` and `intermediary` are described at the fields; their refusals are `422 server_rejected` with the reasons of the connection options. A manifest with `source: adapter` is `422 server_rejected`, reason `manifest_invalid`, `manifestReason: adapter_requires_foreign_registration`: a foreign server is added with `createForeignServer`. Servers already registered with `adapter: true` keep working.
       security:
         - mtls: []
           bffUserToken: []
@@ -2206,6 +2208,7 @@ paths:
         A change of `credential` applies to the next call, and the manifest of the server must accept the new types (otherwise its
         tools are refused until it serves a matching manifest). `If-Match` is the `ETag` of the server that was edited.
         `jwtHeader` and `intermediary` can be changed here; `wellKnownLocation` cannot (it is tied to the address: a `PATCH` that carries it is `400`).
+        For a server of kind `foreign` only `enabled` is accepted; `credential`, `jwtHeader` and `intermediary` are `422 server_rejected`, reason `foreign_server_managed`.
       security:
         - mtls: []
           bffUserToken: []
@@ -2283,7 +2286,7 @@ paths:
         same namespace does not inherit grants given to the old one; the audit event lists the removed entries. The risk floors of
         its tools (CC-167) and their group floors (CC-246, the last `additionalGroup` approved) are kept, keyed by serverId and tool: a server created again under the same serverId cannot bring a
         former DESTRUCTIVE tool back as READ_ONLY without `acceptRiskLowering` by an administrator. The system in the credential broker is
-        removed separately (`deleteAdminSystem`). The audit event is `admin_change`.
+        removed separately (`deleteAdminSystem`). For a server of kind `foreign` it also sends `DELETE` of the configuration to the connector (it does not change the result; the connector keeps a tombstone and the configuration expires anyway). The audit event is `admin_change`.
       security:
         - mtls: []
           bffUserToken: []
@@ -2413,7 +2416,7 @@ paths:
         becomes the `pendingConnection` (reason `certificate_changed`, or `ca_validation_failed` for a server in `ca` mode) and the status is
         `certificate_changed`. Every other failure is reported in the answer, not as an HTTP error: `status` `unreachable` or `manifest_invalid`
         and `lastError` (`address_refused`, `tls_handshake_failed`, `manifest_unreachable`, `manifest_invalid`); the registry keeps what it has. It needs no fresh MFA because it approves
-        nothing; the administrator group is checked as for the other operations. A `serverId` that names no server is `404`. At most one probe per server per 5 s: a faster call is `429 refresh_too_frequent` with `Retry-After`.
+        nothing; the administrator group is checked as for the other operations. For a server of kind `foreign` it pushes the configuration again with a new revision (the connector rebuilds its catalog) and then pulls the manifest. A `serverId` that names no server is `404`. At most one probe per server per 5 s: a faster call is `429 refresh_too_frequent` with `Retry-After`.
       security:
         - mtls: []
           bffUserToken: []
@@ -2478,6 +2481,265 @@ paths:
                 too_frequent:
                   value:
                     error: refresh_too_frequent
+  /admin/v1/foreign-servers:
+    post:
+      tags: [servers]
+      operationId: createForeignServer
+      x-allowed-client-cn: [mcp-portal-bff]
+      summary: Add a foreign server that the connector serves (group mcp-platform-admin, fresh MFA).
+      description: |
+        Registers a foreign MCP server. The only place where a foreign server is registered (D23). Steps, in this order, and the first failure answers:
+
+        1. The schema (`400`).
+        2. The configuration of the gateway has `MCP_CONNECTOR_URL`, otherwise `422 server_rejected`, reason `connector_not_configured`.
+        3. The address rule for server URLs for `foreignUrl` as an early refusal (`address_refused`, `plain_http_not_allowed`), with the refused list extended by the addresses that the host of `MCP_CONNECTOR_URL` and the public address of the gateway resolve to; the connector applies the rule again before every connection.
+        4. `serverId` is `mcp-<system>`: `422 system_reserved`, `409 server_exists`; no namespace check (a foreign server has no policies). A foreign server does not share the system of the broker with a native server, so a user connects the account for each separately.
+        5. The mode of authentication fits the broker (`credential_mode_not_configured`), see `ForeignAuth`.
+        6. The files of the operator for `discovery`: `discovery_secret_missing`, `discovery_secret_invalid`, `discovery_secret_unbound` (the `foreignUrl` of the file must equal the request byte for byte, and `headerName` too).
+        7. The row is stored: `kind: foreign`, a computed `internalUrl`, `wellKnownLocation: path`, `adapter: true`, `credential` derived from `auth`, `status: pending_approval`, `connection: null`, a new `configId`.
+        8. The configuration is pushed to the connector (`POST .../.well-known/mcp-connector-config`). `400 config_rejected` ends the add with `422`, reason `config_rejected` and `connectorReason`; `foreign.status` other than `ok` is `422` with `foreign_unreachable`, `foreign_tls_handshake_failed` or `foreign_address_refused`; a `trustDigest` that differs from the digest of the gateway is `422 connector_policy_mismatch`. The certificate of the answer becomes the `pendingConnection` (`first_connection`; `ca` when `validatesAsCa`, else `pinned`, `plain` for `http`).
+        9. The manifest is pulled from the connector (base `path`): after `503 catalog_pending` the gateway repeats the `GET` every second for at most `MCP_CONNECTOR_CATALOG_WAIT` (30 s by default), then `422 foreign_catalog_pending`. The manifest checks of `createServer` apply, and `source` must be `adapter` and `system` the requested one, otherwise `manifest_invalid` with `manifestReason: foreign_manifest_mismatch`.
+
+        Every refusal after step 7 removes the row and sends `DELETE` of the configuration to the connector: nothing stays after a `422`. The leg from the gateway to the connector uses only the `MCP_CONNECTOR_*` settings of the operator (`https` with `ca`, or `http` only with `MCP_CONNECTOR_ALLOW_PLAIN_HTTP` in Compose); `connection` and `pendingConnection` of the server describe the leg from the connector to the foreign server. The audit event is `admin_change` with reason `foreign_server_created` (with `allowPlainHttp`), or `config_rejected` with outcome `denied`. `adoptServer: true` takes over an existing adapter server in place.
+      security:
+        - mtls: []
+          bffUserToken: []
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/ForeignServerAddRequest'
+            examples:
+              wiki:
+                value:
+                  system: wiki
+                  foreignUrl: https://wiki.corp.local/mcp
+                  auth:
+                    mode: user-secret
+                    header:
+                      name: Authorization
+                      template: 'Bearer {credential}'
+                  tools:
+                    stripPrefix: wiki_
+      responses:
+        '201':
+          description: Added; waiting for the approval of the connection, the entries and their classification.
+          headers:
+            ETag:
+              $ref: '#/components/headers/DocumentETag'
+            Location:
+              description: Address of the new server.
+              schema:
+                type: string
+              example: /admin/v1/foreign-servers/mcp-wiki
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ServerConfig'
+              examples:
+                wiki:
+                  value:
+                    serverId: mcp-wiki
+                    system: wiki
+                    internalUrl: https://connector.platform.local:8443/s/mcp-wiki/mcp
+                    allowPlainHttp: false
+                    credential:
+                      required: true
+                      acceptedTypes: [user-secret]
+                      type: user-secret
+                    enabled: true
+                    adapter: true
+                    status: pending_approval
+                    lastCheckedAt: '2026-11-27T09:30:00Z'
+                    lastError: null
+                    connection: null
+                    pendingConnection:
+                      tlsMode: ca
+                      fingerprint: sha256:3b556e5421d66b7508742a96b309dc4c404075d02797d8fe5b38d76d1c870d14
+                      subject: CN=wiki.corp.local
+                      issuer: CN=Corp Issuing CA 2
+                      sans: [wiki.corp.local]
+                      notAfter: '2027-03-01T12:00:00Z'
+                      validatesAsCa: true
+                      reason: first_connection
+                      detectedAt: '2026-11-27T09:30:00Z'
+                    wellKnownLocation: path
+                    kind: foreign
+                    foreign:
+                      foreignUrl: https://wiki.corp.local/mcp
+                      allowPlainHttp: false
+                      authMode: user-secret
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '401':
+          $ref: '#/components/responses/StepUpOrUnauthenticated'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '409':
+          description: A server with this serverId exists.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+              examples:
+                exists:
+                  value:
+                    error: server_exists
+        '422':
+          $ref: '#/components/responses/ServerRejected'
+  /admin/v1/foreign-servers/{serverId}:
+    parameters:
+      - $ref: '#/components/parameters/ServerId'
+    get:
+      tags: [servers]
+      operationId: getForeignServer
+      x-allowed-client-cn: [mcp-portal-bff]
+      summary: One foreign server (admin).
+      description: A `serverId` of a server of another kind is `404`. The value of `discovery` is never shown.
+      security:
+        - mtls: []
+          bffUserToken: []
+      responses:
+        '200':
+          description: The foreign server.
+          headers:
+            ETag:
+              $ref: '#/components/headers/DocumentETag'
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ForeignServerView'
+              examples:
+                wiki:
+                  value:
+                    serverId: mcp-wiki
+                    system: wiki
+                    foreignUrl: https://wiki.corp.local/mcp
+                    allowPlainHttp: false
+                    enabled: true
+                    auth:
+                      mode: user-secret
+                      header:
+                        name: Authorization
+                        template: 'Bearer {credential}'
+                    tools:
+                      stripPrefix: wiki_
+                    resources: {}
+                    resourceTemplates: {}
+                    prompts: {}
+                    schemaLimits: {}
+                    limits: {}
+                    configId: 3f0c2a9e-4d4b-4c51-9a53-1e0f0c7d2b11
+                    configRevision: 1795771800000
+                    lastPushAt: '2026-11-27T09:30:00Z'
+                    foreign:
+                      status: ok
+                      checkedAt: '2026-11-27T09:30:00Z'
+                      certificate:
+                        fingerprint: sha256:3b556e5421d66b7508742a96b309dc4c404075d02797d8fe5b38d76d1c870d14
+                        subject: CN=wiki.corp.local
+                        issuer: CN=Corp Issuing CA 2
+                        sans: [wiki.corp.local]
+                        notAfter: '2027-03-01T12:00:00Z'
+                        validatesAsCa: true
+                    catalog:
+                      status: ready
+                      builtAt: '2026-11-27T09:30:02Z'
+                      skipped: 0
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '401':
+          $ref: '#/components/responses/Unauthenticated'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '404':
+          $ref: '#/components/responses/NotFound'
+    patch:
+      tags: [servers]
+      operationId: updateForeignServer
+      x-allowed-client-cn: [mcp-portal-bff]
+      summary: Change a foreign server (group mcp-platform-admin, fresh MFA).
+      description: |
+        Fresh MFA and `If-Match` as for `updateServer`. A change makes a new revision of the configuration, pushes it and pulls the manifest. A change of `auth.mode` changes `credential` of the manifest, and `credential` is part of the hash of every entry, so everything returns to approval; a change of the lists, the overrides and `schemaLimits` gives new, removed or changed entries by the rules of the registry. `noneAgentsAllowed` from `false` to `true` needs a fresh MFA whatever else the body holds and writes its own `admin_change` with reason `foreign_none_agents_allowed_enabled`; turning it off needs none. A body with `system`, `foreignUrl` or `allowPlainHttp` is `400`; the pattern of a template variable or an authority variable in a template is `422`, reasons `variable_pattern_refused`. The audit event is `admin_change` with reason `foreign_server_updated` and `changedFields` (names, never values).
+      security:
+        - mtls: []
+          bffUserToken: []
+      parameters:
+        - $ref: '#/components/parameters/IfMatch'
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/ForeignServerPatch'
+            examples:
+              include:
+                value:
+                  tools:
+                    include: [search_pages]
+                    stripPrefix: wiki_
+      responses:
+        '200':
+          description: The foreign server after the change.
+          headers:
+            ETag:
+              $ref: '#/components/headers/DocumentETag'
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ForeignServerView'
+              examples:
+                wiki:
+                  value:
+                    serverId: mcp-wiki
+                    system: wiki
+                    foreignUrl: https://wiki.corp.local/mcp
+                    allowPlainHttp: false
+                    enabled: true
+                    auth:
+                      mode: user-secret
+                      header:
+                        name: Authorization
+                        template: 'Bearer {credential}'
+                    tools:
+                      stripPrefix: wiki_
+                    resources: {}
+                    resourceTemplates: {}
+                    prompts: {}
+                    schemaLimits: {}
+                    limits: {}
+                    configId: 3f0c2a9e-4d4b-4c51-9a53-1e0f0c7d2b11
+                    configRevision: 1795771800000
+                    lastPushAt: '2026-11-27T09:30:00Z'
+                    foreign:
+                      status: ok
+                      checkedAt: '2026-11-27T09:30:00Z'
+                      certificate:
+                        fingerprint: sha256:3b556e5421d66b7508742a96b309dc4c404075d02797d8fe5b38d76d1c870d14
+                        subject: CN=wiki.corp.local
+                        issuer: CN=Corp Issuing CA 2
+                        sans: [wiki.corp.local]
+                        notAfter: '2027-03-01T12:00:00Z'
+                        validatesAsCa: true
+                    catalog:
+                      status: ready
+                      builtAt: '2026-11-27T09:30:02Z'
+                      skipped: 0
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '401':
+          $ref: '#/components/responses/StepUpOrUnauthenticated'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '404':
+          $ref: '#/components/responses/NotFound'
+        '412':
+          $ref: '#/components/responses/PreconditionFailed'
+        '422':
+          $ref: '#/components/responses/ServerRejected'
+        '428':
+          $ref: '#/components/responses/PreconditionRequired'
   /admin/v1/policy/scope-mapping:
     get:
       tags: [policy]
@@ -3593,7 +3855,7 @@ components:
           $ref: '../schemas/common.schema.json#/$defs/DefinitionHash'
       unevaluatedProperties: false
     RegistryPrompt:
-      description: A prompt of the manifest (CC-258) with its approval status. `messages` are part of the entry and of its hash.
+      description: 'A prompt of the manifest (CC-258) with its approval status. `messages` are part of the entry and of its hash. A prompt of a foreign server (`source: adapter`) has no `messages` and no `additionalGroup`: its content is fetched live; `approvePrompt` takes `{definitionHash}` only.'
       allOf:
         - $ref: '#/components/schemas/RegistryEntryApproval'
       type: object
@@ -3696,6 +3958,9 @@ components:
         riskLowered:
           type: boolean
           description: True when the pending entry has a risk below the risk floor, the highest risk ever reported for the tool (CC-167); approve needs acceptRiskLowering true then. Absent means false.
+        riskHint:
+          description: 'Hint computed by `riskHint(annotations, name)` from the annotations and the name of the entry. Present only for an entry with source adapter of a server of kind `foreign`. Never applied by itself: approve still needs an explicit `risk`.'
+          $ref: '../schemas/common.schema.json#/$defs/Risk'
         source:
           type: string
           enum: [manifest, server, adapter]
@@ -3725,7 +3990,7 @@ components:
           description: Only an administrator (mcp-platform-admin) can set it, and only through this operation; a pulled manifest never lowers a risk, and it needs a fresh MFA (the portal asks for it first, the gateway checks it, CC-250). Sent only when true. On an entry that lowers nothing it is ignored (definition_approved). Without it an entry that lowers the risk floor is 422 risk_lowered; with it the lower risk is approved, the floor becomes that risk and the audit event is admin_change with reason risk_lowered_by_admin (CC-167).
         risk:
           $ref: '../schemas/common.schema.json#/$defs/Risk'
-          description: Classification by the administrator (CC-193). Required for an entry with source adapter, which has no risk, and for such an entry only READ_ONLY is accepted (an adapter is read only, CC-227, any other value is 422 manifest_rejected, reason classification_not_allowed); forbidden for any other entry (the same 422). The classification is data of the registry, outside definitionHash; lowering a classification given earlier needs acceptRiskLowering like any lowering (CC-167).
+          description: Classification by the administrator (CC-193). Required for an entry with source adapter, which has no risk. For an entry of a server of kind `foreign` READ_ONLY, UPDATE and DESTRUCTIVE are accepted and every classification needs a fresh MFA; for an entry of a server of kind `server` in adapter mode (adapter 2.x) only READ_ONLY is accepted (CC-227, any other value is 422 manifest_rejected, reason classification_not_allowed); forbidden for any other entry (the same 422). The classification is data of the registry, outside definitionHash; lowering a classification given earlier needs acceptRiskLowering like any lowering (CC-167).
         action:
           $ref: '../schemas/common.schema.json#/$defs/ToolAction'
           description: Cedar action given by the administrator together with risk (CC-193); required and forbidden under the same conditions as risk; for an adapter it fits READ_ONLY, so it is read.
@@ -3975,20 +4240,35 @@ components:
       additionalProperties: false
     ServerCredentialConfig:
       type: object
-      description: How the gateway gets the credential for the server (C3). `type` is the default type of the system that goes into `context.credentialType` (CC-136) and must be one of `acceptedTypes`; `acceptedTypes` never mixes service-account with user types (CC-168).
-      required: [required, acceptedTypes, type]
+      description: 'How the gateway gets the credential for the server (C3). `type` is the default type of the system that goes into `context.credentialType` (CC-136) and must be one of `acceptedTypes`; `acceptedTypes` never mixes service-account with user types (CC-168). Since package 3 a server without a credential (`required: false`, `acceptedTypes: []`, authentication mode `none` of a foreign server) has no `type`: `type` is required exactly when `acceptedTypes` is not empty, and `required: true` needs at least one type.'
+      required: [required, acceptedTypes]
       properties:
         required:
           type: boolean
         acceptedTypes:
           type: array
-          minItems: 1
+          minItems: 0
           uniqueItems: true
           items:
             $ref: '../schemas/common.schema.json#/$defs/CredentialType'
         type:
           $ref: '../schemas/common.schema.json#/$defs/CredentialType'
       additionalProperties: false
+      allOf:
+        - if:
+            properties:
+              acceptedTypes:
+                type: array
+                minItems: 1
+                items: {}
+          then:
+            required: [type]
+          else:
+            properties:
+              required:
+                const: false
+            not:
+              required: [type]
     ServerConnection:
       type: object
       description: |
@@ -4102,7 +4382,7 @@ components:
         system:
           $ref: '../schemas/common.schema.json#/$defs/SystemId'
         internalUrl:
-          description: The address of the MCP endpoint that the administrator gave; the well-known paths of C14 are at the origin of this address, or next to the MCP endpoint with `wellKnownLocation` `path`.
+          description: The address of the MCP endpoint that the administrator gave; the well-known paths of C14 are at the origin of this address, or next to the MCP endpoint with `wellKnownLocation` `path`. For a foreign server the gateway computes it.
           $ref: '#/components/schemas/ServerUrl'
         allowPlainHttp:
           description: True when an administrator allowed `http` for this server when adding it.
@@ -4122,7 +4402,7 @@ components:
             - $ref: '../schemas/common.schema.json#/$defs/Timestamp'
             - type: 'null'
         lastError:
-          description: Reason of the last failed check, null after a successful one. Known values are address_refused, tls_handshake_failed, certificate_changed, manifest_unreachable and manifest_invalid; since the connection options also intermediary_token_failed and intermediary_token_withheld_until_approval; show an unknown value as a generic message.
+          description: Reason of the last failed check, null after a successful one. Known values are address_refused, tls_handshake_failed, certificate_changed, manifest_unreachable and manifest_invalid; since package 3 also intermediary_token_failed, intermediary_token_withheld_until_approval, connector_unreachable, config_missing (after a failed push again), config_rejected, catalog_pending, connector_policy_mismatch, foreign_unreachable, foreign_tls_handshake_failed and foreign_address_refused; show an unknown value as a generic message.
           oneOf:
             - type: string
               pattern: '^[a-z][a-z0-9_]*$'
@@ -4147,6 +4427,21 @@ components:
         intermediary:
           description: Present only when an intermediary is set.
           $ref: '#/components/schemas/IntermediaryAuthView'
+        kind:
+          description: Present only for a foreign server (`foreign`); absent means a server that the gateway reached by its address. For `foreign`, `internalUrl` is computed from `MCP_CONNECTOR_URL`, `connection` and `pendingConnection` describe the leg from the connector to the foreign server, and `adapter` is true.
+          const: foreign
+        foreign:
+          description: 'Exactly with `kind: foreign`.'
+          type: object
+          required: [foreignUrl, allowPlainHttp, authMode]
+          properties:
+            foreignUrl:
+              $ref: '#/components/schemas/ServerUrl'
+            allowPlainHttp:
+              type: boolean
+            authMode:
+              $ref: '../schemas/connector-config.schema.json#/$defs/ForeignAuthMode'
+          additionalProperties: false
       additionalProperties: false
     ServerUrl:
       type: string
@@ -4210,7 +4505,7 @@ components:
             - type: 'null'
       additionalProperties: false
     WellKnownLocation:
-      description: Where the well-known paths `mcp-manifest` and `mcp-policy-data` of a server are. `origin` (default) keeps the paths at the origin of `internalUrl` ("one origin is one server"); `path` puts them next to the MCP endpoint, at the base of the path of `internalUrl` (`/s/mcp-jira/mcp` gives `/s/mcp-jira`), so that an intermediary that tells servers apart by path can serve several of them at one host.
+      description: Where the well-known paths `mcp-manifest`, `mcp-policy-data` and `mcp-connector-config` of a server are. `origin` (default) keeps the paths at the origin of `internalUrl` ("one origin is one server"); `path` puts them next to the MCP endpoint, at the base of the path of `internalUrl` (`/s/mcp-jira/mcp` gives `/s/mcp-jira`), so that an intermediary that tells servers apart by path can serve several of them at one host. A foreign server always has `path`.
       type: string
       enum: [origin, path]
     IntermediaryAuth:
@@ -4253,10 +4548,133 @@ components:
               maxLength: 64
             - type: 'null'
       additionalProperties: false
+    ForeignDiscovery:
+      description: 'The header that a foreign server needs for its lists. The value is in a file of the operator (`MCP_BOUND_SECRETS_DIR/<credentialRef>.json`, `kind: discovery`) bound to `foreignUrl` and `headerName`; the API, the audit and the logs never show it.'
+      type: object
+      required: [headerName, credentialRef]
+      properties:
+        headerName:
+          $ref: '../schemas/common.schema.json#/$defs/HeaderName'
+        credentialRef:
+          type: string
+          pattern: '^[a-z][a-z0-9-]{0,62}$'
+      additionalProperties: false
+    ForeignServerAddRequest:
+      description: Adds a foreign server (D21, D23). `serverId` is `mcp-<system>`. The gateway sets `internalUrl` itself to `MCP_CONNECTOR_URL` + `/s/<serverId>/mcp`.
+      type: object
+      required: [system, foreignUrl, auth]
+      properties:
+        system:
+          $ref: '../schemas/common.schema.json#/$defs/SystemId'
+        foreignUrl:
+          description: The MCP endpoint of the foreign server. No user info, query or fragment.
+          $ref: '#/components/schemas/ServerUrl'
+        allowPlainHttp:
+          description: Allows `http` to the foreign server. With a mode that carries a credential the portal warns that the credential of the user goes in clear text.
+          type: boolean
+          default: false
+        auth:
+          $ref: '../schemas/connector-config.schema.json#/$defs/ForeignAuth'
+        discovery:
+          $ref: '#/components/schemas/ForeignDiscovery'
+        tools:
+          $ref: '../schemas/connector-config.schema.json#/$defs/ForeignToolsSelection'
+        resources:
+          $ref: '../schemas/connector-config.schema.json#/$defs/ForeignResourcesSelection'
+        resourceTemplates:
+          $ref: '../schemas/connector-config.schema.json#/$defs/ForeignResourceTemplatesSelection'
+        prompts:
+          $ref: '../schemas/connector-config.schema.json#/$defs/ForeignPromptsSelection'
+        schemaLimits:
+          $ref: '../schemas/connector-config.schema.json#/$defs/ForeignSchemaLimits'
+        limits:
+          $ref: '../schemas/connector-config.schema.json#/$defs/ForeignLimits'
+        adoptServer:
+          description: 'Takes over an existing server `mcp-<system>` with `adapter: true` and kind `server` in place; a fresh MFA is needed. Otherwise `422`, reason `adopt_not_applicable`.'
+          type: boolean
+          default: false
+      additionalProperties: false
+    ForeignServerPatch:
+      description: 'Changes a foreign server. `system`, `foreignUrl` and `allowPlainHttp` never change: remove the server and add it again.'
+      type: object
+      minProperties: 1
+      properties:
+        enabled:
+          type: boolean
+        auth:
+          $ref: '../schemas/connector-config.schema.json#/$defs/ForeignAuth'
+        discovery:
+          oneOf:
+            - $ref: '#/components/schemas/ForeignDiscovery'
+            - type: 'null'
+        tools:
+          $ref: '../schemas/connector-config.schema.json#/$defs/ForeignToolsSelection'
+        resources:
+          $ref: '../schemas/connector-config.schema.json#/$defs/ForeignResourcesSelection'
+        resourceTemplates:
+          $ref: '../schemas/connector-config.schema.json#/$defs/ForeignResourceTemplatesSelection'
+        prompts:
+          $ref: '../schemas/connector-config.schema.json#/$defs/ForeignPromptsSelection'
+        schemaLimits:
+          $ref: '../schemas/connector-config.schema.json#/$defs/ForeignSchemaLimits'
+        limits:
+          $ref: '../schemas/connector-config.schema.json#/$defs/ForeignLimits'
+      additionalProperties: false
+    ForeignServerView:
+      description: 'A foreign server as the administrator sees it: the fields of the add without the value of `discovery`, the identity and revision of the configuration pushed to the connector, and what the connector last reported.'
+      type: object
+      required: [serverId, system, foreignUrl, allowPlainHttp, enabled, auth, tools, resources, resourceTemplates, prompts, schemaLimits, limits, configId, configRevision, lastPushAt, foreign, catalog]
+      properties:
+        serverId:
+          $ref: '../schemas/common.schema.json#/$defs/ServerId'
+        system:
+          $ref: '../schemas/common.schema.json#/$defs/SystemId'
+        foreignUrl:
+          $ref: '#/components/schemas/ServerUrl'
+        allowPlainHttp:
+          type: boolean
+        enabled:
+          type: boolean
+        auth:
+          $ref: '../schemas/connector-config.schema.json#/$defs/ForeignAuth'
+        discovery:
+          $ref: '#/components/schemas/ForeignDiscovery'
+        tools:
+          $ref: '../schemas/connector-config.schema.json#/$defs/ForeignToolsSelection'
+        resources:
+          $ref: '../schemas/connector-config.schema.json#/$defs/ForeignResourcesSelection'
+        resourceTemplates:
+          $ref: '../schemas/connector-config.schema.json#/$defs/ForeignResourceTemplatesSelection'
+        prompts:
+          $ref: '../schemas/connector-config.schema.json#/$defs/ForeignPromptsSelection'
+        schemaLimits:
+          $ref: '../schemas/connector-config.schema.json#/$defs/ForeignSchemaLimits'
+        limits:
+          $ref: '../schemas/connector-config.schema.json#/$defs/ForeignLimits'
+        configId:
+          type: string
+          pattern: '^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$'
+        configRevision:
+          $ref: '../schemas/common.schema.json#/$defs/PolicyRevision'
+        lastPushAt:
+          oneOf:
+            - $ref: '../schemas/common.schema.json#/$defs/Timestamp'
+            - type: 'null'
+        foreign:
+          description: What the connector last reported about the leg to the foreign server (`ConnectorConfigAck.foreign`); null before the first push.
+          oneOf:
+            - $ref: '../schemas/connector-config.schema.json#/$defs/ConnectorConfigAck/properties/foreign'
+            - type: 'null'
+        catalog:
+          description: What the connector last reported about its catalog (`ConnectorConfigAck.catalog`), `skipped` included; null before the first push.
+          oneOf:
+            - $ref: '../schemas/connector-config.schema.json#/$defs/ConnectorConfigAck/properties/catalog'
+            - type: 'null'
+      additionalProperties: false
     ServerRejected:
       type: object
       description: |
-        422 of adding or changing a server, or of approving its connection. Known reasons: address_refused (the host resolves to a loopback, link-local, unspecified, multicast or metadata address, or to one that the operator refuses by configuration), plain_http_not_allowed (`http` without allowPlainHttp), tls_handshake_failed (no TLS handshake could be completed with the address), manifest_unreachable (no `200` from `/.well-known/mcp-manifest`), manifest_invalid (the manifest fails the checks of Manifest intake; `manifestReason` is the cause), system_mismatch (the add named an `expectedSystem` and the manifest claims another), system_reserved (the system of the manifest is one of the reserved ids), namespace_conflict (another server owns the namespace of its policies), tls_mode_not_allowed (`approveServerConnection` chose a mode the pending connection does not allow), credential_types_mixed (service-account next to a user type) and credential_type_not_accepted (type is not in acceptedTypes). The connection options add internal_url_path_invalid, jwt_header_not_allowed, jwt_header_conflict, intermediary_secret_missing, intermediary_secret_invalid, intermediary_secret_unbound and intermediary_requires_tls. A client must show an unknown value as a generic message.
+        422 of adding or changing a server, or of approving its connection. Known reasons: address_refused (the host resolves to a loopback, link-local, unspecified, multicast or metadata address, or to one that the operator refuses by configuration), plain_http_not_allowed (`http` without allowPlainHttp), tls_handshake_failed (no TLS handshake could be completed with the address), manifest_unreachable (no `200` from `/.well-known/mcp-manifest`), manifest_invalid (the manifest fails the checks of Manifest intake; `manifestReason` is the cause), system_mismatch (the add named an `expectedSystem` and the manifest claims another), system_reserved (the system of the manifest is one of the reserved ids), namespace_conflict (another server owns the namespace of its policies), tls_mode_not_allowed (`approveServerConnection` chose a mode the pending connection does not allow), credential_types_mixed (service-account next to a user type, CC-168) and credential_type_not_accepted (type is not in acceptedTypes). Package 3 adds internal_url_path_invalid; jwt_header_not_allowed, jwt_header_conflict, intermediary_secret_missing, intermediary_secret_invalid, intermediary_secret_unbound and intermediary_requires_tls; connector_not_configured, config_rejected (with `connectorReason`), foreign_unreachable, foreign_tls_handshake_failed, foreign_address_refused, foreign_catalog_pending, connector_policy_mismatch, foreign_server_managed, discovery_secret_missing, discovery_secret_invalid and discovery_secret_unbound; variable_pattern_refused; credential_mode_not_configured, header_name_not_allowed, header_template_invalid, header_required, header_not_applicable and none_not_acknowledged; adopt_not_applicable. A client must show an unknown value as a generic message.
       required: [error]
       properties:
         error:
@@ -4265,7 +4683,11 @@ components:
           type: string
           pattern: '^[a-z][a-z0-9_]*$'
         manifestReason:
-          description: 'With reason manifest_invalid, why the manifest failed. Known values are environment_mismatch, credential_type_mismatch, policies_invalid, resource_types_invalid, adapter_source_mismatch (a later manifest whose `source` differs from the first one), prompts_invalid (`prompts-valid`, `prompt-placeholders-declared`), resources_invalid (`resources-valid`, `resource-uri-scheme`), resource_templates_invalid (`resource-templates-valid`, `uri-template-level1`, `uri-variables-bound`) and hash_mismatch or absent for the other rules of the manifest. The field is an open string: show an unknown value in general terms.'
+          description: 'With reason manifest_invalid, why the manifest failed. Known values are environment_mismatch (CC-138), credential_type_mismatch (CC-159, CC-168), policies_invalid, resource_types_invalid, adapter_source_mismatch (a later manifest whose `source` differs from the first one), prompts_invalid (`prompts-valid`, `prompt-placeholders-declared`), resources_invalid (`resources-valid`, `resource-uri-scheme`), resource_templates_invalid (`resource-templates-valid`, `uri-template-level1`, `uri-variables-bound`, `adapter-variable-pattern-traversal`, `adapter-template-authority-fixed`), foreign_manifest_mismatch, adapter_requires_foreign_registration and hash_mismatch or absent for the other rules of the manifest. The field is an open string: show an unknown value in general terms.'
+          type: string
+          pattern: '^[a-z][a-z0-9_]*$'
+        connectorReason:
+          description: With reason config_rejected, the reason the connector gave in its `400` answer.
           type: string
           pattern: '^[a-z][a-z0-9_]*$'
         message:

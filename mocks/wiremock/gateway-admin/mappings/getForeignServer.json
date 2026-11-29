@@ -1,0 +1,190 @@
+{
+  "mappings": [
+    {
+      "name": "getForeignServer without bearer token",
+      "priority": 1,
+      "request": {
+        "method": "GET",
+        "urlPathTemplate": "/admin/v1/foreign-servers/{serverId}",
+        "headers": {
+          "Authorization": {
+            "absent": true
+          }
+        }
+      },
+      "response": {
+        "status": 401,
+        "headers": {
+          "Content-Type": "application/json; charset=utf-8"
+        },
+        "jsonBody": {
+          "error": "unauthenticated"
+        }
+      }
+    },
+    {
+      "name": "getForeignServer 200 wiki",
+      "priority": 5,
+      "request": {
+        "method": "GET",
+        "urlPathTemplate": "/admin/v1/foreign-servers/{serverId}",
+        "headers": {
+          "Authorization": {
+            "matches": "^Bearer .+$"
+          }
+        }
+      },
+      "response": {
+        "status": 200,
+        "headers": {
+          "ETag": "\"Zx8Tq2LmWk93vNpA\"",
+          "Content-Type": "application/json; charset=utf-8"
+        },
+        "jsonBody": {
+          "serverId": "mcp-wiki",
+          "system": "wiki",
+          "foreignUrl": "https://wiki.corp.local/mcp",
+          "allowPlainHttp": false,
+          "enabled": true,
+          "auth": {
+            "mode": "user-secret",
+            "header": {
+              "name": "Authorization",
+              "template": "Bearer {credential}"
+            }
+          },
+          "tools": {
+            "stripPrefix": "wiki_"
+          },
+          "resources": {},
+          "resourceTemplates": {},
+          "prompts": {},
+          "schemaLimits": {},
+          "limits": {},
+          "configId": "3f0c2a9e-4d4b-4c51-9a53-1e0f0c7d2b11",
+          "configRevision": 1795771800000,
+          "lastPushAt": "2026-11-27T09:30:00Z",
+          "foreign": {
+            "status": "ok",
+            "checkedAt": "2026-11-27T09:30:00Z",
+            "certificate": {
+              "fingerprint": "sha256:3b556e5421d66b7508742a96b309dc4c404075d02797d8fe5b38d76d1c870d14",
+              "subject": "CN=wiki.corp.local",
+              "issuer": "CN=Corp Issuing CA 2",
+              "sans": [
+                "wiki.corp.local"
+              ],
+              "notAfter": "2027-03-01T12:00:00Z",
+              "validatesAsCa": true
+            }
+          },
+          "catalog": {
+            "status": "ready",
+            "builtAt": "2026-11-27T09:30:02Z",
+            "skipped": 0
+          }
+        }
+      }
+    },
+    {
+      "name": "getForeignServer 400 invalid_request",
+      "priority": 2,
+      "request": {
+        "method": "GET",
+        "urlPathTemplate": "/admin/v1/foreign-servers/{serverId}",
+        "headers": {
+          "Authorization": {
+            "matches": "^Bearer .+$"
+          },
+          "Prefer": {
+            "matches": "(^|.*[ ,;])example=invalid_request($|[ ,;].*)"
+          }
+        }
+      },
+      "response": {
+        "status": 400,
+        "headers": {
+          "Content-Type": "application/json; charset=utf-8"
+        },
+        "jsonBody": {
+          "error": "invalid_request"
+        }
+      }
+    },
+    {
+      "name": "getForeignServer 401 unauthenticated",
+      "priority": 2,
+      "request": {
+        "method": "GET",
+        "urlPathTemplate": "/admin/v1/foreign-servers/{serverId}",
+        "headers": {
+          "Authorization": {
+            "matches": "^Bearer .+$"
+          },
+          "Prefer": {
+            "matches": "(^|.*[ ,;])example=unauthenticated($|[ ,;].*)"
+          }
+        }
+      },
+      "response": {
+        "status": 401,
+        "headers": {
+          "Content-Type": "application/json; charset=utf-8"
+        },
+        "jsonBody": {
+          "error": "unauthenticated"
+        }
+      }
+    },
+    {
+      "name": "getForeignServer 403 access_denied",
+      "priority": 2,
+      "request": {
+        "method": "GET",
+        "urlPathTemplate": "/admin/v1/foreign-servers/{serverId}",
+        "headers": {
+          "Authorization": {
+            "matches": "^Bearer .+$"
+          },
+          "Prefer": {
+            "matches": "(^|.*[ ,;])example=access_denied($|[ ,;].*)"
+          }
+        }
+      },
+      "response": {
+        "status": 403,
+        "headers": {
+          "Content-Type": "application/json; charset=utf-8"
+        },
+        "jsonBody": {
+          "error": "access_denied"
+        }
+      }
+    },
+    {
+      "name": "getForeignServer 404 not_found_or_denied",
+      "priority": 2,
+      "request": {
+        "method": "GET",
+        "urlPathTemplate": "/admin/v1/foreign-servers/{serverId}",
+        "headers": {
+          "Authorization": {
+            "matches": "^Bearer .+$"
+          },
+          "Prefer": {
+            "matches": "(^|.*[ ,;])example=not_found_or_denied($|[ ,;].*)"
+          }
+        }
+      },
+      "response": {
+        "status": 404,
+        "headers": {
+          "Content-Type": "application/json; charset=utf-8"
+        },
+        "jsonBody": {
+          "error": "not_found_or_denied"
+        }
+      }
+    }
+  ]
+}

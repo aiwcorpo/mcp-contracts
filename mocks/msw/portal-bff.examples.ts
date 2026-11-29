@@ -2674,6 +2674,370 @@ export const portalBffExamples: OperationExamples[] = [
     ]
   },
   {
+    "operationId": "createAdminForeignServer",
+    "method": "POST",
+    "route": "/api/v1/admin/foreign-servers",
+    "defaultExample": "wiki",
+    "responses": [
+      {
+        "status": 201,
+        "name": "wiki",
+        "body": {
+          "serverId": "mcp-wiki",
+          "system": "wiki",
+          "internalUrl": "https://connector.platform.local:8443/s/mcp-wiki/mcp",
+          "allowPlainHttp": false,
+          "credential": {
+            "required": true,
+            "acceptedTypes": [
+              "user-secret"
+            ],
+            "type": "user-secret"
+          },
+          "enabled": true,
+          "adapter": true,
+          "status": "pending_approval",
+          "lastCheckedAt": "2026-11-27T09:30:00Z",
+          "lastError": null,
+          "connection": null,
+          "pendingConnection": {
+            "tlsMode": "ca",
+            "fingerprint": "sha256:3b556e5421d66b7508742a96b309dc4c404075d02797d8fe5b38d76d1c870d14",
+            "subject": "CN=wiki.corp.local",
+            "issuer": "CN=Corp Issuing CA 2",
+            "sans": [
+              "wiki.corp.local"
+            ],
+            "notAfter": "2027-03-01T12:00:00Z",
+            "validatesAsCa": true,
+            "reason": "first_connection",
+            "detectedAt": "2026-11-27T09:30:00Z"
+          },
+          "wellKnownLocation": "path",
+          "kind": "foreign",
+          "foreign": {
+            "foreignUrl": "https://wiki.corp.local/mcp",
+            "allowPlainHttp": false,
+            "authMode": "user-secret"
+          }
+        },
+        "headers": {
+          "X-Request-Id": "0192d1b2-7c3a-7d4e-8f10-2a3b4c5d6e7f",
+          "ETag": "\"Zx8Tq2LmWk93vNpA\""
+        }
+      },
+      {
+        "status": 400,
+        "name": "invalid_request",
+        "body": {
+          "error": "invalid_request"
+        },
+        "headers": {
+          "X-Request-Id": "0192d1b2-7c3a-7d4e-8f10-2a3b4c5d6e7f"
+        }
+      },
+      {
+        "status": 401,
+        "name": "step_up_required",
+        "body": {
+          "error": "step_up_required",
+          "stepUpUrl": "/api/v1/auth/login?stepUp=true&returnPath=/catalog"
+        },
+        "headers": {
+          "X-Request-Id": "0192d1b2-7c3a-7d4e-8f10-2a3b4c5d6e7f"
+        }
+      },
+      {
+        "status": 403,
+        "name": "access_denied",
+        "body": {
+          "error": "access_denied"
+        },
+        "headers": {
+          "X-Request-Id": "0192d1b2-7c3a-7d4e-8f10-2a3b4c5d6e7f"
+        }
+      },
+      {
+        "status": 409,
+        "name": "exists",
+        "body": {
+          "error": "server_exists"
+        },
+        "headers": {
+          "X-Request-Id": "0192d1b2-7c3a-7d4e-8f10-2a3b4c5d6e7f"
+        }
+      },
+      {
+        "status": 422,
+        "name": "connector_not_configured",
+        "body": {
+          "error": "server_rejected",
+          "reason": "connector_not_configured",
+          "message": "the gateway has no MCP_CONNECTOR_URL"
+        },
+        "headers": {
+          "X-Request-Id": "0192d1b2-7c3a-7d4e-8f10-2a3b4c5d6e7f"
+        }
+      },
+      {
+        "status": 422,
+        "name": "config_rejected",
+        "body": {
+          "error": "server_rejected",
+          "reason": "config_rejected",
+          "connectorReason": "limits_over_budget"
+        },
+        "headers": {
+          "X-Request-Id": "0192d1b2-7c3a-7d4e-8f10-2a3b4c5d6e7f"
+        }
+      },
+      {
+        "status": 422,
+        "name": "credential_mode_not_configured",
+        "body": {
+          "error": "server_rejected",
+          "reason": "credential_mode_not_configured",
+          "message": "the system wiki does not support user-secret in the broker"
+        },
+        "headers": {
+          "X-Request-Id": "0192d1b2-7c3a-7d4e-8f10-2a3b4c5d6e7f"
+        }
+      },
+      {
+        "status": 503,
+        "name": "upstream_unavailable",
+        "body": {
+          "error": "upstream_unavailable"
+        },
+        "headers": {
+          "X-Request-Id": "0192d1b2-7c3a-7d4e-8f10-2a3b4c5d6e7f"
+        }
+      }
+    ]
+  },
+  {
+    "operationId": "getAdminForeignServer",
+    "method": "GET",
+    "route": "/api/v1/admin/foreign-servers/{serverId}",
+    "defaultExample": "wiki",
+    "responses": [
+      {
+        "status": 200,
+        "name": "wiki",
+        "body": {
+          "serverId": "mcp-wiki",
+          "system": "wiki",
+          "foreignUrl": "https://wiki.corp.local/mcp",
+          "allowPlainHttp": false,
+          "enabled": true,
+          "auth": {
+            "mode": "user-secret",
+            "header": {
+              "name": "Authorization",
+              "template": "Bearer {credential}"
+            }
+          },
+          "tools": {
+            "stripPrefix": "wiki_"
+          },
+          "resources": {},
+          "resourceTemplates": {},
+          "prompts": {},
+          "schemaLimits": {},
+          "limits": {},
+          "configId": "3f0c2a9e-4d4b-4c51-9a53-1e0f0c7d2b11",
+          "configRevision": 1795771800000,
+          "lastPushAt": "2026-11-27T09:30:00Z",
+          "foreign": null,
+          "catalog": null
+        },
+        "headers": {
+          "X-Request-Id": "0192d1b2-7c3a-7d4e-8f10-2a3b4c5d6e7f",
+          "ETag": "\"Zx8Tq2LmWk93vNpA\""
+        }
+      },
+      {
+        "status": 400,
+        "name": "invalid_request",
+        "body": {
+          "error": "invalid_request"
+        },
+        "headers": {
+          "X-Request-Id": "0192d1b2-7c3a-7d4e-8f10-2a3b4c5d6e7f"
+        }
+      },
+      {
+        "status": 401,
+        "name": "unauthenticated",
+        "body": {
+          "error": "unauthenticated"
+        },
+        "headers": {
+          "X-Request-Id": "0192d1b2-7c3a-7d4e-8f10-2a3b4c5d6e7f"
+        }
+      },
+      {
+        "status": 403,
+        "name": "access_denied",
+        "body": {
+          "error": "access_denied"
+        },
+        "headers": {
+          "X-Request-Id": "0192d1b2-7c3a-7d4e-8f10-2a3b4c5d6e7f"
+        }
+      },
+      {
+        "status": 404,
+        "name": "not_found_or_denied",
+        "body": {
+          "error": "not_found_or_denied"
+        },
+        "headers": {
+          "X-Request-Id": "0192d1b2-7c3a-7d4e-8f10-2a3b4c5d6e7f"
+        }
+      },
+      {
+        "status": 503,
+        "name": "upstream_unavailable",
+        "body": {
+          "error": "upstream_unavailable"
+        },
+        "headers": {
+          "X-Request-Id": "0192d1b2-7c3a-7d4e-8f10-2a3b4c5d6e7f"
+        }
+      }
+    ]
+  },
+  {
+    "operationId": "updateAdminForeignServer",
+    "method": "PATCH",
+    "route": "/api/v1/admin/foreign-servers/{serverId}",
+    "defaultExample": "wiki",
+    "responses": [
+      {
+        "status": 200,
+        "name": "wiki",
+        "body": {
+          "serverId": "mcp-wiki",
+          "system": "wiki",
+          "foreignUrl": "https://wiki.corp.local/mcp",
+          "allowPlainHttp": false,
+          "enabled": true,
+          "auth": {
+            "mode": "user-secret",
+            "header": {
+              "name": "Authorization",
+              "template": "Bearer {credential}"
+            }
+          },
+          "tools": {
+            "include": [
+              "search_pages"
+            ],
+            "stripPrefix": "wiki_"
+          },
+          "resources": {},
+          "resourceTemplates": {},
+          "prompts": {},
+          "schemaLimits": {},
+          "limits": {},
+          "configId": "3f0c2a9e-4d4b-4c51-9a53-1e0f0c7d2b11",
+          "configRevision": 1795771800001,
+          "lastPushAt": "2026-11-27T09:31:00Z",
+          "foreign": null,
+          "catalog": null
+        },
+        "headers": {
+          "X-Request-Id": "0192d1b2-7c3a-7d4e-8f10-2a3b4c5d6e7f",
+          "ETag": "\"Zx8Tq2LmWk93vNpA\""
+        }
+      },
+      {
+        "status": 400,
+        "name": "invalid_request",
+        "body": {
+          "error": "invalid_request"
+        },
+        "headers": {
+          "X-Request-Id": "0192d1b2-7c3a-7d4e-8f10-2a3b4c5d6e7f"
+        }
+      },
+      {
+        "status": 401,
+        "name": "step_up_required",
+        "body": {
+          "error": "step_up_required",
+          "stepUpUrl": "/api/v1/auth/login?stepUp=true&returnPath=/catalog"
+        },
+        "headers": {
+          "X-Request-Id": "0192d1b2-7c3a-7d4e-8f10-2a3b4c5d6e7f"
+        }
+      },
+      {
+        "status": 403,
+        "name": "access_denied",
+        "body": {
+          "error": "access_denied"
+        },
+        "headers": {
+          "X-Request-Id": "0192d1b2-7c3a-7d4e-8f10-2a3b4c5d6e7f"
+        }
+      },
+      {
+        "status": 404,
+        "name": "not_found_or_denied",
+        "body": {
+          "error": "not_found_or_denied"
+        },
+        "headers": {
+          "X-Request-Id": "0192d1b2-7c3a-7d4e-8f10-2a3b4c5d6e7f"
+        }
+      },
+      {
+        "status": 412,
+        "name": "stale",
+        "body": {
+          "error": "precondition_failed"
+        },
+        "headers": {
+          "X-Request-Id": "0192d1b2-7c3a-7d4e-8f10-2a3b4c5d6e7f"
+        }
+      },
+      {
+        "status": 422,
+        "name": "variable_pattern_refused",
+        "body": {
+          "error": "server_rejected",
+          "reason": "variable_pattern_refused",
+          "message": "the pattern of the variable path matches .."
+        },
+        "headers": {
+          "X-Request-Id": "0192d1b2-7c3a-7d4e-8f10-2a3b4c5d6e7f"
+        }
+      },
+      {
+        "status": 428,
+        "name": "required",
+        "body": {
+          "error": "precondition_required"
+        },
+        "headers": {
+          "X-Request-Id": "0192d1b2-7c3a-7d4e-8f10-2a3b4c5d6e7f"
+        }
+      },
+      {
+        "status": 503,
+        "name": "upstream_unavailable",
+        "body": {
+          "error": "upstream_unavailable"
+        },
+        "headers": {
+          "X-Request-Id": "0192d1b2-7c3a-7d4e-8f10-2a3b4c5d6e7f"
+        }
+      }
+    ]
+  },
+  {
     "operationId": "approveAdminServerConnection",
     "method": "POST",
     "route": "/api/v1/admin/servers/{serverId}/connection/approve",

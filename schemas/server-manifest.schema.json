@@ -128,11 +128,18 @@
       }
     },
     "prompts": {
-      "description": "Prompts of the server (CC-258): a static catalog pinned by definitionHash, messages included. The gateway builds the result of prompts/get from it and never calls the server. An adapter has none.",
+      "description": "Prompts of the server (CC-258): a static catalog pinned by definitionHash, messages included, from which the gateway builds the result of prompts/get without calling the server. A manifest with source adapter lists prompts of the foreign server without messages: the gateway fetches their content live through the connector.",
       "type": "array",
       "maxItems": 100,
       "items": {
-        "$ref": "#/$defs/PromptEntry"
+        "anyOf": [
+          {
+            "$ref": "#/$defs/PromptEntry"
+          },
+          {
+            "$ref": "#/$defs/AdapterPromptEntry"
+          }
+        ]
       }
     },
     "source": {
@@ -642,10 +649,10 @@
           "maximum": 1024
         },
         "pattern": {
-          "description": "Anchored regular expression (^...$, no top-level alternation) matched against the whole value.",
+          "description": "Anchored regular expression (^...$, no top-level alternation) matched against the whole value, at most 512 characters (PatternGrammar.MAX_PATTERN_LENGTH). For a template of an adapter the connector writes the default ^[A-Za-z0-9_-][A-Za-z0-9._-]{0,127}$ with maxLength 128 unless the configuration of the foreign server overrides it; the hash of the entry covers the pattern, so approving the hash approves the pattern.",
           "type": "string",
           "pattern": "^\\^.+\\$$",
-          "maxLength": 2048
+          "maxLength": 512
         }
       },
       "additionalProperties": false
@@ -816,10 +823,10 @@
                 "maximum": 4096
               },
               "pattern": {
-                "description": "Anchored like a pattern in inputSchema (CC-078, CC-123). TAB, LF and CR are forbidden in values with a pattern (README, 'Text hygiene'), so arguments are one line.",
+                "description": "Anchored like a pattern in inputSchema (CC-078, CC-123) and inside the grammar of PatternGrammar (linear time), at most 512 characters. TAB, LF and CR are forbidden in values with a pattern (README, 'Text hygiene'), so arguments are one line.",
                 "type": "string",
                 "pattern": "^\\^.+\\$$",
-                "maxLength": 2048
+                "maxLength": 512
               },
               "type": {
                 "description": "Optional resource type: the value must match its idPattern as well. May be a valueOnly type.",
@@ -868,6 +875,59 @@
         }
       },
       "additionalProperties": false
+    },
+    "AdapterPromptEntry": {
+      "description": "Manifest entry of a prompt of a foreign server, source adapter. Only the definition and the rules of the arguments are pinned by definitionHash; the content is fetched live at every prompts/get, delivered as text only, with the role forced to user and marked as untrusted by the gateway. No messages and no additionalGroup. The hash kind is adapterPrompt, so the same definition of a native prompt and of a foreign one never share a hash.",
+      "type": "object",
+      "required": [
+        "name",
+        "definition",
+        "argumentRules",
+        "definitionHash"
+      ],
+      "properties": {
+        "name": {
+          "$ref": "common.schema.json#/$defs/PromptName"
+        },
+        "definition": {
+          "$ref": "#/$defs/McpPromptDefinition"
+        },
+        "argumentRules": {
+          "description": "One rule per argument of definition.arguments, no more and no fewer (rule prompts-valid). No type: an adapter has no resourceTypes.",
+          "type": "array",
+          "maxItems": 32,
+          "items": {
+            "type": "object",
+            "required": [
+              "name",
+              "maxLength",
+              "pattern"
+            ],
+            "properties": {
+              "name": {
+                "$ref": "#/$defs/PromptArgumentName"
+              },
+              "maxLength": {
+                "type": "integer",
+                "minimum": 1,
+                "maximum": 4096
+              },
+              "pattern": {
+                "description": "Anchored like a pattern in inputSchema and inside the grammar of PatternGrammar (linear time), at most 512 characters. TAB, LF and CR are forbidden in values with a pattern (README, 'Text hygiene'), so arguments are one line.",
+                "type": "string",
+                "pattern": "^\\^.+\\$$",
+                "maxLength": 512
+              }
+            },
+            "additionalProperties": false
+          }
+        },
+        "definitionHash": {
+          "description": "sha256 over the canonical JSON of kind adapterPrompt, the members of definition, argumentRules, system and credential.",
+          "$ref": "common.schema.json#/$defs/DefinitionHash"
+        }
+      },
+      "additionalProperties": false
     }
   },
   "allOf": [
@@ -906,9 +966,8 @@
           },
           "prompts": {
             "type": "array",
-            "maxItems": 0,
             "items": {
-              "$ref": "#/$defs/PromptEntry"
+              "$ref": "#/$defs/AdapterPromptEntry"
             }
           }
         },
@@ -945,6 +1004,12 @@
             "type": "array",
             "items": {
               "$ref": "#/$defs/ResourceTemplateEntry"
+            }
+          },
+          "prompts": {
+            "type": "array",
+            "items": {
+              "$ref": "#/$defs/PromptEntry"
             }
           }
         },

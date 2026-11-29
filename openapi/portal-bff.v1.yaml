@@ -1777,7 +1777,7 @@ paths:
       operationId: createAdminServer
       summary: "Add a server by its address (proxy to C5): the gateway probes it and pulls its manifest; no tools until connection, policies and tools are approved."
       description: |
-        The body is the address (`internalUrl`) and, optionally, `allowPlainHttp`, `credential`, `expectedSystem`, `wellKnownLocation`, `jwtHeader` and `intermediary` (the portal warns that the credentials of users pass the intermediary when the server needs a credential); nothing else, because the gateway reads the rest from the server. Needs a fresh MFA
+        The body is the address (`internalUrl`) and, optionally, `allowPlainHttp`, `credential`, `expectedSystem` and, since package 3, `wellKnownLocation`, `jwtHeader` and `intermediary` (the portal warns that the credentials of users pass the intermediary when the server needs a credential); nothing else, because the gateway reads the rest from the server (CC-249). A manifest with `source: adapter` is refused (`manifestReason: adapter_requires_foreign_registration`): see `createAdminForeignServer`. Needs a fresh MFA
         (`step_up_required` otherwise); the gateway checks it too. The answer is the server in `status: pending_approval` with a `pendingConnection` that the portal shows on the card (tls mode proposed,
         fingerprint, subject, issuer, SANs, expiry; a warning for `plain`). The refusals are `422` with the reasons `address_refused`, `plain_http_not_allowed`, `tls_handshake_failed`,
         `manifest_unreachable`, `manifest_invalid`, `system_mismatch`, `system_reserved` and `namespace_conflict`, and `409 server_exists`. `expectedSystem` is the system the administrator expects; when the manifest claims another one the gateway refuses with `system_mismatch`.
@@ -1968,7 +1968,7 @@ paths:
       summary: "Change the connection settings of a server (proxy to C5; enabled false takes it out of service)."
       description: |
         Every change needs a fresh MFA (`auth_time` within 300 s and `acr` or `amr` proving MFA; `step_up_required` otherwise) except a body that only sets `enabled: false`; the gateway checks it too.
-        `internalUrl`, `allowPlainHttp`, `adapter` and `wellKnownLocation` cannot be changed; a new certificate at the same address is approved with `approveAdminServerConnection`. `jwtHeader` and `intermediary` can be changed (`null` removes `intermediary`) and need the fresh MFA.
+        `internalUrl`, `allowPlainHttp`, `adapter` and `wellKnownLocation` cannot be changed; a new certificate at the same address is approved with `approveAdminServerConnection`. `jwtHeader` and `intermediary` can be changed (`null` removes `intermediary`) and need the fresh MFA. For a server of kind `foreign` only `enabled` is accepted here (`422`, reason `foreign_server_managed`); use `updateAdminForeignServer`.
       security:
         - session: []
           csrf: []
@@ -2074,6 +2074,270 @@ paths:
           $ref: '#/components/responses/Forbidden'
         '404':
           $ref: '#/components/responses/NotFound'
+        "503":
+          $ref: "#/components/responses/UpstreamUnavailable"
+  /api/v1/admin/foreign-servers:
+    post:
+      tags: [admin]
+      operationId: createAdminForeignServer
+      summary: "Add a foreign server that the connector serves (proxy to C5): the only place where a foreign server is registered."
+      description: |
+        Mirror of `createForeignServer` of C5, the same body, the same refusals and the same order of checks; the BFF adds `503`. Needs a fresh MFA (`401 step_up_required` otherwise, as `createAdminServer`).
+        The portal says on the approval screen that the permissions for a foreign server are at the level of the tool and the group, not of a resource (D25), and warns that with the mode `service-account` one account serves everyone who passes Cedar and the foreign server cannot tell users apart, and that `http` with a mode that carries a credential sends it in clear text.
+      security:
+        - session: []
+          csrf: []
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: 'gateway-admin.v1.yaml#/components/schemas/ForeignServerAddRequest'
+            examples:
+              wiki:
+                value:
+                    system: wiki
+                    foreignUrl: https://wiki.corp.local/mcp
+                    auth:
+                      mode: user-secret
+                      header:
+                        name: Authorization
+                        template: 'Bearer {credential}'
+      responses:
+        '201':
+          headers:
+            X-Request-Id:
+              $ref: '#/components/headers/RequestId'
+            ETag:
+              $ref: '#/components/headers/DocumentETag'
+          description: Added, waiting for the approval of the connection, the entries and their classification.
+          content:
+            application/json:
+              schema:
+                $ref: 'gateway-admin.v1.yaml#/components/schemas/ServerConfig'
+              examples:
+                wiki:
+                  value:
+                      serverId: mcp-wiki
+                      system: wiki
+                      internalUrl: https://connector.platform.local:8443/s/mcp-wiki/mcp
+                      allowPlainHttp: false
+                      credential:
+                        required: true
+                        acceptedTypes: [user-secret]
+                        type: user-secret
+                      enabled: true
+                      adapter: true
+                      status: pending_approval
+                      lastCheckedAt: '2026-11-27T09:30:00Z'
+                      lastError: null
+                      connection: null
+                      pendingConnection:
+                        tlsMode: ca
+                        fingerprint: sha256:3b556e5421d66b7508742a96b309dc4c404075d02797d8fe5b38d76d1c870d14
+                        subject: CN=wiki.corp.local
+                        issuer: CN=Corp Issuing CA 2
+                        sans: [wiki.corp.local]
+                        notAfter: '2027-03-01T12:00:00Z'
+                        validatesAsCa: true
+                        reason: first_connection
+                        detectedAt: '2026-11-27T09:30:00Z'
+                      wellKnownLocation: path
+                      kind: foreign
+                      foreign:
+                        foreignUrl: https://wiki.corp.local/mcp
+                        allowPlainHttp: false
+                        authMode: user-secret
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '401':
+          $ref: '#/components/responses/StepUpOrUnauthenticated'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '409':
+          headers:
+            X-Request-Id:
+              $ref: '#/components/headers/RequestId'
+          description: A server with this serverId exists.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+              examples:
+                exists:
+                  value:
+                      error: server_exists
+        '422':
+          headers:
+            X-Request-Id:
+              $ref: '#/components/headers/RequestId'
+          description: Rejected; the body says why.
+          content:
+            application/json:
+              schema:
+                $ref: 'gateway-admin.v1.yaml#/components/schemas/ServerRejected'
+              examples:
+                connector_not_configured:
+                  value:
+                      error: server_rejected
+                      reason: connector_not_configured
+                      message: the gateway has no MCP_CONNECTOR_URL
+                config_rejected:
+                  value:
+                      error: server_rejected
+                      reason: config_rejected
+                      connectorReason: limits_over_budget
+                credential_mode_not_configured:
+                  value:
+                      error: server_rejected
+                      reason: credential_mode_not_configured
+                      message: the system wiki does not support user-secret in the broker
+        "503":
+          $ref: "#/components/responses/UpstreamUnavailable"
+  /api/v1/admin/foreign-servers/{serverId}:
+    parameters:
+      - $ref: '#/components/parameters/ServerId'
+    get:
+      tags: [admin]
+      operationId: getAdminForeignServer
+      summary: "One foreign server (proxy to C5); 404 for a server of another kind."
+      security:
+        - session: []
+      responses:
+        '200':
+          headers:
+            X-Request-Id:
+              $ref: '#/components/headers/RequestId'
+            ETag:
+              $ref: '#/components/headers/DocumentETag'
+          description: The foreign server; the value of `discovery` is never shown.
+          content:
+            application/json:
+              schema:
+                $ref: 'gateway-admin.v1.yaml#/components/schemas/ForeignServerView'
+              examples:
+                wiki:
+                  value:
+                      serverId: mcp-wiki
+                      system: wiki
+                      foreignUrl: https://wiki.corp.local/mcp
+                      allowPlainHttp: false
+                      enabled: true
+                      auth:
+                        mode: user-secret
+                        header:
+                          name: Authorization
+                          template: 'Bearer {credential}'
+                      tools:
+                        stripPrefix: wiki_
+                      resources: {}
+                      resourceTemplates: {}
+                      prompts: {}
+                      schemaLimits: {}
+                      limits: {}
+                      configId: 3f0c2a9e-4d4b-4c51-9a53-1e0f0c7d2b11
+                      configRevision: 1795771800000
+                      lastPushAt: '2026-11-27T09:30:00Z'
+                      foreign: null
+                      catalog: null
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '401':
+          $ref: '#/components/responses/Unauthenticated'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '404':
+          $ref: '#/components/responses/NotFound'
+        "503":
+          $ref: "#/components/responses/UpstreamUnavailable"
+    patch:
+      tags: [admin]
+      operationId: updateAdminForeignServer
+      summary: "Change a foreign server (proxy to C5)."
+      description: |
+        Mirror of `updateForeignServer` of C5: fresh MFA and `If-Match`; `system`, `foreignUrl` and `allowPlainHttp` cannot be changed; turning `noneAgentsAllowed` on needs a fresh MFA whatever else the body holds.
+      security:
+        - session: []
+          csrf: []
+      parameters:
+        - $ref: '#/components/parameters/IfMatch'
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: 'gateway-admin.v1.yaml#/components/schemas/ForeignServerPatch'
+            examples:
+              include:
+                value:
+                    tools:
+                      include: [search_pages]
+                      stripPrefix: wiki_
+      responses:
+        '200':
+          headers:
+            X-Request-Id:
+              $ref: '#/components/headers/RequestId'
+            ETag:
+              $ref: '#/components/headers/DocumentETag'
+          description: The foreign server after the change.
+          content:
+            application/json:
+              schema:
+                $ref: 'gateway-admin.v1.yaml#/components/schemas/ForeignServerView'
+              examples:
+                wiki:
+                  value:
+                      serverId: mcp-wiki
+                      system: wiki
+                      foreignUrl: https://wiki.corp.local/mcp
+                      allowPlainHttp: false
+                      enabled: true
+                      auth:
+                        mode: user-secret
+                        header:
+                          name: Authorization
+                          template: 'Bearer {credential}'
+                      tools:
+                        include: [search_pages]
+                        stripPrefix: wiki_
+                      resources: {}
+                      resourceTemplates: {}
+                      prompts: {}
+                      schemaLimits: {}
+                      limits: {}
+                      configId: 3f0c2a9e-4d4b-4c51-9a53-1e0f0c7d2b11
+                      configRevision: 1795771800001
+                      lastPushAt: '2026-11-27T09:31:00Z'
+                      foreign: null
+                      catalog: null
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '401':
+          $ref: '#/components/responses/StepUpOrUnauthenticated'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '404':
+          $ref: '#/components/responses/NotFound'
+        '412':
+          $ref: '#/components/responses/PreconditionFailed'
+        '422':
+          headers:
+            X-Request-Id:
+              $ref: '#/components/headers/RequestId'
+          description: Rejected; the body says why.
+          content:
+            application/json:
+              schema:
+                $ref: 'gateway-admin.v1.yaml#/components/schemas/ServerRejected'
+              examples:
+                variable_pattern_refused:
+                  value:
+                      error: server_rejected
+                      reason: variable_pattern_refused
+                      message: the pattern of the variable path matches ..
+        '428':
+          $ref: '#/components/responses/PreconditionRequired'
         "503":
           $ref: "#/components/responses/UpstreamUnavailable"
   /api/v1/admin/servers/{serverId}/connection/approve:

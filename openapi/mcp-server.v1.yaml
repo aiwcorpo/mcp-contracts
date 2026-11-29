@@ -15,7 +15,7 @@ info:
     `serverId`), so a process that serves several systems needs one origin for each. With `wellKnownLocation: path` they are next to the
     MCP endpoint instead, at the base B of the path of `internalUrl` (the path without its last segment: `/s/mcp-jira/mcp` gives `/s/mcp-jira`, `/jira/mcp` gives `/jira`),
     for an intermediary that tells servers apart by path. A server behind such an intermediary usually sees `/mcp` and `/.well-known/...` because the intermediary
-    removes the prefix; the starter changes nothing.
+    removes the prefix; the starter changes nothing. A foreign server of the connector always has `path`.
 
     **Transport.** HTTPS with any certificate (a CA certificate, the self-signed certificate that the starter generates at its first start,
     or the certificate of the author), or `http` inside the Docker network of the platform when the administrator allowed it
@@ -34,9 +34,10 @@ info:
     | Endpoint | `use` | JWT variant |
     | --- | --- | --- |
     | `POST /.well-known/mcp-policy-data` | `policy-data` | service |
+    | `POST` and `DELETE` `/s/<serverId>/.well-known/mcp-connector-config` (the connector only) | `connector-config` | service |
     | the MCP endpoint (`initialize`, `server/discover`, `tools/list`, `resources/list`, `resources/templates/list`, `resources/read`, `ping`, `tools/call`, streams, notifications) | `call` | as in C2 |
 
-    A token of one purpose is never accepted for another: a `call` token cannot replace policy data, and a `policy-data` token cannot call a tool. There is no
+    A token of one purpose is never accepted for another: a `call` token cannot replace policy data, a `policy-data` token cannot call a tool, and `connector-config` is accepted on its path only and refused everywhere else, by a native server too (`wrong_purpose`); the user variant with `use: connector-config` is `invalid_claims`. There is no
     purpose `manifest`: a token with `use: manifest` is `invalid_claims`. Test vectors: `test-vectors/jwt/purpose-*`, `test-vectors/jwt/valid-manifest-without-token`.
 
     **How the gateway connects.** Before each connection the gateway applies the address rule of the README ("Connecting a server") to every resolved
@@ -54,6 +55,15 @@ info:
     absent is `missing_token`), and never takes a token in `Authorization` for the internal JWT. An optional verification of the token of the intermediary (`issuer`, `jwksUri` over `https`, `audience`, algorithms from `RS256`, `PS256`, `ES256`, a clock tolerance of 30 s) covers the MCP endpoint and the
     policy data, not the manifest, and comes after the internal JWT (a token of the wrong purpose stays `wrong_purpose`); a failure is `401` with the reason `intermediary_token_missing` or `intermediary_token_invalid`. The token of the intermediary grants nothing: it never reaches Cedar or the `sub` of the audit. A server with the header
     equal to `Authorization` and the verification turned on does not start. Every authenticated answer carries `Cache-Control: no-store`, because a JWT outside `Authorization` loses the protection of RFC 9111, 3.5.
+
+    **The connector.** The connector is a receiver that serves many foreign servers in one process under `/s/<serverId>/`: for every `S` that matches `ServerId` (the raw
+    segment compared byte by byte, no percent encoding) it serves `GET /s/S/.well-known/mcp-manifest` (no token), `POST /s/S/.well-known/mcp-policy-data`, `POST` and `DELETE /s/S/.well-known/mcp-connector-config` and
+    `POST`, `GET` and `DELETE /s/S/mcp`. A segment that does not match is `404` without a body; an `S` that matches and has no configuration is `409 config_missing`; at the origin there is no `/.well-known/*` (`404`). On every
+    authenticated path `aud` must equal `S` (`wrong_audience` otherwise) and `jti` is one-time within the process for all `S`. The connector runs in exactly one replica (configuration, policy data, sessions and `jti`
+    live in the memory of the process). Per `S` it keeps its own policy data (`allowedClients`, `allowedAgentClients`, a revision; no `approvedPoliciesHash`, so the policy steps of the gate do not apply, and `overrides` are ignored). For `tools/call`, `resources/read` and `prompts/get` the order is: (1) configuration present (`409 config_missing`), (2) policy data present and
+    `prv` not higher than the revision held (`409 policy_data_stale`), (3) the check of the client: `azp` of a token without `pty` only from `allowedClients`, with `pty` `agent` or `delegated` only from `allowedAgentClients`; a refusal comes before any work and has the shape of a native server (`tools/call` C10 `access_denied`, reason `policy_forbid`; `resources/read` and `prompts/get` -32602 with the bytes of a native server). Every receiver of C2 that serves
+    `tools/call`, `resources/read` or `prompts/get`, the sidecar of an adapter and the connector included, checks `azp` against the policy data before it executes; missing data is `409 policy_data_stale`.
+    Limits per `S` come from `limits` of the configuration; beyond them the process has a budget (`MCP_CONNECTOR_MAX_IN_FLIGHT`, default 64 operations, and `MCP_CONNECTOR_MAX_IN_FLIGHT_BYTES`, default 268435456): the configuration is refused (`400 config_rejected`, reason `limits_over_budget`) when `maxConcurrentCalls * maxResponseBytes` exceeds half of the byte budget, and an operation that finds no room ends without calling the foreign server (`upstream_unavailable`, audit reason `concurrency_limit`; the catalog build counts too). The connection to a foreign server is bound by rules that no vector can show and a conformance test of the connector checks: one MCP session of the foreign server per operation, closed after it, never shared between users or between `S`; no redirects; no cookie store; a separate TLS trust context per `S` from `tls.approved`; the address is always `foreign.url`; the internal JWT, `X-MCP-*` headers and headers of the gateway request are never forwarded (only MCP protocol headers, the header of `auth.header` and the `discovery` header for lists); lists of at most 20 pages and 500 entries each, JSON parsing limited to 100000 tokens and `maxResponseBytes`; requests of the foreign server to the client (`sampling/createMessage`, `elicitation/create`, `roots/list`, any other) are answered with JSON-RPC -32601 and notifications in the stream are ignored. The connector checks the URI of `resources/read` a second time with the same algorithm, pattern and value check before it calls the foreign server, and writes `<system>+` in front of `contents[0].uri` of the answer of the foreign server (never copying the `uri` of the request). A prompt of a foreign server is served by `prompts/get` with the claim `prompt` equal to `params.name`; the connector checks the name against the selection `prompts` of its configuration and the arguments against `argumentRules`, with the same -32602 bytes on a mismatch.
 
     **The gate of policy data (fail-closed).** A server evaluates a `tools/call` and, since 8.0.0, a `resources/read` (CC-259) only with policy data that is at least as new as `prv` of the token
     and only when its own policies are the approved ones (README, "Policy data gate"). Which refusal the server returns:
@@ -96,6 +106,7 @@ paths:
         and carries no secret (tool descriptions and policies, which are in the source of the server), so it is served without authentication: no
         `Authorization` header is required or read. A server that has not built its manifest yet answers `503`.
         `Cache-Control: no-store`. The gateway sends no internal JWT; behind an intermediary a token of the intermediary may arrive in `Authorization` and is ignored.
+        For the connector the manifest of a foreign server is served from its catalog, at `/s/<serverId>/.well-known/mcp-manifest`; until the first build the answer is `503` with `{"error": "catalog_pending"}`.
       security: []
       responses:
         '200':
@@ -354,12 +365,18 @@ paths:
         '401':
           $ref: '#/components/responses/Unauthenticated'
         '409':
-          description: The server holds no policy data, or older than `prv` of the token, at `tools/call` or `resources/read`. Nothing was executed.
+          description: The server holds no policy data, or older than `prv` of the token, at `tools/call`, `resources/read` or (the connector) `prompts/get`; or the connector holds no configuration for the server of the path (`config_missing`). Nothing was executed.
           content:
             application/json:
               schema:
-                $ref: '#/components/schemas/PolicyDataStale'
+                oneOf:
+                  - $ref: '#/components/schemas/PolicyDataStale'
+                  - $ref: '#/components/schemas/ConfigMissing'
               examples:
+                config_missing:
+                  value:
+                    error: config_missing
+                    serverId: mcp-wiki
                 behind:
                   value:
                     error: policy_data_stale
@@ -370,6 +387,105 @@ paths:
                     error: policy_data_stale
                     heldRevision: null
                     requiredRevision: 42
+  /s/{serverId}/.well-known/mcp-connector-config:
+    parameters:
+      - name: serverId
+        in: path
+        required: true
+        schema:
+          $ref: '../schemas/common.schema.json#/$defs/ServerId'
+    post:
+      tags: [server]
+      operationId: pushConnectorConfig
+      summary: The gateway pushes the configuration of one foreign server (the connector only).
+      description: |
+        Token: the service variant, `use: connector-config`, `aud` equal to `serverId`, `prv` equal to `revision` of the body, a one-time `jti`. The body is `ConnectorServerConfig`
+        (`schemas/connector-config.schema.json`); the segment of the path equals `serverId` of the body and `serverId` is `mcp-<system>`, otherwise `400`. The connector replaces the held configuration when `configId` differs from the held one (whatever the revision) or the
+        `configId` is equal and the revision is strictly higher; with an equal `configId` a revision equal or lower is `200` with `accepted: false` and the revision held, which the gateway reads as a failed push when
+        that revision is higher than the one it pushed. A configuration not refreshed for 15 minutes is removed; the push that is accepted, or equal with the same `configId`, renews the term (a periodic push of an unchanged revision is always equal).
+        `DELETE` removes the configuration with the same token rules (`prv` is the last revision of the gateway, not compared with a body), leaves a tombstone of 15 minutes with `configId` and revision and always answers `204`, also when nothing was held; a `POST` with the same `configId` and a revision not higher than the tombstone is `200` with `accepted: false` and does not bring the server back, a `POST` with another `configId` (a new add) is accepted. While a tombstone stands, requests under `/s/<serverId>/` get `409 config_missing`.
+        On every accepted or equal push the connector applies the address rule and does a TLS handshake with the foreign server (at most `min(10 s, requestTimeoutMs)`) and reports it in the answer. The gateway pushes after every change of the configuration of a foreign server and after the approval of its connection, periodically at most every 60 s, after `409 config_missing` and after `503 connection_not_approved`.
+      security:
+        - gatewayJwt: []
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '../schemas/connector-config.schema.json'
+            examples:
+              wiki:
+                value:
+                  configId: 3f0c2a9e-4d4b-4c51-9a53-1e0f0c7d2b11
+                  revision: 1795771800000
+                  serverId: mcp-wiki
+                  system: wiki
+                  foreign:
+                    url: https://wiki.corp.local/mcp
+                    allowPlainHttp: false
+                    tls:
+                      approved: null
+                  auth:
+                    mode: user-secret
+                    header:
+                      name: Authorization
+                      template: 'Bearer {credential}'
+                  addressPolicy:
+                    refused: [10.0.0.0/8]
+                  tools:
+                    stripPrefix: wiki_
+                  resources: {}
+                  resourceTemplates: {}
+                  prompts: {}
+                  schemaLimits: {}
+                  limits: {}
+      responses:
+        '200':
+          description: Processed. `accepted` is false when the push was not newer.
+          content:
+            application/json:
+              schema:
+                $ref: '../schemas/connector-config.schema.json#/$defs/ConnectorConfigAck'
+              examples:
+                accepted:
+                  value:
+                    revision: 1795771800000
+                    accepted: true
+                    configId: 3f0c2a9e-4d4b-4c51-9a53-1e0f0c7d2b11
+                    trustDigest: sha256:12573bd466924c3e35d2a79ca0c6257f4c7663c9d188510593b08dd3867220f8
+                    foreign:
+                      status: ok
+                      checkedAt: '2026-11-27T09:30:00Z'
+                      certificate:
+                        fingerprint: sha256:3b556e5421d66b7508742a96b309dc4c404075d02797d8fe5b38d76d1c870d14
+                        subject: CN=wiki.corp.local
+                        issuer: CN=Corp Issuing CA 2
+                        sans: [wiki.corp.local]
+                        notAfter: '2027-03-01T12:00:00Z'
+                        validatesAsCa: true
+                    catalog:
+                      status: pending
+                      builtAt: null
+                      skipped: 0
+                    discovery: none
+        '400':
+          $ref: '#/components/responses/ConfigRejected'
+        '401':
+          $ref: '#/components/responses/Unauthenticated'
+        '413':
+          $ref: '#/components/responses/TooLarge'
+    delete:
+      tags: [server]
+      operationId: deleteConnectorConfig
+      summary: The gateway removes the configuration of a foreign server (the connector only).
+      description: Same token rules as the push. Always `204`, also when nothing was held; a tombstone of 15 minutes stays (see `pushConnectorConfig`).
+      security:
+        - gatewayJwt: []
+      responses:
+        '204':
+          description: Removed, or nothing was held.
+        '401':
+          $ref: '#/components/responses/Unauthenticated'
   /.well-known/mcp-jwks.json:
     get:
       tags: [gateway]
@@ -468,8 +584,27 @@ components:
               value:
                 error: invalid_request
                 message: body too large
+    ConfigRejected:
+      description: The configuration is refused and the held one is unchanged. `reason` is `revision_mismatch` (`prv` differs from `revision`), `server_id_mismatch`, `system_mismatch`, `variable_pattern_refused`, `template_authority_variable`, `limits_over_budget` or `schema_invalid`; a body that does not match the schema is `schema_invalid`.
+      content:
+        application/json:
+          schema:
+            type: object
+            required: [error, reason]
+            properties:
+              error:
+                const: config_rejected
+              reason:
+                type: string
+                pattern: '^[a-z][a-z0-9_]*$'
+            additionalProperties: false
+          examples:
+            limits_over_budget:
+              value:
+                error: config_rejected
+                reason: limits_over_budget
     NotReady:
-      description: The server has not built its manifest yet (it is starting).
+      description: 'The server has not built its manifest yet (it is starting). The connector answers `{"error": "catalog_pending"}` until the catalog of a foreign server is built, and `{"error": "connection_not_approved"}` to a call, a read or a prompt while the connection to the foreign server is not approved.'
       content:
         application/json:
           schema:
@@ -493,6 +628,16 @@ components:
         message:
           type: string
           maxLength: 500
+      additionalProperties: false
+    ConfigMissing:
+      type: object
+      description: The answer of the connector to every request under `/s/<serverId>/` except the configuration path while it holds no configuration for that server.
+      required: [error, serverId]
+      properties:
+        error:
+          const: config_missing
+        serverId:
+          $ref: '../schemas/common.schema.json#/$defs/ServerId'
       additionalProperties: false
     PolicyDataStale:
       type: object
