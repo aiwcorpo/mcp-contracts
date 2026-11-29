@@ -7482,7 +7482,7 @@ components:
           pattern: ^https://[^#\s]+$
           maxLength: 255
         exchangeScope:
-          description: Scope values the broker adds as `scope` to the token exchange; token-exchange only (a system without it is refused with `scope_not_allowed`). Each value must be on `broker.token-exchange.allowed-scopes` (`scope_not_allowed`). Absent when not set.
+          description: Scope values the broker adds as `scope` to the token exchange; token-exchange only (a system without it is refused with `exchange_scope_not_applicable`). Each value must be on `broker.token-exchange.allowed-scopes` (`scope_not_allowed`). Absent when not set.
           type: array
           maxItems: 16
           uniqueItems: true
