@@ -1,0 +1,18 @@
+{
+  "description": "Cloud default asks no code for UPDATE; the mark does.",
+  "kind": "call",
+  "input": {
+    "policy": {
+      "floor": "destructive",
+      "default": "destructive",
+      "userChoice": true
+    },
+    "risk": "UPDATE",
+    "alwaysConfirm": true
+  },
+  "expected": {
+    "required": true,
+    "level": "destructive",
+    "reason": "always_confirm"
+  }
+}

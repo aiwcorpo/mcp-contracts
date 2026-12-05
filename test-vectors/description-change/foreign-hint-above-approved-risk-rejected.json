@@ -1,0 +1,76 @@
+{
+  "description": "The administrator classified READ_ONLY below the hint UPDATE: a text change does not keep that lowering.",
+  "input": {
+    "enabled": true,
+    "kind": "tool",
+    "server": {
+      "system": "wiki",
+      "credential": {
+        "required": true,
+        "acceptedTypes": [
+          "user-secret"
+        ]
+      }
+    },
+    "approved": {
+      "definition": {
+        "name": "create_page",
+        "title": "Create page",
+        "description": "Creates a page in the wiki.",
+        "inputSchema": {
+          "type": "object",
+          "properties": {
+            "title": {
+              "type": "string",
+              "maxLength": 200
+            }
+          },
+          "required": [
+            "title"
+          ],
+          "additionalProperties": false
+        },
+        "annotations": {
+          "readOnlyHint": false,
+          "destructiveHint": false
+        }
+      },
+      "entry": {
+        "resourceRefs": []
+      }
+    },
+    "pending": {
+      "definition": {
+        "name": "create_page",
+        "title": "Create page",
+        "description": "Creates a page.",
+        "inputSchema": {
+          "type": "object",
+          "properties": {
+            "title": {
+              "type": "string",
+              "maxLength": 200
+            }
+          },
+          "required": [
+            "title"
+          ],
+          "additionalProperties": false
+        },
+        "annotations": {
+          "readOnlyHint": false,
+          "destructiveHint": false
+        }
+      },
+      "entry": {
+        "resourceRefs": []
+      }
+    },
+    "approvedRisk": "READ_ONLY",
+    "pendingHint": "UPDATE"
+  },
+  "expected": {
+    "autoApprove": false,
+    "reason": "risk_raised"
+  }
+}

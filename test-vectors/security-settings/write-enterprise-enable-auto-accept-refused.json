@@ -1,0 +1,28 @@
+{
+  "description": "Enterprise: only the operator can allow the automatic acceptance.",
+  "kind": "write",
+  "input": {
+    "profile": "enterprise",
+    "stored": {
+      "adminMfaMaxAge": 300,
+      "confirmationFloor": "writes",
+      "confirmationDefault": "writes",
+      "confirmationUserChoice": false,
+      "requireMfaForAllApprovals": false,
+      "autoAcceptDescriptionChanges": false
+    },
+    "requested": {
+      "adminMfaMaxAge": 300,
+      "confirmationFloor": "writes",
+      "confirmationDefault": "writes",
+      "confirmationUserChoice": false,
+      "requireMfaForAllApprovals": false,
+      "autoAcceptDescriptionChanges": true
+    },
+    "freshMfa": true
+  },
+  "expected": {
+    "status": 422,
+    "error": "auto_accept_not_allowed"
+  }
+}

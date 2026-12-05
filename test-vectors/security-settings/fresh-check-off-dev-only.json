@@ -1,0 +1,14 @@
+{
+  "description": "The dev-mode switch skips the check.",
+  "kind": "fresh",
+  "input": {
+    "now": 99999,
+    "authTime": 1,
+    "amr": [],
+    "maxAge": 300,
+    "off": true
+  },
+  "expected": {
+    "fresh": true
+  }
+}

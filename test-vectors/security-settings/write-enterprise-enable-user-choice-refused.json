@@ -1,0 +1,28 @@
+{
+  "description": "Enterprise without the operator value true: the choice cannot be enabled.",
+  "kind": "write",
+  "input": {
+    "profile": "enterprise",
+    "stored": {
+      "adminMfaMaxAge": 300,
+      "confirmationFloor": "writes",
+      "confirmationDefault": "writes",
+      "confirmationUserChoice": false,
+      "requireMfaForAllApprovals": false,
+      "autoAcceptDescriptionChanges": false
+    },
+    "requested": {
+      "adminMfaMaxAge": 300,
+      "confirmationFloor": "writes",
+      "confirmationDefault": "writes",
+      "confirmationUserChoice": true,
+      "requireMfaForAllApprovals": false,
+      "autoAcceptDescriptionChanges": false
+    },
+    "freshMfa": true
+  },
+  "expected": {
+    "status": 422,
+    "error": "confirmation_user_choice_not_allowed"
+  }
+}

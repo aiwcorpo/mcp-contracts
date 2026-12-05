@@ -1,0 +1,30 @@
+{
+  "description": "Above 900: 422 with the range.",
+  "kind": "write",
+  "input": {
+    "profile": "cloud",
+    "stored": {
+      "adminMfaMaxAge": 300,
+      "confirmationFloor": "destructive",
+      "confirmationDefault": "destructive",
+      "confirmationUserChoice": true,
+      "requireMfaForAllApprovals": false,
+      "autoAcceptDescriptionChanges": false
+    },
+    "requested": {
+      "adminMfaMaxAge": 901,
+      "confirmationFloor": "destructive",
+      "confirmationDefault": "destructive",
+      "confirmationUserChoice": true,
+      "requireMfaForAllApprovals": false,
+      "autoAcceptDescriptionChanges": false
+    },
+    "freshMfa": true
+  },
+  "expected": {
+    "status": 422,
+    "error": "admin_mfa_max_age_out_of_range",
+    "min": 300,
+    "max": 900
+  }
+}

@@ -1,0 +1,33 @@
+{
+  "description": "The operator cap is the upper end of the range.",
+  "kind": "write",
+  "input": {
+    "profile": "cloud",
+    "operator": {
+      "adminMfaMaxAgeCap": 600
+    },
+    "stored": {
+      "adminMfaMaxAge": 300,
+      "confirmationFloor": "destructive",
+      "confirmationDefault": "destructive",
+      "confirmationUserChoice": true,
+      "requireMfaForAllApprovals": false,
+      "autoAcceptDescriptionChanges": false
+    },
+    "requested": {
+      "adminMfaMaxAge": 900,
+      "confirmationFloor": "destructive",
+      "confirmationDefault": "destructive",
+      "confirmationUserChoice": true,
+      "requireMfaForAllApprovals": false,
+      "autoAcceptDescriptionChanges": false
+    },
+    "freshMfa": true
+  },
+  "expected": {
+    "status": 422,
+    "error": "admin_mfa_max_age_out_of_range",
+    "min": 300,
+    "max": 600
+  }
+}

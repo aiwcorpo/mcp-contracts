@@ -1,0 +1,12 @@
+{
+  "description": "A READ_ONLY tool never asks for a code.",
+  "kind": "mark",
+  "input": {
+    "operation": "put",
+    "risk": "READ_ONLY"
+  },
+  "expected": {
+    "status": 422,
+    "error": "always_confirm_not_applicable"
+  }
+}

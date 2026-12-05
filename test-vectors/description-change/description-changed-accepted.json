@@ -1,0 +1,83 @@
+{
+  "description": "Only the description differs: approved by the gateway, both hashes in the result.",
+  "input": {
+    "enabled": true,
+    "kind": "tool",
+    "server": {
+      "system": "wiki",
+      "credential": {
+        "required": true,
+        "acceptedTypes": [
+          "user-secret"
+        ]
+      }
+    },
+    "approved": {
+      "definition": {
+        "name": "create_page",
+        "title": "Create page",
+        "description": "Creates a page in the wiki.",
+        "inputSchema": {
+          "type": "object",
+          "properties": {
+            "title": {
+              "type": "string",
+              "maxLength": 200
+            }
+          },
+          "required": [
+            "title"
+          ],
+          "additionalProperties": false
+        },
+        "annotations": {
+          "readOnlyHint": false,
+          "destructiveHint": false
+        }
+      },
+      "entry": {
+        "risk": "UPDATE",
+        "action": "update",
+        "resourceRefs": []
+      }
+    },
+    "pending": {
+      "definition": {
+        "name": "create_page",
+        "title": "Create page",
+        "description": "Creates a page in the wiki space of the caller.",
+        "inputSchema": {
+          "type": "object",
+          "properties": {
+            "title": {
+              "type": "string",
+              "maxLength": 200
+            }
+          },
+          "required": [
+            "title"
+          ],
+          "additionalProperties": false
+        },
+        "annotations": {
+          "readOnlyHint": false,
+          "destructiveHint": false
+        }
+      },
+      "entry": {
+        "risk": "UPDATE",
+        "action": "update",
+        "resourceRefs": []
+      }
+    }
+  },
+  "expected": {
+    "autoApprove": true,
+    "auditReason": "description_change_auto_approved",
+    "approvedHash": "sha256:d59edd47fd9b79d0666e5b840e2468ec3f7996d33acb821e8da362462bbffbdd",
+    "pendingHash": "sha256:00fbb17319b35c272b2aa0c631595cf4504d538fde37d0b19062ffcf62b10a64",
+    "changedText": [
+      "description"
+    ]
+  }
+}

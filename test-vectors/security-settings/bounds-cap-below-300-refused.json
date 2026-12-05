@@ -1,0 +1,14 @@
+{
+  "description": "A cap below 300 is a start-up error.",
+  "kind": "bounds",
+  "input": {
+    "profile": "cloud",
+    "operator": {
+      "adminMfaMaxAgeCap": 120
+    }
+  },
+  "expected": {
+    "ok": false,
+    "reason": "admin_mfa_max_age_cap_invalid"
+  }
+}

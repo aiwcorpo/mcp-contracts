@@ -109,10 +109,10 @@ info:
     be reviewed by a second person. The revision of the policy data is `max(previous + 1, current epoch milliseconds)`, so a restore of
     the database never lowers it below what servers already hold.
 
-    **Fresh MFA (7.0.0).** The gateway itself checks the freshness of the admin token: `auth_time` not older than 300 seconds AND proof of MFA in the token: `acr` in a list of MFA levels or `amr` containing one of `mfa`, `otp`, `hwk`, `totp` (both lists are configuration of the receiver); `auth_time` alone is not enough, because a fresh password-only login passes it. A token without either proof is not fresh, and the answer is `401 step_up_required`
+    **Fresh MFA (7.0.0).** The gateway itself checks the freshness of the admin token: `auth_time` not older than `adminMfaMaxAge` seconds (300 unless an administrator widened it within the bounds of `getSecuritySettings`; the window in force before a write is the one that write is checked with) AND proof of MFA in the token: `acr` in a list of MFA levels or `amr` containing one of `mfa`, `otp`, `hwk`, `totp` (both lists are configuration of the receiver); `auth_time` alone is not enough, because a fresh password-only login passes it. A token without either proof is not fresh, and the answer is `401 step_up_required`
     (the BFF asks for the step-up first, but the gateway never relies on that). It applies to the operations that widen access or
     change where traffic goes: `approveServerPolicies`, `putScopeMapping`, `putScopeTypeGrants`, `deleteOverride`, `putOverride` when it replaces an override (`If-Match`: a weaker text widens access like a delete; a create with `If-None-Match: *` needs no fresh MFA), `createServer`, `approveServerConnection`, `deleteServer`, `deleteServerKillSwitch`, `deleteToolKillSwitch`, `deleteResourceKillSwitch`, `deletePromptKillSwitch`, `deleteAgentClientKillSwitch`, `createAgentClient`, `updateAgentClient`, `recordAgentClientKeyRotation`, `deleteAgentClient`, `approveTool` when the body has `acceptRiskLowering: true` (a plain approval needs no fresh MFA) and
-    `updateServer` unless the body only sets `enabled: false` (taking a server out of service is never blocked by the check), and `putConfirmationLevel` when it lowers the effective level of the caller (raising needs none). Putting a kill switch needs none (the switch of a resource, of a prompt and the suspension of an agent included): an incident does not wait for a second factor. A refused call is audited as `admin_change` with reason `step_up_required`, outcome `denied`.
+    `updateServer` unless the body only sets `enabled: false` (taking a server out of service is never blocked by the check), and `putConfirmationLevel` when it lowers the effective level of the caller (raising needs none), `putSecuritySettings` when the document loosens anything (a larger `adminMfaMaxAge`, a lower `confirmationFloor` or `confirmationDefault`, `confirmationUserChoice` or `autoAcceptDescriptionChanges` turned on, `requireMfaForAllApprovals` turned off; tightening needs none), `deleteToolAlwaysConfirm`, and with `requireMfaForAllApprovals` on also every plain `approveTool`, `approveResource`, `approveResourceTemplate` and `approvePrompt`. Putting a kill switch needs none (the switch of a resource, of a prompt and the suspension of an agent included): an incident does not wait for a second factor. A refused call is audited as `admin_change` with reason `step_up_required`, outcome `denied`.
 
     **Malformed input (7.0.0).** Malformed input is `400 invalid_request`: an `If-Match` or `If-None-Match` that is not a well-formed value, and a path id that does not match its pattern (never `404`). A well-formed id that names nothing is `404` (a delete of a system that has none is `204`), and a well-formed `If-Match` that is stale is `412`.
 
@@ -133,6 +133,7 @@ tags:
   - name: policy
   - name: agents
   - name: admin
+  - name: settings
 paths:
   /admin/v1/catalog:
     get:
@@ -507,7 +508,9 @@ paths:
         as sub and the approved hash as definitionHash.
 
         **Fresh MFA (CC-250).** `acceptRiskLowering: true` needs a fresh MFA: without it `401 step_up_required` (see Fresh MFA), before the hash is looked at and also when the entry
-        lowers nothing. A plain approval needs none.
+        lowers nothing. A plain approval needs none, unless `requireMfaForAllApprovals` is on (`getSecuritySettings`): then every approval needs it, in the same place of the order of checks.
+
+        **Automatic acceptance.** With `autoAcceptDescriptionChanges` on, the gateway approves by itself a pending definition whose only difference from the approved one is `title` or `description`; nobody calls this operation for it. The comparison is the canonical JSON of the flat object of the definition hash without those two members, and the audit event is `admin_change` with reason `description_change_auto_approved`, `definitionHashBefore` and `definitionHash`. It never applies to a definition that was never approved, to any other changed member, to a rising risk or hint, or to a text with hidden characters. Reference `descriptionChangeDecision` in `scripts/lib/description-change.mjs`, vectors `description-change/`.
 
         **Hidden characters (CC-250).** A definition whose names (property names included) or texts, at any depth, hold a character of the forbidden set of the
         text hygiene rule (control, format, bidirectional or tag characters, README "Text hygiene", CC-121) is never approved: `422 manifest_rejected` without `reason`, with a
@@ -1204,7 +1207,7 @@ paths:
         (`422 manifest_rejected` without `reason`, audited as `admin_change` with reason `hidden_characters`, as in CC-250); the check comes after the hash comparison.
         An entry with source `adapter` is approved the same way, and that approval is its classification (D7): a read has no risk, so `risk`, `action` and
         `acceptRiskLowering` are refused exactly as for any other entry.
-        Like a plain approval of a tool it needs no fresh MFA. The audit event is `admin_change` with reason `definition_approved`.
+        Like a plain approval of a tool it needs no fresh MFA, unless `requireMfaForAllApprovals` is on (`getSecuritySettings`): then `401 step_up_required` before the hash is looked at. The audit event is `admin_change` with reason `definition_approved`.
       security:
         - mtls: []
           bffUserToken: []
@@ -1308,7 +1311,7 @@ paths:
         (`422 manifest_rejected` without `reason`, audited as `admin_change` with reason `hidden_characters`, as in CC-250); the check comes after the hash comparison.
         An entry with source `adapter` is approved the same way, and that approval is its classification (D7): a read has no risk, so `risk`, `action` and
         `acceptRiskLowering` are refused exactly as for any other entry.
-        Like a plain approval of a tool it needs no fresh MFA. The audit event is `admin_change` with reason `definition_approved`.
+        Like a plain approval of a tool it needs no fresh MFA, unless `requireMfaForAllApprovals` is on (`getSecuritySettings`): then `401 step_up_required` before the hash is looked at. The audit event is `admin_change` with reason `definition_approved`.
       security:
         - mtls: []
           bffUserToken: []
@@ -1416,7 +1419,7 @@ paths:
         A definition whose names or texts (the `messages` of a prompt included) hold a character of the forbidden set of the text hygiene rule is never approved
         (`422 manifest_rejected` without `reason`, audited as `admin_change` with reason `hidden_characters`, as in CC-250); the check comes after the hash comparison.
         A prompt never has source `adapter`: the manifest of an adapter may not carry prompts (CC-258).
-        Like a plain approval of a tool it needs no fresh MFA. The audit event is `admin_change` with reason `definition_approved`.
+        Like a plain approval of a tool it needs no fresh MFA, unless `requireMfaForAllApprovals` is on (`getSecuritySettings`): then `401 step_up_required` before the hash is looked at. The audit event is `admin_change` with reason `definition_approved`.
       security:
         - mtls: []
           bffUserToken: []
@@ -2990,12 +2993,12 @@ paths:
       x-allowed-client-cn: [mcp-portal-bff]
       summary: The confirmation policy of the installation and the level of the calling user.
       description: |
-        Since 9.0.0. `floor`, `default` and `userChoice` come from the configuration of the gateway (`MCP_CONFIRMATION_FLOOR`,
-        `MCP_CONFIRMATION_DEFAULT`, `MCP_CONFIRMATION_USER_CHOICE`; defaults from the profile: enterprise `writes`, `writes`, false;
-        cloud `destructive`, `destructive`, true). The floor of the profile cloud is at least `destructive`: the gateway does not start
-        with `MCP_CONFIRMATION_FLOOR=none` there (`confirmation_floor_below_minimum`); an operation that writes the floor (none in 9.0.0)
-        answers it as `422` with the body `ConfirmationFloorBelowMinimum` of `common.schema.json`, which carries the minimum of the
-        profile (`{"error": "confirmation_floor_below_minimum", "minimum": "destructive"}`). Enterprise reaches `none` only with explicit
+        Since 9.0.0. `floor`, `default` and `userChoice` are the confirmation settings of the installation (`getSecuritySettings`): the values of the
+        configuration of the gateway (`MCP_CONFIRMATION_FLOOR`, `MCP_CONFIRMATION_DEFAULT`, `MCP_CONFIRMATION_USER_CHOICE`; defaults from the profile: enterprise `writes`, `writes`, false;
+        cloud `destructive`, `destructive`, true) until an administrator writes them, which the operator values bound from below. The floor of the profile cloud is at least `destructive`: the gateway does not start
+        with `MCP_CONFIRMATION_FLOOR=none` there (`confirmation_floor_below_minimum`); `putSecuritySettings`
+        answers a floor below the minimum as `422` with the body `ConfirmationFloorBelowMinimum` of `common.schema.json`, which carries the minimum
+        in force (`{"error": "confirmation_floor_below_minimum", "minimum": "destructive"}`). Enterprise reaches `none` only with explicit
         `MCP_CONFIRMATION_FLOOR=none` and `MCP_CONFIRMATION_DEFAULT=none` of the operator. `userLevel` is the stored choice or null; `effectiveLevel` is the higher of
         `floor` and the choice, or `default` without one. Reference `scripts/lib/confirmation-level.mjs`, vectors `confirmation-level/`.
       security:
@@ -3092,6 +3095,230 @@ paths:
                 below:
                   value:
                     error: confirmation_level_below_floor
+  /admin/v1/settings/security:
+    get:
+      tags: [settings]
+      operationId: getSecuritySettings
+      x-allowed-client-cn: [mcp-portal-bff]
+      summary: Security settings of the installation and the bounds that apply now (group mcp-platform-admin).
+      description: |
+        Since 9.0.0. One document of the gateway, stored durably, with an ETag like the other administrator documents. Before the first write
+        it holds the initial values: `adminMfaMaxAge` 300, `confirmationFloor`, `confirmationDefault` and `confirmationUserChoice` from the
+        profile and the operator (`MCP_CONFIRMATION_FLOOR`, `MCP_CONFIRMATION_DEFAULT`, `MCP_CONFIRMATION_USER_CHOICE`), `requireMfaForAllApprovals` and
+        `autoAcceptDescriptionChanges` false. A stored value outside the bounds of the moment counts as the nearest value inside them, and this
+        is the value shown here and used by the gateway.
+
+        `bounds` says what a write may do now, so that a client never hard-codes it: `adminMfaMaxAge` from 300 to 900 seconds, lowered by the cap of the
+        operator (`MCP_ADMIN_MFA_MAX_AGE_CAP`, 300 to 900; in the profile enterprise the upper end stays 300 until the operator sets it, in the profile cloud it is
+        900); `confirmationFloorMinimum`, the higher of the minimum of the profile (cloud: `destructive`) and the floor the operator configured (in enterprise
+        `writes` unless `MCP_CONFIRMATION_FLOOR` says otherwise); `confirmationUserChoiceAllowed`, the operator value of `MCP_CONFIRMATION_USER_CHOICE` or the default of the
+        profile (the administrator cannot enable what the operator closed); `autoAcceptDescriptionChangesAllowed`, true in cloud and in enterprise only with
+        `MCP_DESCRIPTION_AUTO_ACCEPT_ALLOWED=true`. `adminMfaOff` is present, and true, only when the operator switched the freshness check off with
+        `MCP_ADMIN_MFA_OFF=true`, which the gateway refuses at start-up unless it runs in dev mode (README, "Production mode and dev mode"); no operation of this API sets it.
+        Reference `scripts/lib/security-settings.mjs` (`securitySettingsView`, `operatorBounds`), vectors `security-settings/`.
+      security:
+        - mtls: []
+          bffUserToken: []
+      responses:
+        '200':
+          description: The document and its bounds.
+          headers:
+            ETag:
+              $ref: '#/components/headers/DocumentETag'
+            Cache-Control:
+              $ref: '#/components/headers/NoStore'
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/SecuritySettingsView'
+              examples:
+                cloud:
+                  value:
+                    adminMfaMaxAge: 300
+                    confirmationFloor: destructive
+                    confirmationDefault: destructive
+                    confirmationUserChoice: true
+                    requireMfaForAllApprovals: false
+                    autoAcceptDescriptionChanges: false
+                    bounds:
+                      adminMfaMaxAge:
+                        min: 300
+                        max: 900
+                      confirmationFloorMinimum: destructive
+                      confirmationUserChoiceAllowed: true
+                      autoAcceptDescriptionChangesAllowed: true
+        '401':
+          $ref: '#/components/responses/Unauthenticated'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+    put:
+      tags: [settings]
+      operationId: putSecuritySettings
+      x-allowed-client-cn: [mcp-portal-bff]
+      summary: Replace the security settings (group mcp-platform-admin, If-Match; a document that loosens anything needs a fresh MFA).
+      description: |
+        Replaces the whole document; the body has the six settings and nothing else (`bounds` and `adminMfaOff` are read only, a body with them is `400`). Checks in this order:
+        malformed input `400`; `If-Match` missing `428`, stale `412`; a value outside the bounds `422` (nothing changes and no step-up is asked for): `admin_mfa_max_age_out_of_range`
+        with `min` and `max`, `confirmation_floor_below_minimum` with `minimum` (the `ConfirmationFloorBelowMinimum` body of `common.schema.json`; the minimum is the one in `bounds`, not only the minimum of the profile),
+        `confirmation_default_below_floor`, `confirmation_user_choice_not_allowed`, `auto_accept_not_allowed`; then the step-up.
+
+        A document that loosens anything needs a fresh MFA (`401 step_up_required`, see Fresh MFA), judged with the window in force before the write: a larger `adminMfaMaxAge`, a lower
+        `confirmationFloor` or `confirmationDefault`, `confirmationUserChoice` or `autoAcceptDescriptionChanges` turned on, `requireMfaForAllApprovals` turned off. A document that only
+        tightens needs none, and one field that loosens is enough to ask for it. A document equal to what `getSecuritySettings` shows changes nothing, is `200` and is not audited. The change
+        applies to the next request on every gateway instance. A change is audited as `admin_change` with reason `security_settings_changed` and `settingsBefore` and `settingsAfter`, which hold
+        only the fields that changed. A change of the confirmation settings changes what `tools/list` adds as `confirmation_code` after the clients list again; the choice of a user below
+        the new floor counts as the floor. Reference `securitySettingsWriteDecision` and `looseningFields` in `scripts/lib/security-settings.mjs`, vectors `security-settings/write-*`.
+      security:
+        - mtls: []
+          bffUserToken: []
+      parameters:
+        - $ref: '#/components/parameters/IfMatch'
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/SecuritySettings'
+            examples:
+              tighten:
+                value:
+                  adminMfaMaxAge: 300
+                  confirmationFloor: destructive
+                  confirmationDefault: writes
+                  confirmationUserChoice: true
+                  requireMfaForAllApprovals: true
+                  autoAcceptDescriptionChanges: false
+      responses:
+        '200':
+          description: Stored (or unchanged); the body is the document as `getSecuritySettings` shows it.
+          headers:
+            ETag:
+              $ref: '#/components/headers/DocumentETag'
+            Cache-Control:
+              $ref: '#/components/headers/NoStore'
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/SecuritySettingsView'
+              examples:
+                tightened:
+                  value:
+                    adminMfaMaxAge: 300
+                    confirmationFloor: destructive
+                    confirmationDefault: writes
+                    confirmationUserChoice: true
+                    requireMfaForAllApprovals: true
+                    autoAcceptDescriptionChanges: false
+                    bounds:
+                      adminMfaMaxAge:
+                        min: 300
+                        max: 900
+                      confirmationFloorMinimum: destructive
+                      confirmationUserChoiceAllowed: true
+                      autoAcceptDescriptionChangesAllowed: true
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '401':
+          $ref: '#/components/responses/StepUpOrUnauthenticated'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '412':
+          description: '`If-Match` is not the ETag of the stored document; read it again.'
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+              examples:
+                stale:
+                  value:
+                    error: precondition_failed
+        '422':
+          description: A value is outside the bounds that apply now.
+          content:
+            application/json:
+              schema:
+                oneOf:
+                  - $ref: '../schemas/common.schema.json#/$defs/ConfirmationFloorBelowMinimum'
+                  - $ref: '#/components/schemas/SecuritySettingsRejected'
+              examples:
+                window:
+                  value:
+                    error: admin_mfa_max_age_out_of_range
+                    min: 300
+                    max: 900
+                floor:
+                  value:
+                    error: confirmation_floor_below_minimum
+                    minimum: destructive
+        '428':
+          description: '`If-Match` is missing.'
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+              examples:
+                required:
+                  value:
+                    error: precondition_required
+  /admin/v1/registry/servers/{serverId}/tools/{tool}/always-confirm:
+    parameters:
+      - $ref: '#/components/parameters/ServerId'
+      - $ref: '#/components/parameters/Tool'
+    put:
+      tags: [registry]
+      operationId: putToolAlwaysConfirm
+      x-allowed-client-cn: [mcp-portal-bff]
+      summary: Mark a tool to always need a confirmation code (group mcp-platform-admin).
+      description: |
+        Since 9.0.0. Only for a tool whose approved risk is `UPDATE` or `DESTRUCTIVE`: `422 always_confirm_not_applicable` for `READ_ONLY`, `422 tool_not_approved` when the tool has
+        no approved entry, `404` for a tool the registry does not know. A call of a marked tool needs a code at every confirmation level, `none` included: a code is required when the level of the
+        caller asks for one for the risk of the tool or the tool is marked. The mark belongs to the (server, tool) address like a kill switch: a pulled manifest, an approval and a changed
+        definition keep it, and a tool that leaves the manifest keeps it for when it returns. It opens nothing for agents, which cannot give a code (their ceiling and `agent-no-destructive` decide as before).
+        Setting it tightens, so no fresh MFA is needed; setting a mark that is set is `204` and is not audited. Audited as `admin_change` with reason `always_confirm_set`.
+        `RegistryTool.alwaysConfirm` shows it and `CatalogTool.requiresConfirmation` takes it into account. Reference `alwaysConfirmDecision` and `confirmationRequired` in
+        `scripts/lib/confirmation-level.mjs`, vectors `confirmation-level/mark-*` and `call-always-confirm-*`.
+      security:
+        - mtls: []
+          bffUserToken: []
+      responses:
+        '204':
+          description: The mark is set.
+        '401':
+          $ref: '#/components/responses/Unauthenticated'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '404':
+          $ref: '#/components/responses/NotFound'
+        '422':
+          description: The tool is READ_ONLY or has no approved entry.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+              examples:
+                read_only:
+                  value:
+                    error: always_confirm_not_applicable
+    delete:
+      tags: [registry]
+      operationId: deleteToolAlwaysConfirm
+      x-allowed-client-cn: [mcp-portal-bff]
+      summary: Remove the mark of a tool (group mcp-platform-admin, fresh MFA).
+      description: |
+        Removing the mark loosens, so it needs a fresh MFA: `401 step_up_required` before anything else, also when the tool has no mark. Idempotent: `204` also when the mark was not set
+        and then nothing is audited. Audited as `admin_change` with reason `always_confirm_removed`.
+      security:
+        - mtls: []
+          bffUserToken: []
+      responses:
+        '204':
+          description: The mark is gone.
+        '401':
+          $ref: '#/components/responses/StepUpOrUnauthenticated'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '404':
+          $ref: '#/components/responses/NotFound'
   /admin/v1/policy/overrides:
     get:
       tags: [policy]
@@ -3899,7 +4126,7 @@ components:
         requiresConfirmation:
           type: boolean
           default: false
-          description: 'True when every call needs a confirmation (C11): risk UPDATE or DESTRUCTIVE (CC-257). Computed by the gateway (CC-081).'
+          description: 'True when a call of the calling user needs a confirmation code (C11): the confirmation level of that user asks for one for the risk of the tool, or the tool carries the mark always-confirm. Computed by the gateway for the caller.'
       additionalProperties: false
     CatalogPrimitiveFields:
       type: object
@@ -4026,7 +4253,13 @@ components:
           description: Present exactly when status is pending_approval (CC-162, CC-193); same meaning as PendingTool.source.
         riskLowered:
           type: boolean
-          description: True when the pending entry has a risk below the risk floor (CC-167). The tool is hidden and refused as tool_disabled, and only an administrator can approve it, with acceptRiskLowering true. Absent means false.
+          description: True when the pending entry has a risk below the risk floor. The tool is hidden and refused as tool_disabled, and only an administrator can approve it, with acceptRiskLowering true. Absent means false. For a pending entry of a foreign server it is set only when the risk the administrator would apply by default, the riskHint, lies below the floor of the name (the highest risk ever approved for it and the hint of every earlier version); an entry that has no risk yet is not lowered by that alone.
+        riskHint:
+          description: 'The hint of `PendingTool.riskHint`, given on the list so that the portal does not read each pending definition. Present only for a pending entry with source adapter of a server of kind `foreign`; never applied by itself.'
+          $ref: '../schemas/common.schema.json#/$defs/Risk'
+        alwaysConfirm:
+          type: boolean
+          description: True when an administrator marked the tool to always need a confirmation code (`putToolAlwaysConfirm`). Absent means false. A mark on a tool whose approved risk is READ_ONLY has no effect.
         approvedInVersion:
           description: Version of the manifest at which the approved entry was approved; null for a new tool that has no approved entry. Absent only for an approved tool whose version was not recorded before this field existed (CC-097).
           oneOf:
@@ -5026,6 +5259,92 @@ components:
             - type: 'null'
         effectiveLevel:
           $ref: '../schemas/common.schema.json#/$defs/ConfirmationLevel'
+      additionalProperties: false
+    SecuritySettingsFields:
+      type: object
+      description: The six settings; shared by the body of `putSecuritySettings` and the answer, which are each closed where they are used.
+      required: [adminMfaMaxAge, confirmationFloor, confirmationDefault, confirmationUserChoice, requireMfaForAllApprovals, autoAcceptDescriptionChanges]
+      properties:
+        adminMfaMaxAge:
+          description: 'How old the authentication of an administrator may be, in seconds, for an operation that needs a fresh MFA. 300 by default; the range is in `bounds.adminMfaMaxAge`.'
+          type: integer
+          minimum: 300
+          maximum: 900
+        confirmationFloor:
+          description: 'The level below which nobody goes; not below `bounds.confirmationFloorMinimum`.'
+          $ref: '../schemas/common.schema.json#/$defs/ConfirmationLevel'
+        confirmationDefault:
+          description: 'The level of a user who chose nothing; not below `confirmationFloor`.'
+          $ref: '../schemas/common.schema.json#/$defs/ConfirmationLevel'
+        confirmationUserChoice:
+          description: 'Whether a user may choose a level above the floor (`/admin/v1/me/confirmation-level`).'
+          type: boolean
+        requireMfaForAllApprovals:
+          description: 'Every approval of the registry needs a fresh MFA, not only the ones that widen access. False by default.'
+          type: boolean
+        autoAcceptDescriptionChanges:
+          description: 'The gateway approves a pending definition whose only difference from the approved one is `title` or `description`. False by default; tool descriptions are read by the model, so this accepts a changed text that nobody has read.'
+          type: boolean
+    SecuritySettings:
+      description: The security settings of an installation; the body of `putSecuritySettings`.
+      allOf:
+        - $ref: '#/components/schemas/SecuritySettingsFields'
+      type: object
+      unevaluatedProperties: false
+    SecuritySettingsBounds:
+      type: object
+      description: What a write of the settings may do now, from the contract, the profile and the variables of the operator.
+      required: [adminMfaMaxAge, confirmationFloorMinimum, confirmationUserChoiceAllowed, autoAcceptDescriptionChangesAllowed]
+      properties:
+        adminMfaMaxAge:
+          type: object
+          required: [min, max]
+          properties:
+            min:
+              type: integer
+              const: 300
+            max:
+              type: integer
+              minimum: 300
+              maximum: 900
+          additionalProperties: false
+        confirmationFloorMinimum:
+          $ref: '../schemas/common.schema.json#/$defs/ConfirmationLevel'
+        confirmationUserChoiceAllowed:
+          type: boolean
+        autoAcceptDescriptionChangesAllowed:
+          type: boolean
+      additionalProperties: false
+    SecuritySettingsView:
+      description: The answer of `getSecuritySettings` and `putSecuritySettings`; the settings and their bounds. `adminMfaOff` is absent unless the operator switched the freshness check off in dev mode.
+      allOf:
+        - $ref: '#/components/schemas/SecuritySettingsFields'
+      type: object
+      required: [bounds]
+      properties:
+        bounds:
+          $ref: '#/components/schemas/SecuritySettingsBounds'
+        adminMfaOff:
+          description: Present and true only when the operator switched the freshness check of the administrator off (dev mode only). Absent means false.
+          type: boolean
+          const: true
+      unevaluatedProperties: false
+    SecuritySettingsRejected:
+      type: object
+      description: 'Body of the 422 of `putSecuritySettings` other than the floor (that one is `ConfirmationFloorBelowMinimum`). `min` and `max` only with `admin_mfa_max_age_out_of_range`.'
+      required: [error]
+      properties:
+        error:
+          type: string
+          enum: [admin_mfa_max_age_out_of_range, confirmation_default_below_floor, confirmation_user_choice_not_allowed, auto_accept_not_allowed]
+        min:
+          type: integer
+        max:
+          type: integer
+        message:
+          type: string
+          minLength: 1
+          maxLength: 500
       additionalProperties: false
     ConfirmationLevelRequest:
       type: object

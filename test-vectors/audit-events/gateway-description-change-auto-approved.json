@@ -1,0 +1,19 @@
+{
+  "description": "The gateway approved a pending definition that differed only in its description: no administrator, both hashes.",
+  "expected": {
+    "valid": true
+  },
+  "event": {
+    "ts": "2026-10-26T20:00:00.123Z",
+    "requestId": "0192d1b2-7c3a-7d4e-8f10-2a3b4c5d6e7f",
+    "component": "gateway",
+    "componentId": "mcp-gateway",
+    "event": "admin_change",
+    "server": "mcp-wiki",
+    "tool": "create_page",
+    "reason": "description_change_auto_approved",
+    "definitionHashBefore": "sha256:c9c9c9c9c9c9c9c9c9c9c9c9c9c9c9c9c9c9c9c9c9c9c9c9c9c9c9c9c9c9c9c9",
+    "definitionHash": "sha256:d1d1d1d1d1d1d1d1d1d1d1d1d1d1d1d1d1d1d1d1d1d1d1d1d1d1d1d1d1d1d1d1",
+    "outcome": "ok"
+  }
+}

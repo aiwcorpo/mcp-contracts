@@ -1,0 +1,15 @@
+{
+  "description": "The same age passes with a window of 600.",
+  "kind": "fresh",
+  "input": {
+    "now": 10500,
+    "authTime": 10000,
+    "amr": [
+      "otp"
+    ],
+    "maxAge": 600
+  },
+  "expected": {
+    "fresh": true
+  }
+}

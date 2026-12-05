@@ -1,0 +1,50 @@
+{
+  "description": "A definition that was never approved always waits for an administrator.",
+  "input": {
+    "enabled": true,
+    "kind": "tool",
+    "server": {
+      "system": "wiki",
+      "credential": {
+        "required": true,
+        "acceptedTypes": [
+          "user-secret"
+        ]
+      }
+    },
+    "approved": null,
+    "pending": {
+      "definition": {
+        "name": "create_page",
+        "title": "Create page",
+        "description": "Creates a page.",
+        "inputSchema": {
+          "type": "object",
+          "properties": {
+            "title": {
+              "type": "string",
+              "maxLength": 200
+            }
+          },
+          "required": [
+            "title"
+          ],
+          "additionalProperties": false
+        },
+        "annotations": {
+          "readOnlyHint": false,
+          "destructiveHint": false
+        }
+      },
+      "entry": {
+        "risk": "UPDATE",
+        "action": "update",
+        "resourceRefs": []
+      }
+    }
+  },
+  "expected": {
+    "autoApprove": false,
+    "reason": "never_approved"
+  }
+}

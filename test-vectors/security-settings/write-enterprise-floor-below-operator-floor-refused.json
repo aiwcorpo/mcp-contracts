@@ -1,0 +1,29 @@
+{
+  "description": "Enterprise: the operator floor (writes) is the lower bound; the administrator cannot go below it.",
+  "kind": "write",
+  "input": {
+    "profile": "enterprise",
+    "stored": {
+      "adminMfaMaxAge": 300,
+      "confirmationFloor": "writes",
+      "confirmationDefault": "writes",
+      "confirmationUserChoice": false,
+      "requireMfaForAllApprovals": false,
+      "autoAcceptDescriptionChanges": false
+    },
+    "requested": {
+      "adminMfaMaxAge": 300,
+      "confirmationFloor": "destructive",
+      "confirmationDefault": "destructive",
+      "confirmationUserChoice": false,
+      "requireMfaForAllApprovals": false,
+      "autoAcceptDescriptionChanges": false
+    },
+    "freshMfa": true
+  },
+  "expected": {
+    "status": 422,
+    "error": "confirmation_floor_below_minimum",
+    "minimum": "writes"
+  }
+}

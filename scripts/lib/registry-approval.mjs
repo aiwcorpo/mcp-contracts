@@ -95,3 +95,16 @@ export function pullPrimitiveDecision({ approved, submitted }) {
   if (approved === submitted) return { removed: false, status: 'approved' };
   return { removed: false, status: 'pending_approval', change: 'changed' };
 }
+
+/**
+ * What the admin list shows for a pending entry of a foreign server: its riskHint, and riskLowered only when the risk the administrator would
+ * apply by default, the hint, lies below the floor of the name. The floor is the highest risk ever approved for the name and the hint of every
+ * earlier version; the hint of the entry itself does not count, and an entry that has no risk yet is not lowered by that alone. Any other
+ * entry has neither field here (a manifest entry carries its own risk and is judged by pullDecision).
+ */
+export function foreignListEntry({ source, serverKind, riskHint, approvedRisks = [], earlierHints = [] }) {
+  if (source !== 'adapter' || serverKind !== 'foreign') return {};
+  const floor = foreignFloor({ approvedRisks, hints: earlierHints });
+  const riskLowered = floor !== null && RISK_ORDER[riskHint] < RISK_ORDER[floor];
+  return { riskHint, ...(riskLowered && { riskLowered: true }) };
+}

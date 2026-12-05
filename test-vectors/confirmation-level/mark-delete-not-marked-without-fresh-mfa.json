@@ -1,0 +1,12 @@
+{
+  "description": "The step-up comes before the lookup of the mark.",
+  "kind": "mark",
+  "input": {
+    "operation": "delete",
+    "marked": false
+  },
+  "expected": {
+    "status": 401,
+    "error": "step_up_required"
+  }
+}

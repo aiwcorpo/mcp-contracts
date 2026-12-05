@@ -59,3 +59,21 @@ export function userLevelDecision({ policy, currentLevel, requested, freshStepUp
   if (rank(max(policy.floor, target)) < rank(current) && !freshStepUp) return { ok: false, status: 401, error: 'step_up_required' };
   return { ok: true, stored: requested, effective: max(policy.floor, target) };
 }
+
+const ALWAYS_CONFIRM_RISKS = ['UPDATE', 'DESTRUCTIVE'];
+
+/**
+ * The administrator's mark "always with code" on one tool (PUT and DELETE .../tools/{tool}/always-confirm). `risk` is the approved risk of
+ * the tool or null when it has no approved entry, `marked` whether the mark is set. Setting it tightens and needs no step-up; a READ_ONLY tool
+ * never asks for a code, so the mark is refused for it. Removing it loosens: a fresh MFA is asked for before anything else and the answer is 204
+ * also when the mark was not set. Only a change is audited.
+ */
+export function alwaysConfirmDecision({ operation, risk = null, marked = false, freshMfa = false }) {
+  if (operation === 'delete') {
+    if (!freshMfa) return { status: 401, error: 'step_up_required' };
+    return marked ? { status: 204, auditReason: 'always_confirm_removed' } : { status: 204 };
+  }
+  if (risk === null) return { status: 422, error: 'tool_not_approved' };
+  if (!ALWAYS_CONFIRM_RISKS.includes(risk)) return { status: 422, error: 'always_confirm_not_applicable' };
+  return marked ? { status: 204 } : { status: 204, auditReason: 'always_confirm_set' };
+}

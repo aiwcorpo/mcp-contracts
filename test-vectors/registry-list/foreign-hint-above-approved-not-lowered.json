@@ -1,0 +1,14 @@
+{
+  "description": "A hint above the approved risk is a rise, not a lowering.",
+  "input": {
+    "source": "adapter",
+    "serverKind": "foreign",
+    "riskHint": "DESTRUCTIVE",
+    "approvedRisks": [
+      "UPDATE"
+    ]
+  },
+  "expected": {
+    "riskHint": "DESTRUCTIVE"
+  }
+}

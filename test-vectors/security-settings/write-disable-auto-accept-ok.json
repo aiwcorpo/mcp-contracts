@@ -1,0 +1,46 @@
+{
+  "description": "Turning the automatic acceptance off tightens.",
+  "kind": "write",
+  "input": {
+    "profile": "cloud",
+    "stored": {
+      "adminMfaMaxAge": 300,
+      "confirmationFloor": "destructive",
+      "confirmationDefault": "destructive",
+      "confirmationUserChoice": true,
+      "requireMfaForAllApprovals": false,
+      "autoAcceptDescriptionChanges": true
+    },
+    "requested": {
+      "adminMfaMaxAge": 300,
+      "confirmationFloor": "destructive",
+      "confirmationDefault": "destructive",
+      "confirmationUserChoice": true,
+      "requireMfaForAllApprovals": false,
+      "autoAcceptDescriptionChanges": false
+    }
+  },
+  "expected": {
+    "status": 200,
+    "changed": true,
+    "settings": {
+      "adminMfaMaxAge": 300,
+      "confirmationFloor": "destructive",
+      "confirmationDefault": "destructive",
+      "confirmationUserChoice": true,
+      "requireMfaForAllApprovals": false,
+      "autoAcceptDescriptionChanges": false
+    },
+    "loosened": [],
+    "audit": {
+      "event": "admin_change",
+      "reason": "security_settings_changed",
+      "settingsBefore": {
+        "autoAcceptDescriptionChanges": true
+      },
+      "settingsAfter": {
+        "autoAcceptDescriptionChanges": false
+      }
+    }
+  }
+}

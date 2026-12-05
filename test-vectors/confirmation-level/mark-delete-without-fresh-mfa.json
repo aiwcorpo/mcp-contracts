@@ -1,0 +1,12 @@
+{
+  "description": "Removing the mark loosens: 401 step_up_required, also when the mark is not set.",
+  "kind": "mark",
+  "input": {
+    "operation": "delete",
+    "marked": true
+  },
+  "expected": {
+    "status": 401,
+    "error": "step_up_required"
+  }
+}

@@ -1,0 +1,33 @@
+{
+  "description": "The operator opens the enterprise bounds with variables: floor and default destructive, a window up to 600, the automatic acceptance allowed.",
+  "kind": "view",
+  "input": {
+    "profile": "enterprise",
+    "operator": {
+      "floor": "destructive",
+      "default": "destructive",
+      "adminMfaMaxAgeCap": 600,
+      "autoAcceptAllowed": true
+    }
+  },
+  "expected": {
+    "ok": true,
+    "view": {
+      "adminMfaMaxAge": 300,
+      "confirmationFloor": "destructive",
+      "confirmationDefault": "destructive",
+      "confirmationUserChoice": false,
+      "requireMfaForAllApprovals": false,
+      "autoAcceptDescriptionChanges": false,
+      "bounds": {
+        "adminMfaMaxAge": {
+          "min": 300,
+          "max": 600
+        },
+        "confirmationFloorMinimum": "destructive",
+        "confirmationUserChoiceAllowed": false,
+        "autoAcceptDescriptionChangesAllowed": true
+      }
+    }
+  }
+}

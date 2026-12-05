@@ -1,0 +1,14 @@
+{
+  "description": "The off switch is refused at start-up outside dev mode.",
+  "kind": "bounds",
+  "input": {
+    "profile": "cloud",
+    "operator": {
+      "adminMfaOff": true
+    }
+  },
+  "expected": {
+    "ok": false,
+    "reason": "admin_mfa_off_not_allowed"
+  }
+}

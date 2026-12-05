@@ -2,7 +2,10 @@ import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { listJson } from '../scripts/lib/contracts.mjs';
 import { connectionConfigHeader, connectionConfigRead, connectionValuesDecision, hubSystemDecision, resolvedConnection } from '../scripts/lib/hub-connection.mjs';
-import { confirmationRequired, installationPolicy, userLevelDecision } from '../scripts/lib/confirmation-level.mjs';
+import { alwaysConfirmDecision, confirmationRequired, installationPolicy, userLevelDecision } from '../scripts/lib/confirmation-level.mjs';
+import { securitySettingsView, securitySettingsWriteDecision, freshMfaDecision, operatorBounds } from '../scripts/lib/security-settings.mjs';
+import { descriptionChangeDecision } from '../scripts/lib/description-change.mjs';
+import { foreignListEntry } from '../scripts/lib/registry-approval.mjs';
 import { implicitGroups, implicitGroupsConfigDecision } from '../scripts/lib/implicit-groups.mjs';
 import { inputSchemaViolations } from '../scripts/lib/manifest-rules.mjs';
 import { flattenForeignSchema } from '../scripts/lib/foreign-catalog.mjs';
@@ -48,7 +51,7 @@ test('connection-config-header vectors: only the resolve of the broker sets the 
 });
 
 test('confirmation-level vectors: floor, default and a choice of the user that only raises', () => {
-  run('confirmation-level', { policy: installationPolicy, call: confirmationRequired, choice: userLevelDecision });
+  run('confirmation-level', { policy: installationPolicy, call: confirmationRequired, choice: userLevelDecision, mark: alwaysConfirmDecision });
 });
 
 test('implicit-groups vectors: only mcp-<system>-<risk> of registered systems', () => {
@@ -89,4 +92,30 @@ test('the input schema rule allows bounded maps and unions and nothing wider', (
   assert.deepEqual(inputSchemaViolations({ anyOf: [root(string), root(string)] }), ['input-schema-closed']);
   assert.deepEqual(inputSchemaViolations(root({ anyOf: [root({ anyOf: [string, { type: 'null' }] }), { type: 'null' }] })), ['input-schema-no-combinators']);
   assert.deepEqual(inputSchemaViolations(root({ type: 'object', additionalProperties: string, maxProperties: 4, propertyNames: { type: 'string', maxLength: 8, pattern: '^(a+)+$' } })), ['input-schema-bounded']);
+});
+
+test('security-settings vectors: bounds, what a reader sees, a write and the freshness window', () => {
+  const vectors = run('security-settings', { view: securitySettingsView, write: securitySettingsWriteDecision, bounds: operatorBounds, fresh: freshMfaDecision });
+  for (const { name, data } of vectors.filter((v) => v.data.kind === 'write' && v.data.expected.status === 200 && v.data.expected.changed)) {
+    assert.deepEqual(Object.keys(data.expected.audit.settingsBefore), Object.keys(data.expected.audit.settingsAfter), name);
+  }
+  for (const { name, data } of vectors.filter((v) => v.data.kind === 'write' && v.data.expected.status === 401)) {
+    assert.ok(data.expected.loosened.length > 0, name);
+  }
+});
+
+test('description-change vectors: only title and description, never anything else', () => {
+  const vectors = run('description-change', descriptionChangeDecision);
+  const accepted = vectors.filter((v) => v.data.expected.autoApprove);
+  assert.ok(accepted.length >= 4);
+  for (const { name, data } of accepted) {
+    assert.match(data.expected.approvedHash, /^sha256:[0-9a-f]{64}$/, name);
+    assert.notEqual(data.expected.approvedHash, data.expected.pendingHash, name);
+    assert.ok(data.expected.changedText.every((member) => ['title', 'description'].includes(member)), name);
+  }
+});
+
+test('registry-list vectors: riskLowered only for a real lowering of a foreign entry', () => {
+  const vectors = run('registry-list', foreignListEntry);
+  for (const { name, data } of vectors.filter((v) => v.data.expected.riskLowered !== undefined)) assert.equal(data.expected.riskLowered, true, name);
 });
