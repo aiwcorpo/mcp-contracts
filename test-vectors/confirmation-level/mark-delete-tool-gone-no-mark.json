@@ -1,0 +1,13 @@
+{
+  "description": "No tool and no mark: 404.",
+  "kind": "mark",
+  "input": {
+    "operation": "delete",
+    "marked": false,
+    "known": false,
+    "freshMfa": true
+  },
+  "expected": {
+    "status": 404
+  }
+}

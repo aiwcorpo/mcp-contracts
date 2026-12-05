@@ -1,0 +1,19 @@
+{
+  "description": "Stored values inside the bounds: no write and no event.",
+  "kind": "clamp",
+  "input": {
+    "profile": "cloud",
+    "stored": {
+      "adminMfaMaxAge": 300,
+      "confirmationFloor": "destructive",
+      "confirmationDefault": "destructive",
+      "confirmationUserChoice": true,
+      "requireMfaForAllApprovals": false,
+      "autoAcceptDescriptionChanges": false
+    }
+  },
+  "expected": {
+    "ok": true,
+    "changed": false
+  }
+}

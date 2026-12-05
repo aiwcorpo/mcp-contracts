@@ -1,0 +1,18 @@
+{
+  "description": "With the choice on the same stored level counts: the user chose less than the default.",
+  "kind": "call",
+  "input": {
+    "policy": {
+      "floor": "none",
+      "default": "destructive",
+      "userChoice": true
+    },
+    "userLevel": "none",
+    "risk": "DESTRUCTIVE"
+  },
+  "expected": {
+    "required": false,
+    "level": "none",
+    "auditReason": "confirmation_not_required"
+  }
+}

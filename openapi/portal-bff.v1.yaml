@@ -1759,7 +1759,7 @@ paths:
           headers:
             X-Request-Id:
               $ref: '#/components/headers/RequestId'
-          description: No valid session, or acceptRiskLowering true without a fresh MFA (step_up_required with stepUpUrl, the return path is the admin page, CC-167).
+          description: 'No valid session, or a fresh MFA is missing (step_up_required with stepUpUrl, the return path is the admin page): acceptRiskLowering true, the classification of a tool of a foreign server, or any approval while requireMfaForAllApprovals is on.'
           content:
             application/json:
               schema:
@@ -2948,7 +2948,7 @@ paths:
       tags: [admin]
       operationId: deleteAdminToolAlwaysConfirm
       summary: Remove the mark of a tool (proxy to C5 deleteToolAlwaysConfirm).
-      description: Needs a fresh MFA of the administrator because it loosens (`401 step_up_required` with `stepUpUrl`). Idempotent.
+      description: Needs a fresh MFA of the administrator because it loosens (`401 step_up_required` with `stepUpUrl`). Idempotent; works also for a tool that left the registry when its mark is still set (`404` only without a mark and without a tool).
       security:
         - session: []
           csrf: []
@@ -2964,6 +2964,39 @@ paths:
           $ref: '#/components/responses/Forbidden'
         '404':
           $ref: '#/components/responses/NotFound'
+        "503":
+          $ref: "#/components/responses/UpstreamUnavailable"
+  /api/v1/admin/always-confirm:
+    get:
+      tags: [admin]
+      operationId: listAdminAlwaysConfirm
+      summary: Every tool marked to always need a confirmation code (proxy to C5 listAlwaysConfirm).
+      description: 'Includes the marks of tools that left the registry, so that the portal can offer to remove them (`registered: false`).'
+      security:
+        - session: []
+      responses:
+        '200':
+          headers:
+            X-Request-Id:
+              $ref: '#/components/headers/RequestId'
+          description: The marks, in server and tool order.
+          content:
+            application/json:
+              schema:
+                $ref: 'gateway-admin.v1.yaml#/components/schemas/AlwaysConfirmList'
+              examples:
+                one_gone:
+                  value:
+                    marks:
+                      - serverId: mcp-jira
+                        tool: update_issue
+                      - serverId: mcp-wiki
+                        tool: create_page
+                        registered: false
+        '401':
+          $ref: '#/components/responses/Unauthenticated'
+        '403':
+          $ref: '#/components/responses/Forbidden'
         "503":
           $ref: "#/components/responses/UpstreamUnavailable"
   /api/v1/admin/policy/overrides:
@@ -3862,7 +3895,7 @@ paths:
       tags: [admin]
       operationId: approveAdminResource
       summary: Approve a pending resource definition (proxy to C5, CC-265).
-      description: The body is `definitionHash` only; `risk`, `action` and `acceptRiskLowering` are `422 classification_not_allowed`. No fresh MFA, as for a plain approval of a tool.
+      description: The body is `definitionHash` only; `risk`, `action` and `acceptRiskLowering` are `422 classification_not_allowed`. No fresh MFA, as for a plain approval of a tool, unless `requireMfaForAllApprovals` is on (`401 step_up_required` with `stepUpUrl`).
       security:
         - session: []
           csrf: []
@@ -3885,7 +3918,7 @@ paths:
         '400':
           $ref: '#/components/responses/BadRequest'
         '401':
-          $ref: '#/components/responses/Unauthenticated'
+          $ref: '#/components/responses/StepUpOrUnauthenticated'
         '403':
           $ref: '#/components/responses/Forbidden'
         '404':
@@ -3972,7 +4005,7 @@ paths:
       tags: [admin]
       operationId: approveAdminResourceTemplate
       summary: Approve a pending resource template definition (proxy to C5, CC-265).
-      description: The body is `definitionHash` only; `risk`, `action` and `acceptRiskLowering` are `422 classification_not_allowed`. No fresh MFA, as for a plain approval of a tool.
+      description: The body is `definitionHash` only; `risk`, `action` and `acceptRiskLowering` are `422 classification_not_allowed`. No fresh MFA, as for a plain approval of a tool, unless `requireMfaForAllApprovals` is on (`401 step_up_required` with `stepUpUrl`).
       security:
         - session: []
           csrf: []
@@ -3995,7 +4028,7 @@ paths:
         '400':
           $ref: '#/components/responses/BadRequest'
         '401':
-          $ref: '#/components/responses/Unauthenticated'
+          $ref: '#/components/responses/StepUpOrUnauthenticated'
         '403':
           $ref: '#/components/responses/Forbidden'
         '404':
@@ -4087,7 +4120,7 @@ paths:
       tags: [admin]
       operationId: approveAdminPrompt
       summary: Approve a pending prompt definition (proxy to C5, CC-265).
-      description: The body is `definitionHash` only; `risk`, `action` and `acceptRiskLowering` are `422 classification_not_allowed`. No fresh MFA, as for a plain approval of a tool.
+      description: The body is `definitionHash` only; `risk`, `action` and `acceptRiskLowering` are `422 classification_not_allowed`. No fresh MFA, as for a plain approval of a tool, unless `requireMfaForAllApprovals` is on (`401 step_up_required` with `stepUpUrl`).
       security:
         - session: []
           csrf: []
@@ -4110,7 +4143,7 @@ paths:
         '400':
           $ref: '#/components/responses/BadRequest'
         '401':
-          $ref: '#/components/responses/Unauthenticated'
+          $ref: '#/components/responses/StepUpOrUnauthenticated'
         '403':
           $ref: '#/components/responses/Forbidden'
         '404':

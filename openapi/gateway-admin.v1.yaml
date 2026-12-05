@@ -510,7 +510,7 @@ paths:
         **Fresh MFA (CC-250).** `acceptRiskLowering: true` needs a fresh MFA: without it `401 step_up_required` (see Fresh MFA), before the hash is looked at and also when the entry
         lowers nothing. A plain approval needs none, unless `requireMfaForAllApprovals` is on (`getSecuritySettings`): then every approval needs it, in the same place of the order of checks.
 
-        **Automatic acceptance.** With `autoAcceptDescriptionChanges` on, the gateway approves by itself a pending definition whose only difference from the approved one is `title` or `description`; nobody calls this operation for it. The comparison is the canonical JSON of the flat object of the definition hash without those two members, and the audit event is `admin_change` with reason `description_change_auto_approved`, `definitionHashBefore` and `definitionHash`. It never applies to a definition that was never approved, to any other changed member, to a rising risk or hint, or to a text with hidden characters. Reference `descriptionChangeDecision` in `scripts/lib/description-change.mjs`, vectors `description-change/`.
+        **Automatic acceptance.** With `autoAcceptDescriptionChanges` on, the gateway approves by itself a pending definition whose only difference from the approved one is `title` or `description`; nobody calls this operation for it. The comparison is the canonical JSON of the flat object of the definition hash without those two members, and the audit event is `admin_change` with reason `description_change_auto_approved`, `definitionHashBefore` and `definitionHash`. It never applies to a definition that was never approved, to any other changed member, to a rising risk or hint, or to a text with hidden characters. For an entry of a foreign server it needs the approved risk to equal the `riskHint` (a classification above the hint is `risk_lowered`, below it `risk_raised`, and either stays pending). While `requireMfaForAllApprovals` is on it does nothing, because every approval needs a fresh MFA that the gateway cannot give itself. Reference `descriptionChangeDecision` in `scripts/lib/description-change.mjs`, vectors `description-change/`.
 
         **Hidden characters (CC-250).** A definition whose names (property names included) or texts, at any depth, hold a character of the forbidden set of the
         text hygiene rule (control, format, bidirectional or tag characters, README "Text hygiene", CC-121) is never approved: `422 manifest_rejected` without `reason`, with a
@@ -1225,7 +1225,7 @@ paths:
         '204':
           description: Approved.
         '401':
-          $ref: '#/components/responses/Unauthenticated'
+          $ref: '#/components/responses/StepUpOrUnauthenticated'
         '403':
           $ref: '#/components/responses/Forbidden'
         '404':
@@ -1329,7 +1329,7 @@ paths:
         '204':
           description: Approved.
         '401':
-          $ref: '#/components/responses/Unauthenticated'
+          $ref: '#/components/responses/StepUpOrUnauthenticated'
         '403':
           $ref: '#/components/responses/Forbidden'
         '404':
@@ -1437,7 +1437,7 @@ paths:
         '204':
           description: Approved.
         '401':
-          $ref: '#/components/responses/Unauthenticated'
+          $ref: '#/components/responses/StepUpOrUnauthenticated'
         '403':
           $ref: '#/components/responses/Forbidden'
         '404':
@@ -3000,7 +3000,7 @@ paths:
         answers a floor below the minimum as `422` with the body `ConfirmationFloorBelowMinimum` of `common.schema.json`, which carries the minimum
         in force (`{"error": "confirmation_floor_below_minimum", "minimum": "destructive"}`). Enterprise reaches `none` only with explicit
         `MCP_CONFIRMATION_FLOOR=none` and `MCP_CONFIRMATION_DEFAULT=none` of the operator. `userLevel` is the stored choice or null; `effectiveLevel` is the higher of
-        `floor` and the choice, or `default` without one. Reference `scripts/lib/confirmation-level.mjs`, vectors `confirmation-level/`.
+        `floor` and the choice, or `default` without one; without `userChoice` a choice below `default` does not count and one above it stays. Reference `scripts/lib/confirmation-level.mjs`, vectors `confirmation-level/`.
       security:
         - mtls: []
           bffUserToken: []
@@ -3106,7 +3106,8 @@ paths:
         it holds the initial values: `adminMfaMaxAge` 300, `confirmationFloor`, `confirmationDefault` and `confirmationUserChoice` from the
         profile and the operator (`MCP_CONFIRMATION_FLOOR`, `MCP_CONFIRMATION_DEFAULT`, `MCP_CONFIRMATION_USER_CHOICE`), `requireMfaForAllApprovals` and
         `autoAcceptDescriptionChanges` false. A stored value outside the bounds of the moment counts as the nearest value inside them, and this
-        is the value shown here and used by the gateway.
+        is the value shown here and used by the gateway; at start-up the gateway also rewrites such a stored value to that value and audits it as `admin_change` with reason
+        `security_settings_clamped`, so a value cut by a narrow bound does not return when the operator widens the bounds.
 
         `bounds` says what a write may do now, so that a client never hard-codes it: `adminMfaMaxAge` from 300 to 900 seconds, lowered by the cap of the
         operator (`MCP_ADMIN_MFA_MAX_AGE_CAP`, 300 to 900; in the profile enterprise the upper end stays 300 until the operator sets it, in the profile cloud it is
@@ -3164,7 +3165,7 @@ paths:
 
         A document that loosens anything needs a fresh MFA (`401 step_up_required`, see Fresh MFA), judged with the window in force before the write: a larger `adminMfaMaxAge`, a lower
         `confirmationFloor` or `confirmationDefault`, `confirmationUserChoice` or `autoAcceptDescriptionChanges` turned on, `requireMfaForAllApprovals` turned off. A document that only
-        tightens needs none, and one field that loosens is enough to ask for it. A document equal to what `getSecuritySettings` shows changes nothing, is `200` and is not audited. The change
+        tightens needs none (turning `confirmationUserChoice` off included: the choices of users below `confirmationDefault` stop counting, a level a user raised above it stays), and one field that loosens is enough to ask for it. A document equal to what `getSecuritySettings` shows changes nothing, is `200` and is not audited. The change
         applies to the next request on every gateway instance. A change is audited as `admin_change` with reason `security_settings_changed` and `settingsBefore` and `settingsAfter`, which hold
         only the fields that changed. A change of the confirmation settings changes what `tools/list` adds as `confirmation_code` after the clients list again; the choice of a user below
         the new floor counts as the floor. Reference `securitySettingsWriteDecision` and `looseningFields` in `scripts/lib/security-settings.mjs`, vectors `security-settings/write-*`.
@@ -3306,7 +3307,7 @@ paths:
       summary: Remove the mark of a tool (group mcp-platform-admin, fresh MFA).
       description: |
         Removing the mark loosens, so it needs a fresh MFA: `401 step_up_required` before anything else, also when the tool has no mark. Idempotent: `204` also when the mark was not set
-        and then nothing is audited. Audited as `admin_change` with reason `always_confirm_removed`.
+        and then nothing is audited. The mark outlives its tool: it can be removed after the tool left the registry (`204` when a mark existed), and `404` only when there is neither a mark nor a tool. Audited as `admin_change` with reason `always_confirm_removed`.
       security:
         - mtls: []
           bffUserToken: []
@@ -3319,6 +3320,38 @@ paths:
           $ref: '#/components/responses/Forbidden'
         '404':
           $ref: '#/components/responses/NotFound'
+  /admin/v1/always-confirm:
+    get:
+      tags: [registry]
+      operationId: listAlwaysConfirm
+      x-allowed-client-cn: [mcp-portal-bff]
+      summary: Every tool marked to always need a confirmation code (group mcp-platform-admin).
+      description: |
+        One entry per mark. A mark belongs to the (server, tool) address, so it is listed also when the tool is no longer in the registry (`registered` false); such a mark has no effect
+        and can still be removed with `deleteToolAlwaysConfirm`.
+      security:
+        - mtls: []
+          bffUserToken: []
+      responses:
+        '200':
+          description: The marks, in server and tool order.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/AlwaysConfirmList'
+              examples:
+                one_gone:
+                  value:
+                    marks:
+                      - serverId: mcp-jira
+                        tool: update_issue
+                      - serverId: mcp-wiki
+                        tool: create_page
+                        registered: false
+        '401':
+          $ref: '#/components/responses/Unauthenticated'
+        '403':
+          $ref: '#/components/responses/Forbidden'
   /admin/v1/policy/overrides:
     get:
       tags: [policy]
@@ -5260,6 +5293,26 @@ components:
         effectiveLevel:
           $ref: '../schemas/common.schema.json#/$defs/ConfirmationLevel'
       additionalProperties: false
+    AlwaysConfirmList:
+      type: object
+      required: [marks]
+      properties:
+        marks:
+          type: array
+          items:
+            type: object
+            required: [serverId, tool]
+            properties:
+              serverId:
+                $ref: '../schemas/common.schema.json#/$defs/ServerId'
+              tool:
+                $ref: '../schemas/common.schema.json#/$defs/ToolName'
+              registered:
+                description: Present and false when the tool is no longer in the registry. Absent means true.
+                type: boolean
+                const: false
+            additionalProperties: false
+      additionalProperties: false
     SecuritySettingsFields:
       type: object
       description: The six settings; shared by the body of `putSecuritySettings` and the answer, which are each closed where they are used.
@@ -5277,7 +5330,7 @@ components:
           description: 'The level of a user who chose nothing; not below `confirmationFloor`.'
           $ref: '../schemas/common.schema.json#/$defs/ConfirmationLevel'
         confirmationUserChoice:
-          description: 'Whether a user may choose a level above the floor (`/admin/v1/me/confirmation-level`).'
+          description: 'Whether a user may choose a level above the floor (`/admin/v1/me/confirmation-level`). Off, a choice below `confirmationDefault` does not count and a choice above it stays.'
           type: boolean
         requireMfaForAllApprovals:
           description: 'Every approval of the registry needs a fresh MFA, not only the ones that widen access. False by default.'

@@ -1,0 +1,39 @@
+{
+  "description": "The user choice and the automatic acceptance were closed by the operator after the administrator had turned them on.",
+  "kind": "clamp",
+  "input": {
+    "profile": "enterprise",
+    "stored": {
+      "adminMfaMaxAge": 300,
+      "confirmationFloor": "writes",
+      "confirmationDefault": "writes",
+      "confirmationUserChoice": true,
+      "requireMfaForAllApprovals": false,
+      "autoAcceptDescriptionChanges": true
+    }
+  },
+  "expected": {
+    "ok": true,
+    "changed": true,
+    "settings": {
+      "adminMfaMaxAge": 300,
+      "confirmationFloor": "writes",
+      "confirmationDefault": "writes",
+      "confirmationUserChoice": false,
+      "requireMfaForAllApprovals": false,
+      "autoAcceptDescriptionChanges": false
+    },
+    "audit": {
+      "event": "admin_change",
+      "reason": "security_settings_clamped",
+      "settingsBefore": {
+        "confirmationUserChoice": true,
+        "autoAcceptDescriptionChanges": true
+      },
+      "settingsAfter": {
+        "confirmationUserChoice": false,
+        "autoAcceptDescriptionChanges": false
+      }
+    }
+  }
+}

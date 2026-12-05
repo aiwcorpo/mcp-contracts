@@ -1,0 +1,13 @@
+{
+  "description": "The step-up still comes first.",
+  "kind": "mark",
+  "input": {
+    "operation": "delete",
+    "marked": true,
+    "known": false
+  },
+  "expected": {
+    "status": 401,
+    "error": "step_up_required"
+  }
+}

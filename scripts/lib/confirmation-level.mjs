@@ -27,9 +27,14 @@ export function installationPolicy({ profile, floor, default: byDefault, userCho
   return { ok: true, policy };
 }
 
-/** The level that applies to one user: the higher of the floor and the choice, or the default when there is no choice. */
+/**
+ * The level that applies to one user. With userChoice the higher of the floor and the choice, or the default without one. Without userChoice a
+ * choice below the default stops counting, but a choice above it stays: a user's raise is never taken away by switching the choice off, so turning the
+ * choice off only tightens.
+ */
 export function effectiveLevel({ policy, userLevel }) {
-  const chosen = policy.userChoice && userLevel !== undefined && userLevel !== null ? userLevel : policy.default;
+  const hasChoice = userLevel !== undefined && userLevel !== null;
+  const chosen = hasChoice && (policy.userChoice || rank(userLevel) > rank(policy.default)) ? userLevel : policy.default;
   return max(policy.floor, chosen);
 }
 
@@ -65,14 +70,17 @@ const ALWAYS_CONFIRM_RISKS = ['UPDATE', 'DESTRUCTIVE'];
 /**
  * The administrator's mark "always with code" on one tool (PUT and DELETE .../tools/{tool}/always-confirm). `risk` is the approved risk of
  * the tool or null when it has no approved entry, `marked` whether the mark is set. Setting it tightens and needs no step-up; a READ_ONLY tool
- * never asks for a code, so the mark is refused for it. Removing it loosens: a fresh MFA is asked for before anything else and the answer is 204
- * also when the mark was not set. Only a change is audited.
+ * never asks for a code, so the mark is refused for it. Removing it loosens: a fresh MFA is asked for before anything else. A mark outlives its tool
+ * (it belongs to the address), so it can be removed after the tool left the registry: 204 when the mark was set or the tool is known, 404 only when
+ * there is no mark and no tool. Only a change is audited.
  */
-export function alwaysConfirmDecision({ operation, risk = null, marked = false, freshMfa = false }) {
+export function alwaysConfirmDecision({ operation, risk = null, marked = false, known = true, freshMfa = false }) {
   if (operation === 'delete') {
     if (!freshMfa) return { status: 401, error: 'step_up_required' };
+    if (!marked && !known) return { status: 404 };
     return marked ? { status: 204, auditReason: 'always_confirm_removed' } : { status: 204 };
   }
+  if (!known) return { status: 404 };
   if (risk === null) return { status: 422, error: 'tool_not_approved' };
   if (!ALWAYS_CONFIRM_RISKS.includes(risk)) return { status: 422, error: 'always_confirm_not_applicable' };
   return marked ? { status: 204 } : { status: 204, auditReason: 'always_confirm_set' };

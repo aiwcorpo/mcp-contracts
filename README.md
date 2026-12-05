@@ -731,7 +731,7 @@ goes below it), `default` (for a user who chose nothing, not below `floor`) and 
 of an account never goes below `destructive`. `enterprise` reaches `none` only through explicit variables of the operator
 (`MCP_CONFIRMATION_FLOOR=none` and `MCP_CONFIRMATION_DEFAULT=none`, the rule of the installation profile, vector
 `policy-enterprise-floor-none-ok`); 8.x had no way to turn codes off. The level of a call is the higher of `floor` and the choice of the user, or
-`default` without one; an administrator may mark a tool "always confirm". A user only raises their level without a step-up;
+`default` without one (without `userChoice` a choice below `default` stops counting but a level a user raised above it stays); an administrator may mark a tool "always confirm". A user only raises their level without a step-up;
 lowering needs a fresh MFA, `401 step_up_required` (`GET` and `PUT /admin/v1/me/confirmation-level`, C12
 `/api/v1/me/confirmation-level`). A call of `UPDATE` or `DESTRUCTIVE` that runs without a code is audited with reason
 `confirmation_not_required`. The rest of C11 stays: TTL 120 s, 3 attempts, one pending `DESTRUCTIVE` operation, the binding of the code. The level never opens anything for agents: their ceiling and
@@ -747,7 +747,7 @@ the registry needs a fresh MFA, not only the ones that widen access) and `autoAc
 policy are the initial values and the lower bound of the floor; `MCP_ADMIN_MFA_MAX_AGE_CAP` caps the window below 900. A value outside the bounds is
 `422` with a closed body; a stored value outside the bounds of the moment counts as the nearest value inside. A write that loosens anything (a larger window, a lower
 floor or default, the user choice or the automatic acceptance turned on, `requireMfaForAllApprovals` turned off) needs a fresh MFA, judged with the window in
-force before the write; tightening needs none. Every change is an `admin_change` event with `settingsBefore` and `settingsAfter`. In the profile
+force before the write; tightening needs none. Turning the user choice off tightens (nobody loses a raise); turning it on loosens. At start-up the gateway rewrites a stored value that lies outside the bounds of the moment to the nearest value inside and audits it (`security_settings_clamped`), so it does not return when the operator widens the bounds. Every change is an `admin_change` event with `settingsBefore` and `settingsAfter`. In the profile
 `enterprise` nothing that widens access moves until the operator opens it: the window stays 300 s (cap `MCP_ADMIN_MFA_MAX_AGE_CAP` opens it), the floor stays
 `writes` (`MCP_CONFIRMATION_FLOOR` lowers the bound), the user choice needs `MCP_CONFIRMATION_USER_CHOICE=true`, and the automatic acceptance needs
 `MCP_DESCRIPTION_AUTO_ACCEPT_ALLOWED=true`; in `cloud` the administrator of the account moves inside the whole range (floor at least `destructive`). Switching the
@@ -758,14 +758,14 @@ applies to the gateway; the other components keep their own checks. Reference `s
 whose only difference from the approved definition is `title` or `description`. The comparison is the RFC 8785 form of the flat object of the definition hash without those
 two members; both hashes go to the audit event (`description_change_auto_approved`, `definitionHashBefore`, `definitionHash`). It never applies to a definition that was never
 approved, to a change of anything else (name, `inputSchema`, `outputSchema`, annotations, risk, `resourceRefs`, additional group, server fields, the messages and rules of a prompt),
-to a rising risk or risk hint, to an entry pending below its risk floor, to a server whose policies wait for approval, or to a text with hidden characters. Trade-off: tool
+to a rising risk or risk hint (for a foreign server the approved risk must equal the hint), to an entry pending below its risk floor, while `requireMfaForAllApprovals` is on (every approval then needs a fresh MFA), to a server whose policies wait for approval, or to a text with hidden characters. Trade-off: tool
 descriptions are read by the model, so this setting accepts a changed text that nobody has read and re-opens description poisoning (a "rug pull") for servers that were approved;
 that is why it is off by default and closed in `enterprise`, and the text hygiene checks still apply. Reference `scripts/lib/description-change.mjs` (twin
 `DescriptionChange` in `mcp-manifest`), vectors `description-change/`.
 
 **Always with a code.** An administrator may mark one `UPDATE` or `DESTRUCTIVE` tool (`PUT` and `DELETE /admin/v1/registry/servers/{serverId}/tools/{tool}/always-confirm`):
 a call then needs a code at every level, `none` included. A code is required when the level of the caller asks for one or the tool is marked. Setting the mark
-tightens; removing it needs a fresh MFA. The mark stays with the (server, tool) address, shows as `RegistryTool.alwaysConfirm` and opens nothing for agents. Reference
+tightens; removing it needs a fresh MFA, and works also after the tool left the registry (`GET /admin/v1/always-confirm` lists every mark). The mark stays with the (server, tool) address, shows as `RegistryTool.alwaysConfirm` and opens nothing for agents. Reference
 `scripts/lib/confirmation-level.mjs`, vectors `confirmation-level/`.
 
 **Registry list.** For a pending entry of a foreign server the admin list carries `riskHint`, and `riskLowered` only when the hint lies below the floor of the name (reference
@@ -1794,7 +1794,7 @@ handlers require an `X-XSRF-TOKEN` header equal to the `__Host-XSRF-TOKEN` cooki
 | `jwt/` | 125 | the C2 receiver: 40 valid (two of them the manifest without a token), 85 rejections (12 of them about `resource`, `pty` and `act`; the ones of package 3 about `jwtHeader`, the token of an intermediary, the purpose `connector-config`, the claim `prompt` and the connector), 9 of them about the purpose `use` (`purpose-*`: a call token at the policy-data endpoint and the reverse, a policy-data token at the MCP endpoint, `use: manifest` as an unknown value, a missing or unknown `use`, `jti` replay, wrong audience) (signature, `kid`, test key and a `kid` with the `dev-` prefix, `alg`, `iss`, `aud`, `exp` with skew, `iat`, lifetime, `jti`, the service variant, presence and match of `tool`, `rid` != `X-Request-Id`, claims `vs`/`vsc` rejected as `invalid_claims`, an IdP token, MCP 2026-07-28 methods, the service variant outside the list, broker `authenticator` calls with `tool`) |
 | `manifests/` | 195 | the C6 manifest: schema (including the required `title`), semantic rules, a closed and bounded `inputSchema` (bounded maps and unions since 9.0.0), a recomputed `definitionHash` |
 | `definition-hash/` | 26 | `definitionHash` (RFC 8785 + SHA-256) |
-| `audit-events/` | 195 | C8 events, including the ban on arguments, secrets, codes, seed and `otpauthUri`, control and bidi characters, rejected authentication, `authenticator`, the `filter` field, resource reads, prompts and agent principals, and the removed `virtualServer` and `virtual_server_change` as rejected |
+| `audit-events/` | 199 | C8 events, including the ban on arguments, secrets, codes, seed and `otpauthUri`, control and bidi characters, rejected authentication, `authenticator`, the `filter` field, resource reads, prompts and agent principals, and the removed `virtualServer` and `virtual_server_change` as rejected |
 | `tool-errors/` | 33 | every C10 code plus rejected cases (two shapes of `confirmation_required`, `confirmation_superseded`, `confirmation_blocked`, `confirmation_cancelled`) |
 | `policies-hash/` | 5 | `policiesHash` of `policies` and `resourceTypes` of a manifest (RFC 8785 + SHA-256, CC-232) |
 | `policy-data-gate/` | 34 | the rule that binds a server to approved policies and current policy data, with `policy_data_stale` for a server that is behind |
@@ -1851,9 +1851,9 @@ handlers require an `X-XSRF-TOKEN` header equal to the `__Host-XSRF-TOKEN` cooki
 | `hub-systems/` | 33 | a broker system of the adapter `hub`: credential types, whoami, the OAuth profile, connection parameters and placeholders, a client id per account (`hubSystemDecision`) |
 | `hub-connection-values/` | 21 | the values of a connection in the OAuth start and the secret PUT, `connectionSecret`, and what resolve forwards (`connectionValuesDecision`, `resolvedConnection`; `kind: resolved`) |
 | `connection-config-header/` | 11 | `X-MCP-Connection-Config`: what the gateway sends (`kind: emit`, only from the resolve, never from the client) and how a receiver reads it (`kind: read`) |
-| `confirmation-level/` | 34 | the confirmation policy: the policy of the installation per profile (`kind: policy`), whether a call needs a code (`kind: call`, the mark always with a code included), the choice of the user (`kind: choice`), setting and removing the mark (`kind: mark`) |
-| `security-settings/` | 41 | the security settings: what a reader sees within the bounds (`kind: view`), the start-up check of the operator values (`kind: bounds`), a write with its step-up rule and audit (`kind: write`), the freshness window of the administrator (`kind: fresh`) |
-| `description-change/` | 23 | whether the gateway approves a pending definition that differs only in `title` or `description`, with both hashes (`descriptionChangeDecision`; twin `DescriptionChange`) |
+| `confirmation-level/` | 41 | the confirmation policy: the policy of the installation per profile (`kind: policy`), whether a call needs a code (`kind: call`, the mark always with a code included), the choice of the user (`kind: choice`), setting and removing the mark (`kind: mark`) |
+| `security-settings/` | 53 | the security settings: what a reader sees within the bounds (`kind: view`), the start-up check of the operator values (`kind: bounds`), a write with its step-up rule and audit (`kind: write`, also with the freshness computed from the token), the clamp at start-up (`kind: clamp`), the freshness window of the administrator (`kind: fresh`) |
+| `description-change/` | 27 | whether the gateway approves a pending definition that differs only in `title` or `description`, with both hashes (`descriptionChangeDecision`; twin `DescriptionChange`) |
 | `registry-list/` | 9 | `riskHint` and `riskLowered` of a pending entry of a foreign server in the admin list (`foreignListEntry`) |
 | `implicit-groups/` | 14 | the groups the gateway adds from the configuration to a human (`kind: groups`) and the start-up check (`kind: config`) |
 | `scope-type-grants/` | 9 | a write of the scope type grants (`kind: write`) and the grants the gateway applies per profile (`kind: applied`) |

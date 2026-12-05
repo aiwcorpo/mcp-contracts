@@ -31,8 +31,11 @@ public final class DescriptionChange {
      */
     public static ObjectNode decide(JsonNode input) {
         ObjectNode out = StrictJson.MAPPER.createObjectNode();
-        if (!input.path("enabled").asBoolean(false)) {
+        if (!flag(input, "enabled")) {
             return refuse(out, "auto_accept_disabled");
+        }
+        if (flag(input, "requireMfaForAllApprovals")) {
+            return refuse(out, "mfa_required_for_approvals");
         }
         JsonNode approved = input.get("approved");
         if (approved == null || approved.isNull()) {
@@ -40,7 +43,7 @@ public final class DescriptionChange {
         }
         String kind = input.path("kind").asText("tool");
         JsonNode pending = input.get("pending");
-        JsonNode approvedServer = approved.has("server") ? approved.get("server") : input.get("server");
+        JsonNode approvedServer = approved.hasNonNull("server") ? approved.get("server") : input.get("server");
         JsonNode pendingServer = input.get("server");
         String beforeCanonical = canonical(kind, approved, approvedServer);
         String afterCanonical = canonical(kind, pending, pendingServer);
@@ -49,16 +52,20 @@ public final class DescriptionChange {
         if (approvedHash.equals(pendingHash)) {
             return refuse(out, "definition_unchanged");
         }
-        if (input.path("policiesPending").asBoolean(false)) {
+        if (flag(input, "policiesPending")) {
             return refuse(out, "policies_pending");
         }
-        if (input.path("riskLowered").asBoolean(false)) {
+        if (flag(input, "riskLowered")) {
             return refuse(out, "risk_lowered");
         }
         String from = riskOf(approved, input.get("approvedRisk"));
         String to = riskOf(pending, input.get("pendingHint"));
         if (from != null && to != null && RISK_ORDER.get(to) > RISK_ORDER.get(from)) {
             return refuse(out, "risk_raised");
+        }
+        boolean ownRisk = pending.has("entry") && pending.get("entry").has("risk");
+        if (!ownRisk && from != null && to != null && RISK_ORDER.get(to) < RISK_ORDER.get(from)) {
+            return refuse(out, "risk_lowered");
         }
         ObjectNode before = parse(beforeCanonical);
         ObjectNode after = parse(afterCanonical);
@@ -78,7 +85,7 @@ public final class DescriptionChange {
             out.put("reason", "definition_changed");
             return out;
         }
-        if (input.path("hiddenCharacters").asBoolean(false)) {
+        if (flag(input, "hiddenCharacters")) {
             return refuse(out, "hidden_characters");
         }
         out.put("autoApprove", true);
@@ -92,6 +99,12 @@ public final class DescriptionChange {
             }
         }
         return out;
+    }
+
+    /** Only the boolean true counts, as in the JavaScript reference; the string "true" does not. */
+    private static boolean flag(JsonNode input, String name) {
+        JsonNode value = input.get(name);
+        return value != null && value.isBoolean() && value.booleanValue();
     }
 
     private static ObjectNode refuse(ObjectNode out, String reason) {

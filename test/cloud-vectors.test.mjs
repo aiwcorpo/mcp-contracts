@@ -3,7 +3,7 @@ import assert from 'node:assert/strict';
 import { listJson } from '../scripts/lib/contracts.mjs';
 import { connectionConfigHeader, connectionConfigRead, connectionValuesDecision, hubSystemDecision, resolvedConnection } from '../scripts/lib/hub-connection.mjs';
 import { alwaysConfirmDecision, confirmationRequired, installationPolicy, userLevelDecision } from '../scripts/lib/confirmation-level.mjs';
-import { securitySettingsView, securitySettingsWriteDecision, freshMfaDecision, operatorBounds } from '../scripts/lib/security-settings.mjs';
+import { clampStoredSettings, securitySettingsView, securitySettingsWriteDecision, freshMfaDecision, operatorBounds } from '../scripts/lib/security-settings.mjs';
 import { descriptionChangeDecision } from '../scripts/lib/description-change.mjs';
 import { foreignListEntry } from '../scripts/lib/registry-approval.mjs';
 import { implicitGroups, implicitGroupsConfigDecision } from '../scripts/lib/implicit-groups.mjs';
@@ -95,9 +95,12 @@ test('the input schema rule allows bounded maps and unions and nothing wider', (
 });
 
 test('security-settings vectors: bounds, what a reader sees, a write and the freshness window', () => {
-  const vectors = run('security-settings', { view: securitySettingsView, write: securitySettingsWriteDecision, bounds: operatorBounds, fresh: freshMfaDecision });
+  const vectors = run('security-settings', { view: securitySettingsView, write: securitySettingsWriteDecision, bounds: operatorBounds, fresh: freshMfaDecision, clamp: clampStoredSettings });
   for (const { name, data } of vectors.filter((v) => v.data.kind === 'write' && v.data.expected.status === 200 && v.data.expected.changed)) {
     assert.deepEqual(Object.keys(data.expected.audit.settingsBefore), Object.keys(data.expected.audit.settingsAfter), name);
+  }
+  for (const { name, data } of vectors.filter((v) => v.data.kind === 'clamp' && v.data.expected.changed)) {
+    assert.equal(data.expected.audit.reason, 'security_settings_clamped', name);
   }
   for (const { name, data } of vectors.filter((v) => v.data.kind === 'write' && v.data.expected.status === 401)) {
     assert.ok(data.expected.loosened.length > 0, name);

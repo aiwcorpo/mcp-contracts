@@ -34,9 +34,9 @@ Linia 9.0.0 chmury (CC-282 ... CC-288, wpisy `proposed`): wchodzi do tego samego
 
 Ustawienia bezpieczeństwa instalacji (CC-289 ... CC-292, wpisy `proposed`): wchodzą do wydania 9.0.0 razem z linią chmury.
 
-- **CC-289 (C5, C8, C12):** dokument `GET` i `PUT /admin/v1/settings/security` (`adminMfaMaxAge` 300..900, `confirmationFloor`, `confirmationDefault`, `confirmationUserChoice`, `requireMfaForAllApprovals`, `autoAcceptDescriptionChanges`) z `bounds` od kontraktu i operatora (`MCP_ADMIN_MFA_MAX_AGE_CAP`, `MCP_ADMIN_MFA_OFF` tylko w trybie dev, `MCP_DESCRIPTION_AUTO_ACCEPT_ALLOWED`); poluzowanie wymaga świeżego MFA, audyt `security_settings_changed` z `settingsBefore` i `settingsAfter`.
+- **CC-289 (C5, C8, C12):** dokument `GET` i `PUT /admin/v1/settings/security` (`adminMfaMaxAge` 300..900, `confirmationFloor`, `confirmationDefault`, `confirmationUserChoice`, `requireMfaForAllApprovals`, `autoAcceptDescriptionChanges`) z `bounds` od kontraktu i operatora (`MCP_ADMIN_MFA_MAX_AGE_CAP`, `MCP_ADMIN_MFA_OFF` tylko w trybie dev, `MCP_DESCRIPTION_AUTO_ACCEPT_ALLOWED`); poluzowanie wymaga świeżego MFA, audyt `security_settings_changed` z `settingsBefore` i `settingsAfter`; przy starcie zapisane wartości spoza granic są przycinane i audytowane (`security_settings_clamped`); wyłączenie wyboru użytkownika nie odbiera podniesionego poziomu (zmiana `effectiveLevel`).
 - **CC-290 (C5, C6, C8):** automatyczne zatwierdzenie zmiany samego `title` i `description` (domyślnie wyłączone; kompromis: opis czyta model), reguła porównania i `descriptionChangeDecision` (z bliźniakiem Java), powód `description_change_auto_approved`, `definitionHashBefore`.
-- **CC-291 (C5, C8, C11, C12):** znacznik "zawsze z kodem" per narzędzie `UPDATE` albo `DESTRUCTIVE` (`PUT` i `DELETE .../tools/{tool}/always-confirm`, zdjęcie wymaga świeżego MFA), `RegistryTool.alwaysConfirm`.
+- **CC-291 (C5, C8, C11, C12):** znacznik "zawsze z kodem" per narzędzie `UPDATE` albo `DESTRUCTIVE` (`PUT` i `DELETE .../tools/{tool}/always-confirm`, zdjęcie wymaga świeżego MFA), `RegistryTool.alwaysConfirm`, lista `GET /admin/v1/always-confirm` (także znaczniki narzędzi spoza rejestru).
 - **CC-292 (C5, C12):** `RegistryTool.riskHint` dla oczekujących wpisów serwerów obcych, `riskLowered` tylko przy prawdziwym obniżeniu poniżej podłogi nazwy.
 
 ## 8.0.0 - 2026-11-24

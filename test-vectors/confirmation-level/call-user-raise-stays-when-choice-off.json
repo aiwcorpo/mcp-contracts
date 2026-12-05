@@ -1,0 +1,17 @@
+{
+  "description": "The administrator turned the user choice off: a user who raised the level to writes keeps it, so turning the choice off only tightens.",
+  "kind": "call",
+  "input": {
+    "policy": {
+      "floor": "destructive",
+      "default": "destructive",
+      "userChoice": false
+    },
+    "userLevel": "writes",
+    "risk": "UPDATE"
+  },
+  "expected": {
+    "required": true,
+    "level": "writes"
+  }
+}
