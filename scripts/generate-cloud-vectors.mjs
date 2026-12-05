@@ -1,5 +1,5 @@
 // Generates the vectors of the 9.0.0 cloud line: hub-systems, hub-connection-values, connection-config-header, confirmation-level,
-// implicit-groups, scope-type-grants and foreign-schema-flatten, and the vectors it adds to foreign-catalog and connector-foreign. The expected values come from scripts/lib; the
+// implicit-groups and foreign-schema-flatten, and the vectors it adds to foreign-catalog and connector-foreign. The expected values come from scripts/lib; the
 // broker, the gateway, the connector, the hub and the portal must reproduce them. It only adds files.
 import { mkdirSync, writeFileSync } from 'node:fs';
 import { path } from './lib/contracts.mjs';
@@ -10,7 +10,6 @@ import { descriptionChangeDecision } from './lib/description-change.mjs';
 import { foreignListEntry } from './lib/registry-approval.mjs';
 import { implicitGroups, implicitGroupsConfigDecision } from './lib/implicit-groups.mjs';
 import { catalogEntries, flattenForeignSchema } from './lib/foreign-catalog.mjs';
-import { appliedScopeTypeGrants, scopeTypeGrantsWriteDecision } from './lib/scope-type-grants.mjs';
 import { foreignRequestHeaders } from './lib/connector-foreign.mjs';
 
 const writer = (dir) => {
@@ -443,27 +442,6 @@ const clone = (value) => JSON.parse(JSON.stringify(value));
   flatten('ref-unresolved', 'A reference that does not resolve: the tool is skipped.', {
     type: 'object', properties: { owner: { $ref: '#/$defs/Missing' } },
   });
-}
-
-// ---------- scope-type-grants ----------
-{
-  const out = writer('scope-type-grants');
-  const resourceTypes = [
-    { type: 'Jira::Project', scopePattern: '^Jira::Project/[A-Z][A-Z0-9]{1,9}$' },
-    { type: 'Jira::Issue' },
-  ];
-  const jira = { scopeTypeGrants: [{ group: 'mcp-jira-write', types: ['Jira::Project'] }] };
-  const write = (name, description, input) => out(name, { description, kind: 'write', input, expected: scopeTypeGrantsWriteDecision(input) });
-  write('write-cloud-ok', 'Cloud: the write group of Jira gets every project. With implicit groups every cloud user is in mcp-jira-write, so this gives every user all projects.', { profile: 'cloud', document: jira, resourceTypes });
-  write('write-enterprise-refused', 'Enterprise refuses every write.', { profile: 'enterprise', document: jira, resourceTypes });
-  write('write-enterprise-empty-refused', 'Enterprise refuses an empty document too.', { profile: 'enterprise', document: { scopeTypeGrants: [] }, resourceTypes });
-  write('write-group-outside-mcp-refused', 'A group outside mcp- is refused with 422, not stored and skipped later.', { profile: 'cloud', document: { scopeTypeGrants: [{ group: 'plan-free', types: ['Jira::Project'] }] }, resourceTypes });
-  write('write-group-duplicate-refused', 'A group is listed once.', { profile: 'cloud', document: { scopeTypeGrants: [jira.scopeTypeGrants[0], jira.scopeTypeGrants[0]] }, resourceTypes });
-  write('write-unknown-type-refused', 'A type no registered server declares.', { profile: 'cloud', document: { scopeTypeGrants: [{ group: 'mcp-jira-write', types: ['Jira::Board'] }] }, resourceTypes });
-  write('write-type-without-scope-pattern-refused', 'A type without scopePattern has no scopes to grant.', { profile: 'cloud', document: { scopeTypeGrants: [{ group: 'mcp-jira-write', types: ['Jira::Issue'] }] }, resourceTypes });
-  const applied = (name, description, input) => out(name, { description, kind: 'applied', input, expected: appliedScopeTypeGrants(input) });
-  applied('applied-cloud', 'Cloud: the stored document goes to the builder and to PolicyData.', { profile: 'cloud', document: jira });
-  applied('applied-enterprise-ignores-stored', 'Enterprise ignores a document stored earlier under cloud: nothing reaches the builder or PolicyData.', { profile: 'enterprise', document: jira });
 }
 
 // ---------- connector-foreign: the connection header is never forwarded ----------

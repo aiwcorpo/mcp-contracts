@@ -32,9 +32,9 @@ test('entity-builder vectors agree with scripts/lib/entity-builder.mjs', () => {
 import { createHash, createPublicKey } from 'node:crypto';
 import { readdirSync } from 'node:fs';
 
-test('cedar/mcp.cedarschema is frozen for the 9.0 line (byte hash, LF only)', () => {
+test('cedar/mcp.cedarschema is frozen for the 8.0 line (byte hash, LF only)', () => {
   const bytes = readFileSync(path('cedar', 'mcp.cedarschema'));
-  assert.equal(createHash('sha256').update(bytes).digest('hex'), '26cb76b73c1f05b6c5eaa73a3e24433b900c85670ae69a8b9eceeca72c8a3081');
+  assert.equal(createHash('sha256').update(bytes).digest('hex'), 'a9adfc9d55519c7d8da31a5666a7e4d56f07724f41b31f84eec3285ea1917ed8');
   assert.ok(!bytes.includes(0x0d));
 });
 

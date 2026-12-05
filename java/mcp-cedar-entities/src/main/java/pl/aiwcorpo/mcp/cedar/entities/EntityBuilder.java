@@ -48,7 +48,6 @@ public final class EntityBuilder {
     private final ResourceTypes types;
     private final ScopeMapping scopeMapping;
     private final String credentialType;
-    private final Map<String, SortedSet<String>> scopeTypeGrants;
 
     /**
      * @param types the declared resource types: of the registered servers at the gateway, of the own manifest at a
@@ -57,30 +56,13 @@ public final class EntityBuilder {
      *        mapping changes. The mapping must have been validated against {@code types}.
      */
     public EntityBuilder(ResourceTypes types, ScopeMapping scopeMapping) {
-        this(types, scopeMapping, null, Map.of());
+        this(types, scopeMapping, null);
     }
 
-    private EntityBuilder(ResourceTypes types, ScopeMapping scopeMapping, String credentialType,
-            Map<String, SortedSet<String>> scopeTypeGrants) {
+    private EntityBuilder(ResourceTypes types, ScopeMapping scopeMapping, String credentialType) {
         this.types = Objects.requireNonNull(types, "types");
         this.scopeMapping = Objects.requireNonNull(scopeMapping, "scopeMapping");
         this.credentialType = credentialType;
-        this.scopeTypeGrants = scopeTypeGrants;
-    }
-
-    /**
-     * Scope type grants of the policy data (cloud profile only): a group holds every scope of a declared type. The grant is the
-     * {@code ResourceScope} whose id is the type itself, which no scope mapping entry can produce. It counts only for a human
-     * calling with {@code user-oauth} or {@code user-secret}; a type that no registered server declares, or one without
-     * {@code scopePattern}, is skipped and never an error.
-     *
-     * @param grants group -> resource types
-     * @return a builder like this one with the grants; the builder itself stays unchanged
-     */
-    public EntityBuilder withScopeTypeGrants(Map<String, ? extends java.util.Collection<String>> grants) {
-        Map<String, SortedSet<String>> copy = new TreeMap<>();
-        Objects.requireNonNull(grants, "grants").forEach((group, granted) -> copy.put(group, new TreeSet<>(granted)));
-        return new EntityBuilder(types, scopeMapping, credentialType, java.util.Collections.unmodifiableMap(copy));
     }
 
     /** @return the resource types this builder knows */
@@ -99,7 +81,7 @@ public final class EntityBuilder {
         if (type == null || !CREDENTIAL_TYPES.contains(type)) {
             throw new EntityBuilderException(Code.INTERNAL_ERROR, "unknown credentialType " + type);
         }
-        return new EntityBuilder(types, scopeMapping, type, scopeTypeGrants);
+        return new EntityBuilder(types, scopeMapping, type);
     }
 
     /**
@@ -114,16 +96,6 @@ public final class EntityBuilder {
      */
     public CedarRequest forToolCall(Caller caller, ToolDescriptor tool, Map<String, ?> arguments) {
         Map<String, Value> context = context(caller, tool, arguments);
-        Map<String, SortedSet<String>> active = activeTypeGrants(caller);
-        if (!active.isEmpty()) {
-            Set<String> refTypes = new TreeSet<>();
-            for (Map.Entry<String, String> value : resourceValues(tool.resourceRefs(), arguments, false)) {
-                if (types.isEarlyScopeCheck(value.getKey())) {
-                    refTypes.add(value.getKey());
-                }
-            }
-            context.put("refTypes", scopeSet(refTypes));
-        }
         List<Entity> entities = principalEntities(caller);
         EntityUID resource = uid("Tool", tool.qualifiedName());
         Map<String, Value> attrs = new LinkedHashMap<>();
@@ -195,13 +167,12 @@ public final class EntityBuilder {
         List<Entity> entities = principalEntities(caller);
         Objects.requireNonNull(resource, "resource");
         ResourceTypeDeclaration declaration = declaration(resource.type());
-        boolean typeWide = !activeTypeGrants(caller).isEmpty();
         Optional<ResolvedResource> ancestor = resource.parent();
         while (ancestor.isPresent()) {
-            entities.add(resourceEntity(ancestor.get(), ancestor.get().parent(), typeWide));
+            entities.add(resourceEntity(ancestor.get(), ancestor.get().parent()));
             ancestor = ancestor.get().parent();
         }
-        entities.add(resourceEntity(resource, resource.parent(), typeWide));
+        entities.add(resourceEntity(resource, resource.parent()));
         return result(caller, uid(declaration.namespace() + "::Action", tool.action()), uid(resource.type(), resource.id()),
                 context, entities);
     }
@@ -363,36 +334,13 @@ public final class EntityBuilder {
         return groups;
     }
 
-    private static final Set<String> GRANT_CREDENTIAL_TYPES = Set.of("user-oauth", "user-secret");
-
-    private Map<String, SortedSet<String>> activeTypeGrants(Caller caller) {
-        Map<String, SortedSet<String>> active = new TreeMap<>();
-        if (scopeTypeGrants.isEmpty() || credentialType == null || !GRANT_CREDENTIAL_TYPES.contains(credentialType) || !"user".equals(caller.principalType())) {
-            return active;
-        }
-        for (String group : mcpGroups(caller)) {
-            SortedSet<String> granted = new TreeSet<>();
-            for (String type : scopeTypeGrants.getOrDefault(group, new TreeSet<>())) {
-                if (types.declaration(type).map(d -> d.scopePattern().isPresent()).orElse(false)) {
-                    granted.add(type);
-                }
-            }
-            if (!granted.isEmpty()) {
-                active.put(group, granted);
-            }
-        }
-        return active;
-    }
-
     private List<Entity> principalEntities(Caller caller) {
         SortedSet<String> groups = mcpGroups(caller);
-        Map<String, SortedSet<String>> active = activeTypeGrants(caller);
         List<Entity> entities = new ArrayList<>();
         Set<EntityUID> userParents = new LinkedHashSet<>();
         Set<String> userScopes = new TreeSet<>();
         for (String group : groups) {
-            SortedSet<String> scopes = new TreeSet<>(scopeMapping.scopesOf(group));
-            scopes.addAll(active.getOrDefault(group, new TreeSet<>()));
+            SortedSet<String> scopes = scopeMapping.scopesOf(group);
             Set<EntityUID> groupParents = new LinkedHashSet<>();
             for (String scope : scopes) {
                 groupParents.add(uid("ResourceScope", scope));
@@ -411,7 +359,7 @@ public final class EntityBuilder {
         return entities;
     }
 
-    private Entity resourceEntity(ResolvedResource resource, Optional<ResolvedResource> parent, boolean typeWide) {
+    private Entity resourceEntity(ResolvedResource resource, Optional<ResolvedResource> parent) {
         ResourceTypeDeclaration declaration = declaration(resource.type());
         if (declaration.valueOnly()) {
             throw new EntityBuilderException(Code.INTERNAL_ERROR, resource.type() + " is a valueOnly type: it has no entity");
@@ -447,13 +395,7 @@ public final class EntityBuilder {
                 throw new EntityBuilderException(Code.INTERNAL_ERROR, resource.type() + ": invalid scope id " + scope);
             }
         }
-        Set<String> scopes = new TreeSet<>(resource.scopes());
-        if (typeWide) {
-            for (String scope : resource.scopes()) {
-                scopes.add(scope.substring(0, scope.indexOf('/')));
-            }
-        }
-        attrs.put("scopes", scopeSet(scopes));
+        attrs.put("scopes", scopeSet(resource.scopes()));
         return new Entity(uid(resource.type(), resource.id()), attrs, parents);
     }
 

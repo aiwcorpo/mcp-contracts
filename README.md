@@ -337,12 +337,13 @@ Each IGA adapter chooses the requester identifier from configuration (for exampl
 `cedar/mcp.cedarschema` is the base schema, in the empty namespace. Every server's fragment is appended to its text and validated
 against the result, so the file is frozen byte for byte within a major line, including the header comment and LF line endings:
 a change of one byte could make a fragment that validated yesterday fail today. The tests (Node and Java) compare the SHA-256 of
-the file (`.gitattributes` enforces LF). SHA-256 of the 9.0.0 schema: `26cb76b73c1f05b6c5eaa73a3e24433b900c85670ae69a8b9eceeca72c8a3081`.
+the file (`.gitattributes` enforces LF). SHA-256 of the 9.0.0 schema: `a9adfc9d55519c7d8da31a5666a7e4d56f07724f41b31f84eec3285ea1917ed8`, the same bytes as
+8.0.0 ... 8.x (the scope type grant of CC-288, which changed the schema, was withdrawn from 9.0.0).
 It names no system, server or resource type; it has `ResourceScope`, `UserGroup`, `User` (with one flat `scopes` set), `Tool`
 (with `requiredGroup`), `McpResource` and `McpPrompt` (CC-262: `server`, `name`, `requiredGroup`, `additionalGroup?`, and
 `uriTemplate` for a resource), `RequestContext` (`refs` is a set of `ResourceScope`; CC-263 adds the optional `principalType`,
-`actor`; 9.0.0 adds the optional `refTypes` of a scope type grant) and the actions `call` on `Tool`, `read_resource` on `McpResource` and `get_prompt` on `McpPrompt`. The previous bytes
-(`a9adfc9d...`, 8.0.0 ... 8.x; `6340b0f5...`, 7.0.0 ... 7.x; `51d71b2d...`, 5.0.0 ... 6.3.2) are not valid on this line, and policy bundles no longer exist.
+`actor`) and the actions `call` on `Tool`, `read_resource` on `McpResource` and `get_prompt` on `McpPrompt`. The previous bytes
+(`6340b0f5...`, 7.0.0 ... 7.x; `51d71b2d...`, 5.0.0 ... 6.3.2) are not valid on this line, and policy bundles no longer exist.
 The `policiesHash` of a server does not change with the base schema (it covers `policies` and `resourceTypes` only), but the
 gateway and the starter must compose the fragments with the 8.0 schema to get one text.
 
@@ -719,7 +720,7 @@ NOT FOR PRODUCTION), references in `scripts/lib/confirmation.mjs` and `scripts/l
 
 **Profile.** `DeploymentProfile` (`common.schema.json`) is `enterprise` (the default, the behaviour of 8.x) or `cloud`, set by the
 operator (`MCP_DEPLOYMENT_PROFILE`) with the same value for the gateway, the broker and the portal; a component that does not know the
-value does not start. Only `cloud` allows implicit groups, scope type grants and a default confirmation level below `writes`. Nothing
+value does not start. Only `cloud` allows implicit groups and a default confirmation level below `writes`. Nothing
 changes for an installation that sets nothing.
 
 **Confirmation levels (C11).** The rule "every `UPDATE` and `DESTRUCTIVE` call needs a code" becomes the level `writes`. Levels:
@@ -782,19 +783,10 @@ receives implicit groups, so automation that must not have them is registered as
 server only the implicit groups of that system go into `grp`, so the token does not grow with the number of systems; the groups of the
 IdP go there as before. Servers need no change. Reference `scripts/lib/implicit-groups.mjs`, vectors `implicit-groups/`.
 
-**Scope type grants.** In the profile `cloud` an administrator may give a group every scope of a declared resource type
-(`PUT /admin/v1/policy/scope-type-grants`, fresh MFA, audited). It is a document of its own, not a scope mapping entry and not a
-`ResourceScopeId`, so the removal of stale mapping entries after a policy approval never touches it, and the profile `enterprise`
-refuses every write. In Cedar the grant is the `ResourceScope` whose id is the type itself (`Jira::Project`, no slash), which no
-mapping entry can produce. It counts only for a human calling with `user-oauth` or `user-secret`: the builder then adds it to
-`principal.scopes` and to the parents of the group, gives `context.refTypes` (the type scopes of the refs) at the gateway, and adds the
-type scope to the `scopes` of a resource of that type at the server, so `platform-call-write-outside-scope` and
-`principal in resource.scopes` in the policies of a server hold. Restricted classification and every other `forbid` still apply.
-Trust model: with such a grant the platform no longer limits the write to granted projects; the target system decides with the token of
-the user, whose own rights there are the limit. A grant to a group the gateway adds as an implicit group (`mcp-jira-write` in the cloud)
-gives every user of the cloud every project of the type. A grant names a group starting with `mcp-`; any other group is
-`422 scope_type_grants_rejected` with reason `group_not_grantable`. The profile `enterprise` ignores a document stored earlier under
-`cloud`. Reference `scripts/lib/scope-type-grants.mjs`, vectors `scope-type-grants/`.
+**Scope type grants.** Withdrawn from 9.0.0 (CC-288): a grant of every scope of a resource type returns as an additive change in
+a 9.x release. Until then a write in the cloud needs a scope of the mapping as everywhere else; GitLab.com and Jira Cloud in the
+cloud catalog go through the connector hub, whose tools have no resource of a type with `scopePattern`, so their writes are decided
+by group, risk and the confirmation level.
 
 **Systems of the connector hub.** The broker adapter `hub` takes a connector of the connector hub: `user-oauth` and `user-secret` only,
 the OAuth profile of the provider, an extended whoami and connection parameters (`host-label`, `origin`, `client-id`), see
@@ -1807,7 +1799,7 @@ handlers require an `X-XSRF-TOKEN` header equal to the `__Host-XSRF-TOKEN` cooki
 | `fixtures/` | - | not vectors: the neutral Notes fragment (`notes/`: schema, `resource-types.json`, policies) and the scope mappings that the Cedar vectors run on; the Jira fragment is `cedar/examples/systems/jira` |
 | `return-paths/` | 35 | `returnPath` of C4/C12 (CC-032); since 3.0.0 without the prefixes `/api`, `/s`, `/v`, `/.well-known`, since 5.0.0 also `/mcp` (CC-169; `/f/` is free) and without `.`/`..` segments and the semicolon, which servers read as a path parameter (CC-099) |
 | `entity-builder/` | 73 | builder input (with the declarations and the scope mapping) -> Cedar entities and context, errors included (CC-233) |
-| `policy-decisions/` | 74 | Cedar decisions: gateway vectors on `cedar/platform` and the example overrides, server vectors on the fragments of Jira and Notes, including the scope hierarchy, credential type and scope type grants |
+| `policy-decisions/` | 66 | Cedar decisions: gateway vectors on `cedar/platform` and the example overrides, server vectors on the fragments of Jira and Notes, including the scope hierarchy and credential type |
 | `result-filter/` | 5 | result filtering and query limiting (CC-036) |
 | `resource-checks/` | 7 | every value of every `resourceRef` evaluated (CC-061) |
 | `resource-ids/` | 16 | `idPattern` and `scopePattern` of the declarations, including the former built-in systems (CC-056, CC-074) |
@@ -1858,7 +1850,6 @@ handlers require an `X-XSRF-TOKEN` header equal to the `__Host-XSRF-TOKEN` cooki
 | `description-change/` | 29 | whether the gateway approves a pending definition that differs only in `title` or `description`, with both hashes (`descriptionChangeDecision`; twin `DescriptionChange`) |
 | `registry-list/` | 9 | `riskHint` and `riskLowered` of a pending entry of a foreign server in the admin list (`foreignListEntry`) |
 | `implicit-groups/` | 14 | the groups the gateway adds from the configuration to a human (`kind: groups`) and the start-up check (`kind: config`) |
-| `scope-type-grants/` | 9 | a write of the scope type grants (`kind: write`) and the grants the gateway applies per profile (`kind: applied`) |
 | `foreign-schema-flatten/` | 7 | the flattening of a foreign `inputSchema` by the connector as adapter 2.x did, which keeps `definitionHash` (`flattenForeignSchema`) |
 | `foreign-server/` | 63 | `createForeignServer`, `updateForeignServer`, `updateServer`, `deleteServer`, `refreshServer`, the view, the approval of the leg to the foreign server and `adoptServer` |
 

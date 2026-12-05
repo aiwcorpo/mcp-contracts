@@ -111,7 +111,7 @@ info:
 
     **Fresh MFA (7.0.0).** The gateway itself checks the freshness of the admin token: `auth_time` not older than `adminMfaMaxAge` seconds (300 unless an administrator widened it within the bounds of `getSecuritySettings`; the window in force before a write is the one that write is checked with) AND proof of MFA in the token: `acr` in a list of MFA levels or `amr` containing one of `mfa`, `otp`, `hwk`, `totp` (both lists are configuration of the receiver); `auth_time` alone is not enough, because a fresh password-only login passes it. A token without either proof is not fresh, and the answer is `401 step_up_required`
     (the BFF asks for the step-up first, but the gateway never relies on that). It applies to the operations that widen access or
-    change where traffic goes: `approveServerPolicies`, `putScopeMapping`, `putScopeTypeGrants`, `deleteOverride`, `putOverride` when it replaces an override (`If-Match`: a weaker text widens access like a delete; a create with `If-None-Match: *` needs no fresh MFA), `createServer`, `approveServerConnection`, `deleteServer`, `deleteServerKillSwitch`, `deleteToolKillSwitch`, `deleteResourceKillSwitch`, `deletePromptKillSwitch`, `deleteAgentClientKillSwitch`, `createAgentClient`, `updateAgentClient`, `recordAgentClientKeyRotation`, `deleteAgentClient`, `approveTool` when the body has `acceptRiskLowering: true` (a plain approval needs no fresh MFA) and
+    change where traffic goes: `approveServerPolicies`, `putScopeMapping`, `deleteOverride`, `putOverride` when it replaces an override (`If-Match`: a weaker text widens access like a delete; a create with `If-None-Match: *` needs no fresh MFA), `createServer`, `approveServerConnection`, `deleteServer`, `deleteServerKillSwitch`, `deleteToolKillSwitch`, `deleteResourceKillSwitch`, `deletePromptKillSwitch`, `deleteAgentClientKillSwitch`, `createAgentClient`, `updateAgentClient`, `recordAgentClientKeyRotation`, `deleteAgentClient`, `approveTool` when the body has `acceptRiskLowering: true` (a plain approval needs no fresh MFA) and
     `updateServer` unless the body only sets `enabled: false` (taking a server out of service is never blocked by the check), and `putConfirmationLevel` when it lowers the effective level of the caller (raising needs none), `putSecuritySettings` when the document loosens anything (a larger `adminMfaMaxAge`, a lower `confirmationFloor` or `confirmationDefault`, `confirmationUserChoice` or `autoAcceptDescriptionChanges` turned on, `requireMfaForAllApprovals` turned off; tightening needs none), `deleteToolAlwaysConfirm`, and with `requireMfaForAllApprovals` on also every plain `approveTool`, `approveResource`, `approveResourceTemplate` and `approvePrompt`. Putting a kill switch needs none (the switch of a resource, of a prompt and the suspension of an agent included): an incident does not wait for a second factor. A refused call is audited as `admin_change` with reason `step_up_required`, outcome `denied`.
 
     **Malformed input (7.0.0).** Malformed input is `400 invalid_request`: an `If-Match` or `If-None-Match` that is not a well-formed value, and a path id that does not match its pattern (never `404`). A well-formed id that names nothing is `404` (a delete of a system that has none is `204`), and a well-formed `If-Match` that is stale is `412`.
@@ -2860,132 +2860,6 @@ paths:
                 required:
                   value:
                     error: precondition_required
-  /admin/v1/policy/scope-type-grants:
-    get:
-      tags: [policy]
-      operationId: getScopeTypeGrants
-      x-allowed-client-cn: [mcp-portal-bff]
-      summary: Which group holds every scope of a resource type (admin, profile cloud).
-      description: |
-        Administrator data stored by the gateway apart from the scope mapping (since 9.0.0). An entry gives the members of a group
-        the type scope of each listed resource type: every resource of that type, decided by the target system with the user's own
-        credential. It applies only to a human calling with `user-oauth` or `user-secret`; never to an agent, a delegated principal,
-        a service account or `token-exchange`. It is not a scope id (`ResourceScopeId` has no form for it) and is not part of
-        `ScopeMappingDocument`, so neither a mapping write nor the removal of stale mapping entries after a policy approval touches it.
-        An entry for a type that no registered server declares is kept and ignored. In the profile enterprise a document stored
-        earlier (under the profile cloud) is ignored: the gateway neither applies it nor sends it to servers (`appliedScopeTypeGrants`
-        in `scripts/lib/scope-type-grants.mjs`, vector `scope-type-grants/applied-enterprise-ignores-stored`). A grant to a group that
-        the gateway adds as an implicit group (for example `mcp-jira-write`) gives every user of the cloud every resource of the type.
-        Reference `scopeTypeGrants` in `scripts/lib/entity-builder.mjs`, vectors `policy-decisions/gw-scope-type-grant-*`,
-        `srv-scope-type-grant-*` and `scope-type-grants/`.
-      security:
-        - mtls: []
-          bffUserToken: []
-      responses:
-        '200':
-          description: The document; empty in the profile enterprise, where it cannot be written.
-          headers:
-            ETag:
-              $ref: '#/components/headers/DocumentETag'
-          content:
-            application/json:
-              schema:
-                $ref: '#/components/schemas/ScopeTypeGrantsDocument'
-              examples:
-                cloud:
-                  value:
-                    scopeTypeGrants:
-                      - group: mcp-gitlab-write
-                        types: [GitLab::Group, GitLab::Project]
-                      - group: mcp-jira-write
-                        types: [Jira::Project]
-        '401':
-          $ref: '#/components/responses/Unauthenticated'
-        '403':
-          $ref: '#/components/responses/Forbidden'
-    put:
-      tags: [policy]
-      operationId: putScopeTypeGrants
-      x-allowed-client-cn: [mcp-portal-bff]
-      summary: Replace the scope type grants (group mcp-platform-admin, fresh MFA, profile cloud).
-      description: |
-        Replaces the whole document. A grant widens access, so the write needs a fresh MFA like the other changes of the
-        administrator (`401` with a step-up challenge otherwise) and `If-Match`. In the profile enterprise every write is
-        `422 scope_type_grants_rejected` with reason `scope_type_grants_not_allowed`, also an empty document. A type must be declared
-        by a registered server and have a `scopePattern` (`unknown_resource_type`, `scope_not_grantable`); a group starts with `mcp-`
-        (`group_not_grantable`; never stored and skipped later) and is listed once (`group_duplicate`). Reference
-        `scopeTypeGrantsWriteDecision` in `scripts/lib/scope-type-grants.mjs`, vectors `scope-type-grants/write-*`. A successful write raises the revision of the policy data and is audited as `admin_change` with reason
-        `scope_type_grants_changed`, the groups and types added and removed in the event.
-      security:
-        - mtls: []
-          bffUserToken: []
-      parameters:
-        - $ref: '#/components/parameters/IfMatch'
-      requestBody:
-        required: true
-        content:
-          application/json:
-            schema:
-              $ref: '#/components/schemas/ScopeTypeGrantsDocument'
-            examples:
-              jira:
-                value:
-                  scopeTypeGrants:
-                    - group: mcp-jira-write
-                      types: [Jira::Project]
-      responses:
-        '200':
-          description: Stored; the body is the new document.
-          headers:
-            ETag:
-              $ref: '#/components/headers/DocumentETag'
-          content:
-            application/json:
-              schema:
-                $ref: '#/components/schemas/ScopeTypeGrantsDocument'
-              examples:
-                jira:
-                  value:
-                    scopeTypeGrants:
-                      - group: mcp-jira-write
-                        types: [Jira::Project]
-        '400':
-          $ref: '#/components/responses/BadRequest'
-        '401':
-          $ref: '#/components/responses/StepUpOrUnauthenticated'
-        '403':
-          $ref: '#/components/responses/Forbidden'
-        '412':
-          description: '`If-Match` is not the ETag of the stored document; read it again.'
-          content:
-            application/json:
-              schema:
-                $ref: '#/components/schemas/Error'
-              examples:
-                stale:
-                  value:
-                    error: precondition_failed
-        '422':
-          description: The profile does not allow grants, a type is not declared or not grantable, a group is outside mcp- or is listed twice.
-          content:
-            application/json:
-              schema:
-                $ref: '#/components/schemas/ScopeTypeGrantsRejected'
-              examples:
-                enterprise:
-                  value:
-                    error: scope_type_grants_rejected
-                    reason: scope_type_grants_not_allowed
-        '428':
-          description: '`If-Match` is missing.'
-          content:
-            application/json:
-              schema:
-                $ref: '#/components/schemas/Error'
-              examples:
-                required:
-                  value:
-                    error: precondition_required
   /admin/v1/me/confirmation-level:
     get:
       tags: [confirmations]
@@ -5226,49 +5100,6 @@ components:
       properties:
         error:
           const: scope_mapping_rejected
-        reason:
-          type: string
-          pattern: '^[a-z][a-z0-9_]*$'
-        message:
-          type: string
-          maxLength: 500
-      additionalProperties: false
-    ScopeTypeGrantEntry:
-      type: object
-      required: [group, types]
-      properties:
-        group:
-          description: A group of C9. Only a group starting with mcp- can hold a grant; any other name is 422 group_not_grantable.
-          type: string
-          minLength: 1
-          maxLength: 255
-          pattern: '^[A-Za-z0-9][A-Za-z0-9._-]*$'
-        types:
-          type: array
-          minItems: 1
-          maxItems: 64
-          uniqueItems: true
-          items:
-            $ref: '../schemas/common.schema.json#/$defs/ResourceType'
-      additionalProperties: false
-    ScopeTypeGrantsDocument:
-      type: object
-      description: Groups that hold every scope of the listed resource types (profile cloud only). A group is listed once.
-      required: [scopeTypeGrants]
-      properties:
-        scopeTypeGrants:
-          type: array
-          maxItems: 500
-          items:
-            $ref: '#/components/schemas/ScopeTypeGrantEntry'
-      additionalProperties: false
-    ScopeTypeGrantsRejected:
-      type: object
-      description: 422 of a write of the scope type grants. Known reasons are scope_type_grants_not_allowed (profile enterprise), unknown_resource_type, scope_not_grantable, group_not_grantable and group_duplicate.
-      required: [error]
-      properties:
-        error:
-          const: scope_type_grants_rejected
         reason:
           type: string
           pattern: '^[a-z][a-z0-9_]*$'

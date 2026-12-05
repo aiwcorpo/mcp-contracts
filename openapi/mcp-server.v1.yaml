@@ -729,17 +729,6 @@ components:
           type: array
           items:
             $ref: 'gateway-admin.v1.yaml#/components/schemas/ScopeMappingEntry'
-        scopeTypeGrants:
-          description: |
-            Scope type grants of the installation (profile cloud, since 9.0.0), only the types of the namespace of the receiving server;
-            groups without one are left out. The server passes them to its entity builder (`EntityBuilder.withScopeTypeGrants`). The
-            object is closed, so the gateway sends the field only when it is not empty and only to a server whose approved manifest has
-            `contractsVersion` 9.0.0 or higher; for any other server it leaves the field out, and the grant does not reach that server
-            (its writes stay bound to the scope mapping). Trust model: under a grant the platform no longer limits a write to granted
-            resources; the target system authorizes it with the user's own credential and the user's rights there.
-          type: array
-          items:
-            $ref: 'gateway-admin.v1.yaml#/components/schemas/ScopeTypeGrantEntry'
         allowedClients:
           description: Values of `azp` that may call (MCP_ALLOWED_CLIENTS of the gateway); checked in code before Cedar.
           type: array

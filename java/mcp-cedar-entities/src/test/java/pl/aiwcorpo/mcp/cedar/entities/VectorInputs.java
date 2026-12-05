@@ -53,15 +53,6 @@ final class VectorInputs {
         if (input.has("credentialType")) {
             builder = builder.withCredentialType(input.get("credentialType").asText());
         }
-        if (vector.has("scopeTypeGrants")) {
-            Map<String, List<String>> grants = new java.util.TreeMap<>();
-            vector.get("scopeTypeGrants").forEach(entry -> {
-                List<String> granted = new ArrayList<>();
-                entry.get("types").forEach(t -> granted.add(t.asText()));
-                grants.put(entry.get("group").asText(), granted);
-            });
-            builder = builder.withScopeTypeGrants(grants);
-        }
         return switch (level) {
             case "gateway-resource" -> builder.forResourceRead(caller, resourceDescriptor(input.get("resource")), values(input));
             case "gateway-prompt" -> builder.forPromptGet(caller, promptDescriptor(input.get("prompt")));

@@ -6,7 +6,7 @@
 import { mkdirSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
 import { path } from './lib/contracts.mjs';
 import {
-  build as buildEntities, scopeTypeGrants, BuilderError, dashPrefixes, loadResourceTypes, pathPrefixes, scopeMapping, validId, validScopeLocalId,
+  build as buildEntities, BuilderError, dashPrefixes, loadResourceTypes, pathPrefixes, scopeMapping, validId, validScopeLocalId,
 } from './lib/entity-builder.mjs';
 
 const JIRA = 'cedar/examples/systems/jira/resource-types.json';
@@ -38,7 +38,6 @@ const SUB = {
   notesOpsOnly: 'b1a7c0de-0000-4000-8000-00000000000e',
   wikiWriter: 'b1a7c0de-0000-4000-8000-000000000012',
   wikiReader: 'b1a7c0de-0000-4000-8000-000000000013',
-  cloudWriter: 'b1a7c0de-0000-4000-8000-000000000014',
 };
 const caller = (name, grp, extra = {}) => ({ sub: SUB[name], usr: name.toLowerCase(), grp, azp: 'claude-code', ...extra });
 const users = {
@@ -133,9 +132,9 @@ const registry = (paths) => {
   return registries.get(key);
 };
 const mappingFor = (types, mappingPath) => scopeMapping(types, JSON.parse(readFileSync(path(mappingPath), 'utf8')));
-const buildFor = (level, input, { resourceTypes = [JIRA, NOTES], scopeMappingPath = MAPPING, grants } = {}) => {
+const buildFor = (level, input, { resourceTypes = [JIRA, NOTES], scopeMappingPath = MAPPING } = {}) => {
   const types = registry(resourceTypes);
-  return buildEntities(level, input, types, mappingFor(types, scopeMappingPath), scopeTypeGrants(grants));
+  return buildEntities(level, input, types, mappingFor(types, scopeMappingPath));
 };
 
 // ---------- entity builder ----------
@@ -343,17 +342,17 @@ const NOTES_AGENT_FRAGMENT = { namespace: 'Notes', schema: 'test-vectors/fixture
 const NOTES_FRAGMENT = { namespace: 'Notes', schema: 'test-vectors/fixtures/notes/schema.cedarschema', policies: ['test-vectors/fixtures/notes'], platformServer: true };
 const GATEWAY_POLICIES = { schema: null, policies: ['cedar/platform', 'cedar/examples/overrides'] };
 let decisionCount = 0;
-const decision = (name, description, level, rawInput, expected, { covers = [], adjustment, policies, grants } = {}) => {
+const decision = (name, description, level, rawInput, expected, { covers = [], adjustment, policies } = {}) => {
   // A server always knows its credential type (CC-136); a vector that does not name one runs with a user credential.
   const input = level === 'server' && !('credentialType' in rawInput) ? { ...rawInput, credentialType: 'user-oauth' } : rawInput;
-  const built = buildFor(level, input, { grants });
+  const built = buildFor(level, input);
   decisionCount++;
   write('policy-decisions', name, {
     description,
     covers,
     policies: policies ?? (level.startsWith('gateway') ? GATEWAY_POLICIES : (input.resource.type.startsWith('Notes::') ? NOTES_FRAGMENT : JIRA_FRAGMENT)),
     // How request and entities were produced; implementations can rebuild them from this input.
-    builder: { level, resourceTypes: [JIRA, NOTES], scopeMapping: MAPPING, ...(grants && { scopeTypeGrants: grants }), input, ...(adjustment && { adjustment }) },
+    builder: { level, resourceTypes: [JIRA, NOTES], scopeMapping: MAPPING, input, ...(adjustment && { adjustment }) },
     request: {
       principal: built.principal, action: built.action, resource: built.resource,
       context: Object.fromEntries(Object.entries(built.context).filter(([k]) => !(adjustment === 'remove-refs' && k === 'refs') && !(adjustment === 'remove-principal-type' && k === 'principalType'))),
@@ -459,35 +458,6 @@ decision('server-read-resource-typed-variable', 'Server, resources/read: read is
 decision('server-agent-context-reaches-fragment', 'The server context carries principalType, so a policy of the fragment can tell an agent from a human (CC-263).', 'server',
   { caller: users.agentNotesReader(), tool: tools.getFolder, arguments: { folderPath: 'team' }, resource: folder('team') },
   deny('notes-agent-no-folder'), { covers: ['forbid_overrides_permit'], policies: NOTES_AGENT_FRAGMENT });
-
-// Scope type grants (cloud profile): every project of a type for a human calling with a credential of their own.
-{
-  const cloudWriter = () => caller('cloudWriter', ['mcp-jira-read', 'mcp-jira-write']);
-  const grants = [{ group: 'mcp-jira-write', types: ['Jira::Project'] }];
-  decision('gw-scope-type-grant-write-allowed', 'A scope type grant of Jira::Project to mcp-jira-write: a create in any project passes the early check with a user credential.', 'gateway',
-    { caller: cloudWriter(), tool: tools.createIssue, arguments: { projectKey: 'DEF' }, credentialType: 'user-oauth' }, allow('platform-call-by-group'), { grants });
-  decision('gw-scope-type-grant-service-account-denied', 'The same grant does not count for a service account: the early check refuses.', 'gateway',
-    { caller: cloudWriter(), tool: tools.createIssue, arguments: { projectKey: 'DEF' }, credentialType: 'service-account' }, deny('platform-call-write-outside-scope'),
-    { covers: ['forbid_overrides_permit'], grants });
-  decision('gw-scope-type-grant-without-credential-type-denied', 'Without a credential type the grant does not count (fail closed).', 'gateway',
-    { caller: cloudWriter(), tool: tools.createIssue, arguments: { projectKey: 'DEF' } }, deny('platform-call-write-outside-scope'),
-    { covers: ['forbid_overrides_permit'], grants });
-  decision('gw-scope-type-grant-other-group-denied', 'A grant to a group the user is not in gives nothing.', 'gateway',
-    { caller: cloudWriter(), tool: tools.createIssue, arguments: { projectKey: 'DEF' }, credentialType: 'user-oauth' }, deny('platform-call-write-outside-scope'),
-    { covers: ['forbid_overrides_permit'], grants: [{ group: 'mcp-jira-ops', types: ['Jira::Project'] }] });
-  decision('gw-scope-type-grant-undeclared-type-skipped', 'A grant of a type no registered server declares is skipped, not an error, and gives nothing.', 'gateway',
-    { caller: cloudWriter(), tool: tools.createIssue, arguments: { projectKey: 'DEF' }, credentialType: 'user-oauth' }, deny('platform-call-write-outside-scope'),
-    { covers: ['forbid_overrides_permit'], grants: [{ group: 'mcp-jira-write', types: ['Wiki::Space'] }] });
-  decision('gw-scope-type-grant-agent-denied', 'An agent never gets the grant, whatever the credential type.', 'gateway',
-    { caller: caller('cloudWriter', ['mcp-jira-read', 'mcp-jira-write'], { pty: 'agent' }), tool: tools.createIssue, arguments: { projectKey: 'DEF' }, credentialType: 'user-oauth' },
-    deny('platform-call-write-outside-scope'), { covers: ['forbid_overrides_permit'], grants });
-  decision('srv-scope-type-grant-update-allowed', 'Server: with the grant the issue carries the type scope Jira::Project, so principal in resource.scopes holds for any project.', 'server',
-    { caller: cloudWriter(), tool: tools.updateIssue, arguments: { issueKey: 'DEF-1' }, credentialType: 'user-oauth', resource: issue('DEF-1', 'DEF', 'Software') },
-    allow('jira-update-issue-in-scope'), { grants });
-  decision('srv-scope-type-grant-restricted-denied', 'Server: the grant does not lift the restricted rule of the platform.', 'server',
-    { caller: cloudWriter(), tool: tools.updateIssue, arguments: { issueKey: 'HR-1' }, credentialType: 'user-oauth', resource: issue('HR-1', 'HR', 'Restricted') },
-    deny('platform-jira-restricted-issue-by-project'), { covers: ['restricted', 'forbid_overrides_permit'], grants });
-}
 
 decision('srv-jira-read-allowed', 'Server: reader reads an issue of an ordinary project.', 'server',
   { caller: users.reader(), tool: tools.getIssue, arguments: { issueKey: 'ABC-1' }, resource: issue('ABC-1', 'ABC', 'Software') }, allow('jira-read'));

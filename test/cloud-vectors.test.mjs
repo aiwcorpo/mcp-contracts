@@ -9,7 +9,6 @@ import { foreignListEntry } from '../scripts/lib/registry-approval.mjs';
 import { implicitGroups, implicitGroupsConfigDecision } from '../scripts/lib/implicit-groups.mjs';
 import { inputSchemaViolations } from '../scripts/lib/manifest-rules.mjs';
 import { flattenForeignSchema } from '../scripts/lib/foreign-catalog.mjs';
-import { appliedScopeTypeGrants, scopeTypeGrantsWriteDecision } from '../scripts/lib/scope-type-grants.mjs';
 
 const json = (value) => JSON.parse(JSON.stringify(value));
 const run = (dir, table) => {
@@ -72,13 +71,6 @@ test('implicit-groups vectors: an agent or a delegated call never gets implicit 
 
 test('foreign-schema-flatten vectors: the flattening of adapter 2.x that keeps definitionHash', () => {
   run('foreign-schema-flatten', (input) => flattenForeignSchema(input.schema));
-});
-
-test('scope-type-grants vectors: the write of the document and what the gateway applies', () => {
-  const vectors = run('scope-type-grants', { write: scopeTypeGrantsWriteDecision, applied: appliedScopeTypeGrants });
-  for (const { name, data } of vectors.filter((v) => v.data.kind === 'applied' && v.data.input.profile !== 'cloud')) {
-    assert.deepEqual(data.expected.scopeTypeGrants, [], name);
-  }
 });
 
 test('the input schema rule allows bounded maps and unions and nothing wider', () => {

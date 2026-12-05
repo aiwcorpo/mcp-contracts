@@ -772,17 +772,6 @@ components:
           type: array
           items:
             $ref: "#/components/schemas/ScopeMappingEntry"
-        scopeTypeGrants:
-          description: |
-            Scope type grants of the installation (profile cloud, since 9.0.0), only the types of the namespace of the receiving server;
-            groups without one are left out. The server passes them to its entity builder (`EntityBuilder.withScopeTypeGrants`). The
-            object is closed, so the gateway sends the field only when it is not empty and only to a server whose approved manifest has
-            `contractsVersion` 9.0.0 or higher; for any other server it leaves the field out, and the grant does not reach that server
-            (its writes stay bound to the scope mapping). Trust model: under a grant the platform no longer limits a write to granted
-            resources; the target system authorizes it with the user's own credential and the user's rights there.
-          type: array
-          items:
-            $ref: "#/components/schemas/ScopeTypeGrantEntry"
         allowedClients:
           description: Values of `azp` that may call (MCP_ALLOWED_CLIENTS of the gateway); checked in code before Cedar.
           type: array
@@ -1441,26 +1430,6 @@ components:
           uniqueItems: true
           items:
             $ref: "#/components/schemas/ResourceScopeId"
-      additionalProperties: false
-    ScopeTypeGrantEntry:
-      type: object
-      required:
-        - group
-        - types
-      properties:
-        group:
-          description: A group of C9. Only a group starting with mcp- can hold a grant; any other name is 422 group_not_grantable.
-          type: string
-          minLength: 1
-          maxLength: 255
-          pattern: ^[A-Za-z0-9][A-Za-z0-9._-]*$
-        types:
-          type: array
-          minItems: 1
-          maxItems: 64
-          uniqueItems: true
-          items:
-            $ref: "#/components/schemas/ResourceType"
       additionalProperties: false
     AgentClientId:
       description: "Identity of an autonomous agent in the registry of the gateway (CC-266): the client_id of the agent in the IdP, always with the agent- prefix."
