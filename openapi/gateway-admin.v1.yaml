@@ -111,8 +111,8 @@ info:
 
     **Fresh MFA (7.0.0).** The gateway itself checks the freshness of the admin token: `auth_time` not older than 300 seconds AND proof of MFA in the token: `acr` in a list of MFA levels or `amr` containing one of `mfa`, `otp`, `hwk`, `totp` (both lists are configuration of the receiver); `auth_time` alone is not enough, because a fresh password-only login passes it. A token without either proof is not fresh, and the answer is `401 step_up_required`
     (the BFF asks for the step-up first, but the gateway never relies on that). It applies to the operations that widen access or
-    change where traffic goes: `approveServerPolicies`, `putScopeMapping`, `deleteOverride`, `putOverride` when it replaces an override (`If-Match`: a weaker text widens access like a delete; a create with `If-None-Match: *` needs no fresh MFA), `createServer`, `approveServerConnection`, `deleteServer`, `deleteServerKillSwitch`, `deleteToolKillSwitch`, `deleteResourceKillSwitch`, `deletePromptKillSwitch`, `deleteAgentClientKillSwitch`, `createAgentClient`, `updateAgentClient`, `recordAgentClientKeyRotation`, `deleteAgentClient` (CC-265, CC-266), `approveTool` when the body has `acceptRiskLowering: true` (a plain approval needs no fresh MFA) and
-    `updateServer` unless the body only sets `enabled: false` (taking a server out of service is never blocked by the check). Putting a kill switch needs none (the switch of a resource, of a prompt and the suspension of an agent included): an incident does not wait for a second factor. A refused call is audited as `admin_change` with reason `step_up_required`, outcome `denied`.
+    change where traffic goes: `approveServerPolicies`, `putScopeMapping`, `putScopeTypeGrants`, `deleteOverride`, `putOverride` when it replaces an override (`If-Match`: a weaker text widens access like a delete; a create with `If-None-Match: *` needs no fresh MFA), `createServer`, `approveServerConnection`, `deleteServer`, `deleteServerKillSwitch`, `deleteToolKillSwitch`, `deleteResourceKillSwitch`, `deletePromptKillSwitch`, `deleteAgentClientKillSwitch`, `createAgentClient`, `updateAgentClient`, `recordAgentClientKeyRotation`, `deleteAgentClient`, `approveTool` when the body has `acceptRiskLowering: true` (a plain approval needs no fresh MFA) and
+    `updateServer` unless the body only sets `enabled: false` (taking a server out of service is never blocked by the check), and `putConfirmationLevel` when it lowers the effective level of the caller (raising needs none). Putting a kill switch needs none (the switch of a resource, of a prompt and the suspension of an agent included): an incident does not wait for a second factor. A refused call is audited as `admin_change` with reason `step_up_required`, outcome `denied`.
 
     **Malformed input (7.0.0).** Malformed input is `400 invalid_request`: an `If-Match` or `If-None-Match` that is not a well-formed value, and a path id that does not match its pattern (never `404`). A well-formed id that names nothing is `404` (a delete of a system that has none is `204`), and a well-formed `If-Match` that is stale is `412`.
 
@@ -2857,6 +2857,241 @@ paths:
                 required:
                   value:
                     error: precondition_required
+  /admin/v1/policy/scope-type-grants:
+    get:
+      tags: [policy]
+      operationId: getScopeTypeGrants
+      x-allowed-client-cn: [mcp-portal-bff]
+      summary: Which group holds every scope of a resource type (admin, profile cloud).
+      description: |
+        Administrator data stored by the gateway apart from the scope mapping (since 9.0.0). An entry gives the members of a group
+        the type scope of each listed resource type: every resource of that type, decided by the target system with the user's own
+        credential. It applies only to a human calling with `user-oauth` or `user-secret`; never to an agent, a delegated principal,
+        a service account or `token-exchange`. It is not a scope id (`ResourceScopeId` has no form for it) and is not part of
+        `ScopeMappingDocument`, so neither a mapping write nor the removal of stale mapping entries after a policy approval touches it.
+        An entry for a type that no registered server declares is kept and ignored. In the profile enterprise a document stored
+        earlier (under the profile cloud) is ignored: the gateway neither applies it nor sends it to servers (`appliedScopeTypeGrants`
+        in `scripts/lib/scope-type-grants.mjs`, vector `scope-type-grants/applied-enterprise-ignores-stored`). A grant to a group that
+        the gateway adds as an implicit group (for example `mcp-jira-write`) gives every user of the cloud every resource of the type.
+        Reference `scopeTypeGrants` in `scripts/lib/entity-builder.mjs`, vectors `policy-decisions/gw-scope-type-grant-*`,
+        `srv-scope-type-grant-*` and `scope-type-grants/`.
+      security:
+        - mtls: []
+          bffUserToken: []
+      responses:
+        '200':
+          description: The document; empty in the profile enterprise, where it cannot be written.
+          headers:
+            ETag:
+              $ref: '#/components/headers/DocumentETag'
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ScopeTypeGrantsDocument'
+              examples:
+                cloud:
+                  value:
+                    scopeTypeGrants:
+                      - group: mcp-gitlab-write
+                        types: [GitLab::Group, GitLab::Project]
+                      - group: mcp-jira-write
+                        types: [Jira::Project]
+        '401':
+          $ref: '#/components/responses/Unauthenticated'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+    put:
+      tags: [policy]
+      operationId: putScopeTypeGrants
+      x-allowed-client-cn: [mcp-portal-bff]
+      summary: Replace the scope type grants (group mcp-platform-admin, fresh MFA, profile cloud).
+      description: |
+        Replaces the whole document. A grant widens access, so the write needs a fresh MFA like the other changes of the
+        administrator (`401` with a step-up challenge otherwise) and `If-Match`. In the profile enterprise every write is
+        `422 scope_type_grants_rejected` with reason `scope_type_grants_not_allowed`, also an empty document. A type must be declared
+        by a registered server and have a `scopePattern` (`unknown_resource_type`, `scope_not_grantable`); a group starts with `mcp-`
+        (`group_not_grantable`; never stored and skipped later) and is listed once (`group_duplicate`). Reference
+        `scopeTypeGrantsWriteDecision` in `scripts/lib/scope-type-grants.mjs`, vectors `scope-type-grants/write-*`. A successful write raises the revision of the policy data and is audited as `admin_change` with reason
+        `scope_type_grants_changed`, the groups and types added and removed in the event.
+      security:
+        - mtls: []
+          bffUserToken: []
+      parameters:
+        - $ref: '#/components/parameters/IfMatch'
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/ScopeTypeGrantsDocument'
+            examples:
+              jira:
+                value:
+                  scopeTypeGrants:
+                    - group: mcp-jira-write
+                      types: [Jira::Project]
+      responses:
+        '200':
+          description: Stored; the body is the new document.
+          headers:
+            ETag:
+              $ref: '#/components/headers/DocumentETag'
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ScopeTypeGrantsDocument'
+              examples:
+                jira:
+                  value:
+                    scopeTypeGrants:
+                      - group: mcp-jira-write
+                        types: [Jira::Project]
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '401':
+          $ref: '#/components/responses/StepUpOrUnauthenticated'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '412':
+          description: '`If-Match` is not the ETag of the stored document; read it again.'
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+              examples:
+                stale:
+                  value:
+                    error: precondition_failed
+        '422':
+          description: The profile does not allow grants, a type is not declared or not grantable, a group is outside mcp- or is listed twice.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ScopeTypeGrantsRejected'
+              examples:
+                enterprise:
+                  value:
+                    error: scope_type_grants_rejected
+                    reason: scope_type_grants_not_allowed
+        '428':
+          description: '`If-Match` is missing.'
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+              examples:
+                required:
+                  value:
+                    error: precondition_required
+  /admin/v1/me/confirmation-level:
+    get:
+      tags: [confirmations]
+      operationId: getConfirmationLevel
+      x-allowed-client-cn: [mcp-portal-bff]
+      summary: The confirmation policy of the installation and the level of the calling user.
+      description: |
+        Since 9.0.0. `floor`, `default` and `userChoice` come from the configuration of the gateway (`MCP_CONFIRMATION_FLOOR`,
+        `MCP_CONFIRMATION_DEFAULT`, `MCP_CONFIRMATION_USER_CHOICE`; defaults from the profile: enterprise `writes`, `writes`, false;
+        cloud `destructive`, `destructive`, true). The floor of the profile cloud is at least `destructive`: the gateway does not start
+        with `MCP_CONFIRMATION_FLOOR=none` there (`confirmation_floor_below_minimum`); an operation that writes the floor (none in 9.0.0)
+        answers it as `422` with the body `ConfirmationFloorBelowMinimum` of `common.schema.json`, which carries the minimum of the
+        profile (`{"error": "confirmation_floor_below_minimum", "minimum": "destructive"}`). Enterprise reaches `none` only with explicit
+        `MCP_CONFIRMATION_FLOOR=none` and `MCP_CONFIRMATION_DEFAULT=none` of the operator. `userLevel` is the stored choice or null; `effectiveLevel` is the higher of
+        `floor` and the choice, or `default` without one. Reference `scripts/lib/confirmation-level.mjs`, vectors `confirmation-level/`.
+      security:
+        - mtls: []
+          bffUserToken: []
+      responses:
+        '200':
+          description: The policy and the level of the user.
+          headers:
+            Cache-Control:
+              $ref: '#/components/headers/NoStore'
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ConfirmationLevelView'
+              examples:
+                cloud:
+                  value:
+                    floor: destructive
+                    default: destructive
+                    userChoice: true
+                    userLevel: null
+                    effectiveLevel: destructive
+        '401':
+          $ref: '#/components/responses/Unauthenticated'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+    put:
+      tags: [confirmations]
+      operationId: putConfirmationLevel
+      x-allowed-client-cn: [mcp-portal-bff]
+      summary: Set the level of the calling user (only up from the floor; lowering needs a fresh step-up).
+      description: |
+        Without `userChoice` the answer is `409 confirmation_level_fixed`. A level below `floor` is `422 confirmation_level_below_floor`.
+        A level that makes the effective level lower than the current one (also `null`, which falls back to `default`) needs a fresh
+        MFA (`401 step_up_required` otherwise, see Fresh MFA); raising needs nothing. The change is audited as `admin_change` with reason
+        `confirmation_level_changed` and the old and new level. The new level applies to the next `tools/call`; a client that holds
+        an older `tools/list` sees `confirmation_code` added or gone after it lists again. The offboarding purge removes the stored
+        level.
+      security:
+        - mtls: []
+          bffUserToken: []
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/ConfirmationLevelRequest'
+            examples:
+              raise:
+                value:
+                  level: writes
+      responses:
+        '200':
+          description: Stored.
+          headers:
+            Cache-Control:
+              $ref: '#/components/headers/NoStore'
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ConfirmationLevelView'
+              examples:
+                raised:
+                  value:
+                    floor: destructive
+                    default: destructive
+                    userChoice: true
+                    userLevel: writes
+                    effectiveLevel: writes
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '401':
+          $ref: '#/components/responses/StepUpOrUnauthenticated'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '409':
+          description: The installation does not let users choose.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+              examples:
+                fixed:
+                  value:
+                    error: confirmation_level_fixed
+        '422':
+          description: Below the floor of the installation.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+              examples:
+                below:
+                  value:
+                    error: confirmation_level_below_floor
   /admin/v1/policy/overrides:
     get:
       tags: [policy]
@@ -4731,6 +4966,76 @@ components:
         message:
           type: string
           maxLength: 500
+      additionalProperties: false
+    ScopeTypeGrantEntry:
+      type: object
+      required: [group, types]
+      properties:
+        group:
+          description: A group of C9. Only a group starting with mcp- can hold a grant; any other name is 422 group_not_grantable.
+          type: string
+          minLength: 1
+          maxLength: 255
+          pattern: '^[A-Za-z0-9][A-Za-z0-9._-]*$'
+        types:
+          type: array
+          minItems: 1
+          maxItems: 64
+          uniqueItems: true
+          items:
+            $ref: '../schemas/common.schema.json#/$defs/ResourceType'
+      additionalProperties: false
+    ScopeTypeGrantsDocument:
+      type: object
+      description: Groups that hold every scope of the listed resource types (profile cloud only). A group is listed once.
+      required: [scopeTypeGrants]
+      properties:
+        scopeTypeGrants:
+          type: array
+          maxItems: 500
+          items:
+            $ref: '#/components/schemas/ScopeTypeGrantEntry'
+      additionalProperties: false
+    ScopeTypeGrantsRejected:
+      type: object
+      description: 422 of a write of the scope type grants. Known reasons are scope_type_grants_not_allowed (profile enterprise), unknown_resource_type, scope_not_grantable, group_not_grantable and group_duplicate.
+      required: [error]
+      properties:
+        error:
+          const: scope_type_grants_rejected
+        reason:
+          type: string
+          pattern: '^[a-z][a-z0-9_]*$'
+        message:
+          type: string
+          maxLength: 500
+      additionalProperties: false
+    ConfirmationLevelView:
+      type: object
+      required: [floor, default, userChoice, userLevel, effectiveLevel]
+      properties:
+        floor:
+          $ref: '../schemas/common.schema.json#/$defs/ConfirmationLevel'
+        default:
+          $ref: '../schemas/common.schema.json#/$defs/ConfirmationLevel'
+        userChoice:
+          type: boolean
+        userLevel:
+          oneOf:
+            - $ref: '../schemas/common.schema.json#/$defs/ConfirmationLevel'
+            - type: 'null'
+        effectiveLevel:
+          $ref: '../schemas/common.schema.json#/$defs/ConfirmationLevel'
+      additionalProperties: false
+    ConfirmationLevelRequest:
+      type: object
+      required: [level]
+      properties:
+        level:
+          description: The level to store, or null to clear the choice and fall back to the default.
+          oneOf:
+            - $ref: '../schemas/common.schema.json#/$defs/ConfirmationLevel'
+            - type: 'null'
       additionalProperties: false
     OverrideId:
       description: override-<name>; the prefixes override- and platform- are reserved, so an override cannot replace a platform policy by id.

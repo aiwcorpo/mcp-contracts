@@ -1,0 +1,50 @@
+{
+  "description": "A member of plan-free gets read, write and destructive of every registered system.",
+  "kind": "groups",
+  "input": {
+    "principalType": "user",
+    "profile": "cloud",
+    "config": {
+      "enabled": true,
+      "whenMemberOf": "plan-free",
+      "risks": [
+        "read",
+        "write",
+        "destructive"
+      ],
+      "excludeSystems": []
+    },
+    "idpGroups": [
+      "plan-free"
+    ],
+    "systems": [
+      "github",
+      "jira",
+      "notes"
+    ]
+  },
+  "expected": {
+    "groups": [
+      "mcp-github-destructive",
+      "mcp-github-read",
+      "mcp-github-write",
+      "mcp-jira-destructive",
+      "mcp-jira-read",
+      "mcp-jira-write",
+      "mcp-notes-destructive",
+      "mcp-notes-read",
+      "mcp-notes-write"
+    ],
+    "implicit": [
+      "mcp-github-destructive",
+      "mcp-github-read",
+      "mcp-github-write",
+      "mcp-jira-destructive",
+      "mcp-jira-read",
+      "mcp-jira-write",
+      "mcp-notes-destructive",
+      "mcp-notes-read",
+      "mcp-notes-write"
+    ]
+  }
+}

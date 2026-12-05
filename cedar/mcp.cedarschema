@@ -1,4 +1,4 @@
-// Cedar base schema of the MCP platform (contract C7), mcp-contracts 8.0.0, empty namespace.
+// Cedar base schema of the MCP platform (contract C7), mcp-contracts 9.0.0, empty namespace.
 //
 // It names no system, server or resource type. Each MCP server brings a fragment with exactly one namespace of its
 // own (its resource types and its actions); the gateway and the starter compose this file with the fragment text
@@ -15,6 +15,8 @@
 
 // A grantable resource scope. Id "<Namespace>::<Type>/<id>", e.g. "Jira::Project/ABC". Which group grants which scope is
 // administrator data (the scope mapping served by the gateway); a group without an entry grants nothing (fail-closed).
+// Id "<Namespace>::<Type>" without a slash is the scope of every resource of that type. Only a scope type grant creates it
+// (cloud profile, never the scope mapping); the builder adds it to the scopes of a resource of that type while such a grant applies.
 entity ResourceScope;
 
 // Called UserGroup, not Group: Cedar 4 rejects a top-level Group next to a namespaced type of the same name (CC-001).
@@ -69,6 +71,7 @@ entity McpPrompt {
 // not know it can still build a request; policies guard it with `has`.
 // refs: ResourceScope ids "<Type>/<id>" built from the tool arguments (or the template variables) whose type is declared
 // earlyScopeCheck. Always present at the gateway (may be empty).
+// refTypes: the type scopes "<Type>" of the refs, present only while a scope type grant applies to the caller.
 // principalType: "user", "agent" or "delegated" (CC-263). Optional in the model so that fragments and requests of a caller
 // that does not know it still validate; the gateway always gives it ("user" when the token has no pty), and policies guard
 // it with `has`. actor: act.sub of a delegated token, only with principalType "delegated".
@@ -77,6 +80,7 @@ type RequestContext = {
   mfaAge?: Long,
   credentialType?: String,
   refs?: Set<ResourceScope>,
+  refTypes?: Set<ResourceScope>,
   principalType?: String,
   actor?: String,
 };

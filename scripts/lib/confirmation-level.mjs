@@ -1,0 +1,61 @@
+// Reference for the confirmation policy of an installation (C11): the levels none, destructive and writes, the floor set by the
+// operator, the default for a user who chose nothing, and a choice of the user that can only raise. test-vectors/confirmation-level.
+export const LEVELS = ['none', 'destructive', 'writes'];
+export const PROFILE_DEFAULTS = {
+  enterprise: { floor: 'writes', default: 'writes', userChoice: false },
+  cloud: { floor: 'destructive', default: 'destructive', userChoice: true },
+};
+// The lowest floor a profile accepts: in the cloud the owner of an account never goes below destructive; enterprise keeps none.
+export const PROFILE_MINIMUM_FLOOR = { enterprise: 'none', cloud: 'destructive' };
+const rank = (level) => LEVELS.indexOf(level);
+const max = (a, b) => (rank(a) >= rank(b) ? a : b);
+
+/**
+ * The policy of an installation from its profile and the settings the operator gave; a refusal is a start-up error of the gateway.
+ * A floor below the minimum of the profile is confirmation_floor_below_minimum with the minimum of the profile; a write of the floor
+ * through an API answers it as 422 with the body ConfirmationFloorBelowMinimum (common.schema.json).
+ */
+export function installationPolicy({ profile, floor, default: byDefault, userChoice }) {
+  const base = PROFILE_DEFAULTS[profile];
+  if (!base) return { ok: false, reason: 'deployment_profile_invalid' };
+  const policy = { floor: floor ?? base.floor, default: byDefault ?? base.default, userChoice: userChoice ?? base.userChoice };
+  if (rank(policy.floor) < 0 || rank(policy.default) < 0) return { ok: false, reason: 'confirmation_level_invalid' };
+  if (rank(policy.floor) < rank(PROFILE_MINIMUM_FLOOR[profile])) {
+    return { ok: false, status: 422, reason: 'confirmation_floor_below_minimum', minimum: PROFILE_MINIMUM_FLOOR[profile] };
+  }
+  if (rank(policy.default) < rank(policy.floor)) return { ok: false, reason: 'confirmation_default_below_floor' };
+  return { ok: true, policy };
+}
+
+/** The level that applies to one user: the higher of the floor and the choice, or the default when there is no choice. */
+export function effectiveLevel({ policy, userLevel }) {
+  const chosen = policy.userChoice && userLevel !== undefined && userLevel !== null ? userLevel : policy.default;
+  return max(policy.floor, chosen);
+}
+
+/**
+ * Whether a tools/call needs a code. READ_ONLY never does. DESTRUCTIVE needs it from destructive up, UPDATE only at writes.
+ * alwaysConfirm is the administrator's mark on one tool: it needs a code at every level. An agent cannot give a code, so this
+ * rule does not open anything for agents: their ceiling and the agent-no-destructive policy stay as they are.
+ */
+export function confirmationRequired({ policy, userLevel, risk, alwaysConfirm = false }) {
+  if (risk === 'READ_ONLY') return { required: false, level: effectiveLevel({ policy, userLevel }) };
+  const level = effectiveLevel({ policy, userLevel });
+  if (alwaysConfirm) return { required: true, level, reason: 'always_confirm' };
+  const required = risk === 'DESTRUCTIVE' ? rank(level) >= rank('destructive') : rank(level) >= rank('writes');
+  return required ? { required, level } : { required, level, auditReason: 'confirmation_not_required' };
+}
+
+/**
+ * A user sets their level. Without userChoice the level is fixed (409). Below the floor is 422. A level lower than the effective
+ * one needs a fresh MFA (401 step_up_required, C5 Fresh MFA); raising needs nothing. null clears the choice and is treated like the default.
+ */
+export function userLevelDecision({ policy, currentLevel, requested, freshStepUp = false }) {
+  if (!policy.userChoice) return { ok: false, status: 409, error: 'confirmation_level_fixed' };
+  if (requested !== null && rank(requested) < 0) return { ok: false, status: 400, error: 'invalid_request' };
+  const target = requested === null ? policy.default : requested;
+  if (rank(target) < rank(policy.floor)) return { ok: false, status: 422, error: 'confirmation_level_below_floor' };
+  const current = effectiveLevel({ policy, userLevel: currentLevel });
+  if (rank(max(policy.floor, target)) < rank(current) && !freshStepUp) return { ok: false, status: 401, error: 'step_up_required' };
+  return { ok: true, stored: requested, effective: max(policy.floor, target) };
+}

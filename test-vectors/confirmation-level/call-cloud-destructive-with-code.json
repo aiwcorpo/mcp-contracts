@@ -1,0 +1,16 @@
+{
+  "description": "Cloud default: DESTRUCTIVE needs a code.",
+  "kind": "call",
+  "input": {
+    "policy": {
+      "floor": "destructive",
+      "default": "destructive",
+      "userChoice": true
+    },
+    "risk": "DESTRUCTIVE"
+  },
+  "expected": {
+    "required": true,
+    "level": "destructive"
+  }
+}

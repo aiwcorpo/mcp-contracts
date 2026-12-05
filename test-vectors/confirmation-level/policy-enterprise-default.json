@@ -1,0 +1,15 @@
+{
+  "description": "Enterprise: writes, as before; the user has nothing to choose.",
+  "kind": "policy",
+  "input": {
+    "profile": "enterprise"
+  },
+  "expected": {
+    "ok": true,
+    "policy": {
+      "floor": "writes",
+      "default": "writes",
+      "userChoice": false
+    }
+  }
+}

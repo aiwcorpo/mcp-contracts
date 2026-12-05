@@ -1,0 +1,18 @@
+{
+  "description": "Raising needs no step-up.",
+  "kind": "choice",
+  "input": {
+    "policy": {
+      "floor": "destructive",
+      "default": "destructive",
+      "userChoice": true
+    },
+    "currentLevel": null,
+    "requested": "writes"
+  },
+  "expected": {
+    "ok": true,
+    "stored": "writes",
+    "effective": "writes"
+  }
+}

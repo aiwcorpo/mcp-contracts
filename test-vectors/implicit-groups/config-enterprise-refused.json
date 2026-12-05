@@ -1,0 +1,21 @@
+{
+  "description": "The profile enterprise refuses implicit groups at start-up.",
+  "kind": "config",
+  "input": {
+    "profile": "enterprise",
+    "config": {
+      "enabled": true,
+      "whenMemberOf": "plan-free",
+      "risks": [
+        "read",
+        "write",
+        "destructive"
+      ],
+      "excludeSystems": []
+    }
+  },
+  "expected": {
+    "ok": false,
+    "reason": "implicit_groups_not_allowed"
+  }
+}

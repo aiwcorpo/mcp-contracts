@@ -1,0 +1,20 @@
+{
+  "description": "A DNS label that does not match the pattern of the system.",
+  "input": {
+    "declared": {
+      "subdomain": {
+        "kind": "host-label",
+        "pattern": "^[a-z]{3,10}$"
+      }
+    },
+    "values": {
+      "subdomain": "a1"
+    }
+  },
+  "expected": {
+    "ok": false,
+    "status": 400,
+    "error": "invalid_request",
+    "reason": "connection_values_invalid"
+  }
+}

@@ -1,0 +1,28 @@
+{
+  "description": "Without a client-id parameter the system needs its own client id.",
+  "input": {
+    "body": {
+      "baseUrl": "https://api.tracker.example.test/v2",
+      "adapter": "hub",
+      "supportedTypes": [
+        "user-oauth"
+      ],
+      "defaultType": "user-oauth",
+      "secretScheme": "Bearer",
+      "oauth": {
+        "authorizeUrl": "https://auth.tracker.example.test/authorize",
+        "tokenUrl": "https://auth.tracker.example.test/token"
+      },
+      "whoami": {
+        "path": "/me",
+        "usernameField": "/user/email"
+      }
+    }
+  },
+  "expected": {
+    "ok": false,
+    "status": 422,
+    "error": "system_rejected",
+    "reason": "oauth_required"
+  }
+}

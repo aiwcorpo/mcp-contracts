@@ -1,0 +1,18 @@
+{
+  "description": "Back from writes to destructive is lowering: 401 step_up_required without a fresh MFA.",
+  "kind": "choice",
+  "input": {
+    "policy": {
+      "floor": "destructive",
+      "default": "destructive",
+      "userChoice": true
+    },
+    "currentLevel": "writes",
+    "requested": "destructive"
+  },
+  "expected": {
+    "ok": false,
+    "status": 401,
+    "error": "step_up_required"
+  }
+}

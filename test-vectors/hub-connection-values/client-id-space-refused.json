@@ -1,0 +1,20 @@
+{
+  "description": "A client id is visible ASCII.",
+  "input": {
+    "declared": {
+      "clientId": {
+        "kind": "client-id"
+      }
+    },
+    "values": {
+      "clientId": "app 1"
+    },
+    "tokenEndpointAuth": "none"
+  },
+  "expected": {
+    "ok": false,
+    "status": 400,
+    "error": "invalid_request",
+    "reason": "connection_values_invalid"
+  }
+}

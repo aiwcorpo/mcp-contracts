@@ -1,0 +1,20 @@
+{
+  "description": "A header of that name sent by the client is never used and never forwarded: only the resolve counts.",
+  "kind": "emit",
+  "input": {
+    "resolved": {
+      "scheme": "Bearer",
+      "value": "token-0001",
+      "type": "user-oauth",
+      "connection": {
+        "subdomain": "acme"
+      }
+    },
+    "incoming": {
+      "X-MCP-Connection-Config": "{\"subdomain\":\"evil\"}"
+    }
+  },
+  "expected": {
+    "header": "{\"subdomain\":\"acme\"}"
+  }
+}

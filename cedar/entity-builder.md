@@ -114,6 +114,19 @@ Reguły:
   poszerzy `scopePattern` (CC-252).
 - `ScopeMapping.fromJson(types, json, skipUndeclared)` czyta kształt z danych polityki.
 
+**Zakres całego typu (od 9.0.0, tylko profil `cloud`).** Osobny dokument administratora `scopeTypeGrants`
+(`[{group, types: ["<Typ>"]}]`, `PUT /admin/v1/policy/scope-type-grants`, świeże MFA, audyt) daje grupie każdy zasób zadeklarowanego
+typu. To nie jest wpis mapowania ani `ResourceScopeId`: id zakresu całego typu to sam typ (`Jira::Project`, bez `/`), więc wpis mapowania
+nigdy go nie wytworzy, a usuwanie wpisów mapowania po zatwierdzeniu polityk go nie dotyka. Typ, którego żaden zarejestrowany serwer nie
+deklaruje albo który nie ma `scopePattern`, jest pomijany (nie usuwany i nie błąd). Profil `enterprise` odrzuca każdy zapis
+(`scope_type_grants_not_allowed`), a dokument zapisany wcześniej (np. po zmianie profilu z `cloud`) ignoruje: nie podaje go builderowi
+i nie wysyła serwerom (`appliedScopeTypeGrants` w `scripts/lib/scope-type-grants.mjs`, wektor
+`scope-type-grants/applied-enterprise-ignores-stored`). Grupa spoza `mcp-` to `422` z powodem `group_not_grantable` przy zapisie. Grant
+dla grupy, którą gateway dokłada jako grupę domyślną (np. `mcp-jira-write`), daje każdemu użytkownikowi chmury wszystkie zasoby typu. Grant liczy się tylko dla człowieka (`principalType` `user`) z poświadczeniem własnym
+(`credentialType` `user-oauth` albo `user-secret`); dla agenta, podmiotu delegowanego, konta serwisowego, `token-exchange` i braku
+`credentialType` builder go nie stosuje (fail closed). Builder Java: `EntityBuilder.withScopeTypeGrants`, JS: `scopeTypeGrants` w
+`scripts/lib/entity-builder.mjs`; w wektorach decyzji pole `builder.scopeTypeGrants`.
+
 ## 4. Principal
 
 - UID: `User::"<sub>"`; atrybuty: `username` = `usr`, `client` = `azp`, `mfaAge` = `mfa` (tylko gdy jest),
@@ -124,6 +137,7 @@ Reguły:
 - `principal.scopes`: jeden płaski zbiór `ResourceScope`: wszystkie zakresy, na które zmapowane są grupy użytkownika
   (dokładne id, bez hierarchii; każdego typu). Służy wczesnej kontroli na gateway'u; hierarchię sprawdza serwer przez
   `principal in resource.scopes`.
+- Zakres całego typu (sekcja 3), gdy się stosuje: id typu jest rodzicem grupy, która ma grant, i trafia do `principal.scopes`.
 
 ## 5. Akcja, zasób i kontekst
 
@@ -148,6 +162,8 @@ encją, a rodzic rodzica też) oraz `scopes`.
 
 **`scopes` zasobu** podaje resolver serwera (`ResolvedResource.withScopes`): id zakresu zasobu i wszystkich jego kontenerów.
 Builder sprawdza tylko, że każde id ma postać `<zadeklarowany typ z scopePattern>/<część lokalna zgodna ze scopePattern>`.
+Gdy wywołującego obejmuje zakres całego typu (sekcja 3), builder dokłada do `scopes` zasobu id typu każdego zakresu z resolvera
+(`Jira::Project/DEF` daje też `Jira::Project`), więc `principal in resource.scopes` w politykach serwera zachodzi bez ich zmiany.
 Wyprowadzenia zależne od systemu są sprawą serwera; starter daje pomocniki (`Scopes.pathPrefixes`, `Scopes.dashPrefixes`
 w `mcp-cedar-entities`), żeby nie powtarzać ich w każdym serwerze. Wiedza z dawnych systemów wbudowanych:
 
@@ -197,6 +213,7 @@ własnym wymaganym polem w schemacie fragmentu), a serwer odrzuca zasób (`inter
 | `mfaAge` | `mfa`, tylko gdy claim jest |
 | `credentialType` | typ poświadczenia użytego w wywołaniu, tylko gdy wywołujący builder go zna (CC-136); wartość spoza czterech typów to `internal_error` |
 | `refs` | zawsze (może być pusty zbiór) |
+| `refTypes` | tylko na gatewayu i tylko gdy wywołującego obejmuje zakres całego typu: id typu każdego elementu `refs` (od 9.0.0) |
 | `principalType` | `user`, `agent` albo `delegated` (claim `pty`; brak claimu to `user`); zawsze, od 8.0.0 (CC-263); inna wartość to `internal_error` |
 | `actor` | `act.sub`, tylko przy `delegated`; `actor` przy innym typie podmiotu to `internal_error` |
 
@@ -256,7 +273,9 @@ i starter, `McpCedarSchema.platformPolicies()`) i nadpisaniami administratora:
 
 - `platform-call-by-group`: `permit`, gdy `principal in resource.requiredGroup`;
 - `platform-call-additional-group`: `forbid`, gdy `resource has additionalGroup && !(principal in resource.additionalGroup)`; narzędzie z dodatkową grupą (np. `mcp-opensearch-ops` dla narzędzi tylko dla operatorów) wymaga jej obok grupy wynikającej z ryzyka, więc dodatkowa grupa może tylko zawęzić dostęp (`mcp-opensearch-read` sam nie otwiera narzędzia);
-- `platform-call-write-outside-scope`: `forbid`, gdy `risk != "READ_ONLY"` i zbiór `context.refs` nie mieści się w `principal.scopes`;
+- `platform-call-write-outside-scope`: `forbid`, gdy `risk != "READ_ONLY"`, zbiór `context.refs` nie mieści się w `principal.scopes` i nie
+  zachodzi `context has refTypes && principal.scopes.containsAll(context.refTypes)` (zakres całego typu; `refs` dwóch typów, z których
+  tylko jeden ma grant, są odrzucane, chyba że każde dokładne id jest nadane);
 - `platform-call-write-without-refs`: `forbid` zapisu, gdy kontekst nie ma `refs` (gateway zawsze je daje; brak to odmowa, nie "nic do sprawdzenia");
 - `platform-read-resource-by-group` (`permit`, gdy `principal in resource.requiredGroup`) i `platform-read-resource-additional-group`
   (`forbid` gdy `resource has additionalGroup && !(principal in resource.additionalGroup)`) dla `read_resource` na `McpResource`;

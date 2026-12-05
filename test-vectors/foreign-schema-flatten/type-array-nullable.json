@@ -1,0 +1,29 @@
+{
+  "description": "type [string, null] becomes string.",
+  "input": {
+    "schema": {
+      "type": "object",
+      "properties": {
+        "owner": {
+          "type": [
+            "string",
+            "null"
+          ],
+          "maxLength": 64
+        }
+      }
+    }
+  },
+  "expected": {
+    "ok": true,
+    "schema": {
+      "type": "object",
+      "properties": {
+        "owner": {
+          "type": "string",
+          "maxLength": 64
+        }
+      }
+    }
+  }
+}

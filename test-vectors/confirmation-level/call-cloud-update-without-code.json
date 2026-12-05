@@ -1,0 +1,17 @@
+{
+  "description": "Cloud default: UPDATE without a code, audited as confirmation_not_required.",
+  "kind": "call",
+  "input": {
+    "policy": {
+      "floor": "destructive",
+      "default": "destructive",
+      "userChoice": true
+    },
+    "risk": "UPDATE"
+  },
+  "expected": {
+    "required": false,
+    "level": "destructive",
+    "auditReason": "confirmation_not_required"
+  }
+}

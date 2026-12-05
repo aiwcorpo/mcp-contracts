@@ -1,0 +1,35 @@
+{
+  "description": "A subdomain per account in every address of the system.",
+  "input": {
+    "body": {
+      "baseUrl": "https://{subdomain}.desk.example.test/api/v2",
+      "adapter": "hub",
+      "supportedTypes": [
+        "user-oauth"
+      ],
+      "defaultType": "user-oauth",
+      "secretScheme": "Bearer",
+      "oauth": {
+        "clientId": "client-0001",
+        "authorizeUrl": "https://{subdomain}.desk.example.test/oauth/authorize",
+        "tokenUrl": "https://{subdomain}.desk.example.test/oauth/token",
+        "pkce": "S256",
+        "tokenEndpointAuth": "client_secret_post"
+      },
+      "whoami": {
+        "path": "/me",
+        "usernameField": "/user/email"
+      },
+      "connection": {
+        "subdomain": {
+          "kind": "host-label",
+          "pattern": "^[a-z0-9][a-z0-9-]{0,62}$",
+          "description": "Account subdomain"
+        }
+      }
+    }
+  },
+  "expected": {
+    "ok": true
+  }
+}

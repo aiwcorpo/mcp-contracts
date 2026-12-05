@@ -190,14 +190,44 @@ function contextOf(types, { caller, refs, values, credentialType, variables }) {
   return context;
 }
 
-function principalEntities(caller, mapping) {
+// Scope type grants (cloud profile only): a group may hold every scope of a declared type. The grant is the ResourceScope whose id is
+// the type itself ("Jira::Project", no slash), so a scope mapping entry can never produce it. It counts only for a human calling with
+// a credential of their own (user-oauth, user-secret): then the target system decides about the write with the user's own token.
+const GRANT_CREDENTIAL_TYPES = new Set(['user-oauth', 'user-secret']);
+
+function activeTypeGrants(caller, grants, credentialType, types) {
+  const active = new Map();
+  if (!grants || grants.size === 0 || !GRANT_CREDENTIAL_TYPES.has(credentialType) || (caller.pty ?? 'user') !== 'user') return active;
+  for (const g of sortedSet(caller.grp.filter((x) => x.startsWith('mcp-')))) {
+    const granted = (grants.get(g) ?? []).filter((t) => types.has(t) && types.get(t).declaration.scopePattern !== undefined);
+    if (granted.length > 0) active.set(g, sortedSet(granted));
+  }
+  return active;
+}
+
+function grantedTypes(active) {
+  return sortedSet([...active.values()].flat());
+}
+
+/** Parses the scopeTypeGrants of the policy data ([{group, types}]); a type no registered server declares is skipped, never an error. */
+export function scopeTypeGrants(entries = []) {
+  const grants = new Map();
+  for (const entry of entries) {
+    if (!entry.group || grants.has(entry.group)) throw new BuilderError('internal_error', `group missing or listed twice: ${entry.group}`);
+    grants.set(entry.group, sortedSet(entry.types ?? []));
+  }
+  return grants;
+}
+
+function principalEntities(caller, mapping, active = new Map()) {
   const groups = sortedSet(caller.grp.filter((g) => g.startsWith('mcp-')));
-  const userScopes = sortedSet(groups.flatMap((g) => mapping.get(g) ?? []));
+  const groupScopes = (g) => sortedSet([...(mapping.get(g) ?? []), ...(active.get(g) ?? [])]);
+  const userScopes = sortedSet(groups.flatMap(groupScopes));
   const attrs = { username: caller.usr, client: caller.azp, scopes: scopeRefs(userScopes) };
   if (caller.mfa !== undefined) attrs.mfaAge = caller.mfa;
   return [
     { uid: uid('User', caller.sub), attrs, parents: groups.map((g) => uid('UserGroup', g)) },
-    ...groups.map((g) => ({ uid: uid('UserGroup', g), attrs: {}, parents: (mapping.get(g) ?? []).map((id) => uid('ResourceScope', id)) })),
+    ...groups.map((g) => ({ uid: uid('UserGroup', g), attrs: {}, parents: groupScopes(g).map((id) => uid('ResourceScope', id)) })),
   ];
 }
 
@@ -219,7 +249,7 @@ function normalizedClassification(type, classification, attrs) {
   }
 }
 
-function resourceEntity(types, resource, parent) {
+function resourceEntity(types, resource, parent, granted = []) {
   const d = declaration(types, resource.type);
   if (d.valueOnly) throw new BuilderError('internal_error', `${resource.type} is a valueOnly type: it has no entity`);
   if (!validId(types, resource.type, resource.id)) throw new BuilderError('internal_error', `resolved ${resource.type} has an invalid id`);
@@ -242,7 +272,8 @@ function resourceEntity(types, resource, parent) {
   for (const scope of resource.scopes ?? []) {
     if (scopeType(types, scope) === undefined) throw new BuilderError('internal_error', `${resource.type}: invalid scope id ${scope}`);
   }
-  out.scopes = scopeRefs(resource.scopes ?? []);
+  const typeWide = granted.length > 0 ? (resource.scopes ?? []).map((s) => s.slice(0, s.indexOf('/'))) : [];
+  out.scopes = scopeRefs(sortedSet([...(resource.scopes ?? []), ...typeWide]));
   return { uid: uid(resource.type, resource.id), attrs: out, parents };
 }
 
@@ -259,19 +290,19 @@ function primitiveEntity(type, entry, attrs) {
 }
 
 /** Gateway, resources/read: Action::"read_resource" on McpResource; input has `resource` (the registry entry) and `values` of its variables. */
-function buildResourceRead({ caller, resource, values = {}, credentialType }, types, mapping) {
+function buildResourceRead({ caller, resource, values = {}, credentialType }, types, mapping, grants) {
   checkAdditionalGroup(resource);
   const context = contextOf(types, { caller, refs: resource.variables.map(({ name, type }) => ({ argument: name, type })), values, credentialType, variables: true });
   const entity = primitiveEntity('McpResource', resource, { uriTemplate: resource.uriTemplate });
-  const entities = [...principalEntities(caller, mapping), entity];
+  const entities = [...principalEntities(caller, mapping, activeTypeGrants(caller, grants, credentialType, types)), entity];
   return { principal: uid('User', caller.sub), action: uid('Action', 'read_resource'), resource: entity.uid, context, entities: sortEntities(entities) };
 }
 
 /** Gateway, prompts/get: Action::"get_prompt" on McpPrompt; input has `prompt` (the registry entry). */
-function buildPromptGet({ caller, prompt, credentialType }, types, mapping) {
+function buildPromptGet({ caller, prompt, credentialType }, types, mapping, grants) {
   const context = contextOf(types, { caller, refs: [], values: {}, credentialType, variables: false });
   const entity = primitiveEntity('McpPrompt', prompt, {});
-  const entities = [...principalEntities(caller, mapping), entity];
+  const entities = [...principalEntities(caller, mapping, activeTypeGrants(caller, grants, credentialType, types)), entity];
   return { principal: uid('User', caller.sub), action: uid('Action', 'get_prompt'), resource: entity.uid, context, entities: sortEntities(entities) };
 }
 
@@ -283,12 +314,17 @@ function sortEntities(entities) {
 }
 
 /** Builds { principal, action, resource, context, entities } for level 'gateway' or 'server'. */
-export function build(level, input, types, mapping) {
-  if (level === 'gateway-resource') return buildResourceRead(input, types, mapping);
-  if (level === 'gateway-prompt') return buildPromptGet(input, types, mapping);
+export function build(level, input, types, mapping, grants = new Map()) {
+  if (level === 'gateway-resource') return buildResourceRead(input, types, mapping, grants);
+  if (level === 'gateway-prompt') return buildPromptGet(input, types, mapping, grants);
   const { caller, tool } = input;
   const context = buildContext(types, input);
-  const entities = principalEntities(caller, mapping);
+  const active = activeTypeGrants(caller, grants, input.credentialType, types);
+  const granted = grantedTypes(active);
+  if (level === 'gateway' && granted.length > 0) {
+    context.refTypes = scopeRefs(sortedSet(context.refs.map((r) => r.__entity.id.slice(0, r.__entity.id.indexOf('/')))));
+  }
+  const entities = principalEntities(caller, mapping, active);
   let action;
   let resource;
   if (level === 'gateway') {
@@ -307,8 +343,8 @@ export function build(level, input, types, mapping) {
     const d = declaration(types, resolved.type);
     action = uid(`${d.type.split('::')[0]}::Action`, tool.action);
     resource = uid(resolved.type, resolved.id);
-    for (let p = resolved.parent; p; p = p.parent) entities.push(resourceEntity(types, p, p.parent));
-    entities.push(resourceEntity(types, resolved, resolved.parent));
+    for (let p = resolved.parent; p; p = p.parent) entities.push(resourceEntity(types, p, p.parent, granted));
+    entities.push(resourceEntity(types, resolved, resolved.parent, granted));
   }
   return { principal: uid('User', caller.sub), action, resource, context, entities: sortEntities(entities) };
 }

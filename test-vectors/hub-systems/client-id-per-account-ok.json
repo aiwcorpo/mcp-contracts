@@ -1,0 +1,36 @@
+{
+  "description": "The client id of an OAuth app of the account is a connection parameter; the system has no client of its own.",
+  "input": {
+    "body": {
+      "baseUrl": "https://{subdomain}.desk.example.test/api/v2",
+      "adapter": "hub",
+      "supportedTypes": [
+        "user-oauth"
+      ],
+      "defaultType": "user-oauth",
+      "secretScheme": "Bearer",
+      "oauth": {
+        "authorizeUrl": "https://{subdomain}.desk.example.test/oauth/authorize",
+        "tokenUrl": "https://{subdomain}.desk.example.test/oauth/token"
+      },
+      "whoami": {
+        "path": "/me",
+        "usernameField": "/user/email"
+      },
+      "connection": {
+        "subdomain": {
+          "kind": "host-label",
+          "pattern": "^[a-z0-9][a-z0-9-]{0,62}$",
+          "description": "Account subdomain"
+        },
+        "clientId": {
+          "kind": "client-id",
+          "description": "Client id of the OAuth app of the account"
+        }
+      }
+    }
+  },
+  "expected": {
+    "ok": true
+  }
+}

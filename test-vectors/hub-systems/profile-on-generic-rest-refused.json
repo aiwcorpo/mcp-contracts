@@ -1,0 +1,28 @@
+{
+  "description": "The OAuth profile belongs to the adapter hub.",
+  "input": {
+    "body": {
+      "baseUrl": "https://api.tracker.example.test/v2",
+      "adapter": "generic-rest",
+      "supportedTypes": [
+        "user-secret"
+      ],
+      "defaultType": "user-secret",
+      "secretScheme": "Bearer",
+      "oauth": {
+        "clientId": "c",
+        "pkce": "S256"
+      },
+      "whoami": {
+        "path": "/me",
+        "usernameField": "login"
+      }
+    }
+  },
+  "expected": {
+    "ok": false,
+    "status": 422,
+    "error": "system_rejected",
+    "reason": "oauth_profile_invalid"
+  }
+}

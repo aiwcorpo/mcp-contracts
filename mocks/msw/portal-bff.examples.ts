@@ -1422,6 +1422,131 @@ export const portalBffExamples: OperationExamples[] = [
     ]
   },
   {
+    "operationId": "getMyConfirmationLevel",
+    "method": "GET",
+    "route": "/api/v1/me/confirmation-level",
+    "defaultExample": "cloud",
+    "responses": [
+      {
+        "status": 200,
+        "name": "cloud",
+        "body": {
+          "floor": "destructive",
+          "default": "destructive",
+          "userChoice": true,
+          "userLevel": null,
+          "effectiveLevel": "destructive"
+        },
+        "headers": {
+          "X-Request-Id": "0192d1b2-7c3a-7d4e-8f10-2a3b4c5d6e7f"
+        }
+      },
+      {
+        "status": 401,
+        "name": "unauthenticated",
+        "body": {
+          "error": "unauthenticated"
+        },
+        "headers": {
+          "X-Request-Id": "0192d1b2-7c3a-7d4e-8f10-2a3b4c5d6e7f"
+        }
+      },
+      {
+        "status": 503,
+        "name": "upstream_unavailable",
+        "body": {
+          "error": "upstream_unavailable"
+        },
+        "headers": {
+          "X-Request-Id": "0192d1b2-7c3a-7d4e-8f10-2a3b4c5d6e7f"
+        }
+      }
+    ]
+  },
+  {
+    "operationId": "putMyConfirmationLevel",
+    "method": "PUT",
+    "route": "/api/v1/me/confirmation-level",
+    "defaultExample": "raised",
+    "responses": [
+      {
+        "status": 200,
+        "name": "raised",
+        "body": {
+          "floor": "destructive",
+          "default": "destructive",
+          "userChoice": true,
+          "userLevel": "writes",
+          "effectiveLevel": "writes"
+        },
+        "headers": {
+          "X-Request-Id": "0192d1b2-7c3a-7d4e-8f10-2a3b4c5d6e7f"
+        }
+      },
+      {
+        "status": 400,
+        "name": "invalid_request",
+        "body": {
+          "error": "invalid_request"
+        },
+        "headers": {
+          "X-Request-Id": "0192d1b2-7c3a-7d4e-8f10-2a3b4c5d6e7f"
+        }
+      },
+      {
+        "status": 401,
+        "name": "step_up_required",
+        "body": {
+          "error": "step_up_required",
+          "stepUpUrl": "/api/v1/auth/login?stepUp=true&returnPath=/catalog"
+        },
+        "headers": {
+          "X-Request-Id": "0192d1b2-7c3a-7d4e-8f10-2a3b4c5d6e7f"
+        }
+      },
+      {
+        "status": 403,
+        "name": "csrf_invalid",
+        "body": {
+          "error": "csrf_invalid"
+        },
+        "headers": {
+          "X-Request-Id": "0192d1b2-7c3a-7d4e-8f10-2a3b4c5d6e7f"
+        }
+      },
+      {
+        "status": 409,
+        "name": "fixed",
+        "body": {
+          "error": "confirmation_level_fixed"
+        },
+        "headers": {
+          "X-Request-Id": "0192d1b2-7c3a-7d4e-8f10-2a3b4c5d6e7f"
+        }
+      },
+      {
+        "status": 422,
+        "name": "below",
+        "body": {
+          "error": "confirmation_level_below_floor"
+        },
+        "headers": {
+          "X-Request-Id": "0192d1b2-7c3a-7d4e-8f10-2a3b4c5d6e7f"
+        }
+      },
+      {
+        "status": 503,
+        "name": "upstream_unavailable",
+        "body": {
+          "error": "upstream_unavailable"
+        },
+        "headers": {
+          "X-Request-Id": "0192d1b2-7c3a-7d4e-8f10-2a3b4c5d6e7f"
+        }
+      }
+    ]
+  },
+  {
     "operationId": "getMcpEndpoint",
     "method": "GET",
     "route": "/api/v1/me/mcp-endpoint",

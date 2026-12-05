@@ -1,0 +1,35 @@
+{
+  "description": "anyOf [string, null] becomes string; the outer description stays.",
+  "input": {
+    "schema": {
+      "type": "object",
+      "properties": {
+        "owner": {
+          "description": "Account id",
+          "anyOf": [
+            {
+              "type": "string",
+              "maxLength": 64
+            },
+            {
+              "type": "null"
+            }
+          ]
+        }
+      }
+    }
+  },
+  "expected": {
+    "ok": true,
+    "schema": {
+      "type": "object",
+      "properties": {
+        "owner": {
+          "description": "Account id",
+          "type": "string",
+          "maxLength": 64
+        }
+      }
+    }
+  }
+}

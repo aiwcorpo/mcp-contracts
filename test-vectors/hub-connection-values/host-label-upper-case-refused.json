@@ -1,0 +1,20 @@
+{
+  "description": "Upper case is refused, not folded.",
+  "input": {
+    "declared": {
+      "subdomain": {
+        "kind": "host-label",
+        "pattern": "^[a-z0-9][a-z0-9-]{0,62}$"
+      }
+    },
+    "values": {
+      "subdomain": "Acme"
+    }
+  },
+  "expected": {
+    "ok": false,
+    "status": 400,
+    "error": "invalid_request",
+    "reason": "connection_values_invalid"
+  }
+}

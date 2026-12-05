@@ -1,0 +1,20 @@
+{
+  "description": "An IP literal (the cloud metadata address) is refused even under a pattern that matches it (such a pattern is refused at the write of the system): the last label is numeric and there is no fixed suffix.",
+  "input": {
+    "declared": {
+      "instanceUrl": {
+        "kind": "origin",
+        "pattern": "^[0-9.]+$"
+      }
+    },
+    "values": {
+      "instanceUrl": "https://169.254.169.254"
+    }
+  },
+  "expected": {
+    "ok": false,
+    "status": 400,
+    "error": "invalid_request",
+    "reason": "connection_values_invalid"
+  }
+}

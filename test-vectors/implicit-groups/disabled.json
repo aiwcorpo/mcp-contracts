@@ -1,0 +1,26 @@
+{
+  "description": "Disabled: the groups of the IdP only, as before.",
+  "kind": "groups",
+  "input": {
+    "principalType": "user",
+    "profile": "enterprise",
+    "config": {
+      "enabled": false
+    },
+    "idpGroups": [
+      "mcp-jira-read",
+      "plan-free"
+    ],
+    "systems": [
+      "github",
+      "jira",
+      "notes"
+    ]
+  },
+  "expected": {
+    "groups": [
+      "mcp-jira-read"
+    ],
+    "implicit": []
+  }
+}

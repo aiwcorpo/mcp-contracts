@@ -1,0 +1,17 @@
+{
+  "description": "Enterprise keeps the choice of the operator: floor and default none.",
+  "kind": "policy",
+  "input": {
+    "profile": "enterprise",
+    "floor": "none",
+    "default": "none"
+  },
+  "expected": {
+    "ok": true,
+    "policy": {
+      "floor": "none",
+      "default": "none",
+      "userChoice": false
+    }
+  }
+}

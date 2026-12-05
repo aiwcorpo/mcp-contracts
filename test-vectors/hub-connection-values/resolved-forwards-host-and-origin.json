@@ -1,0 +1,30 @@
+{
+  "description": "resolve returns host-label and origin values, sorted by name; the client id stays in the broker.",
+  "kind": "resolved",
+  "input": {
+    "declared": {
+      "subdomain": {
+        "kind": "host-label",
+        "pattern": "^[a-z0-9][a-z0-9-]{0,62}$"
+      },
+      "instanceUrl": {
+        "kind": "origin",
+        "pattern": "^[a-z0-9-]+\\.my\\.crm\\.example\\.test$"
+      },
+      "clientId": {
+        "kind": "client-id"
+      }
+    },
+    "values": {
+      "subdomain": "acme",
+      "instanceUrl": "https://acme.my.crm.example.test",
+      "clientId": "app-12345"
+    }
+  },
+  "expected": {
+    "connection": {
+      "instanceUrl": "https://acme.my.crm.example.test",
+      "subdomain": "acme"
+    }
+  }
+}

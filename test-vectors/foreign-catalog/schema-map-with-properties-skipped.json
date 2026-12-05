@@ -1,0 +1,47 @@
+{
+  "description": "properties next to a value schema: the gateway would refuse the whole manifest, so the connector skips the tool.",
+  "input": {
+    "lists": {
+      "tools": [
+        {
+          "name": "update_record",
+          "inputSchema": {
+            "type": "object",
+            "properties": {
+              "fields": {
+                "type": "object",
+                "properties": {
+                  "id": {
+                    "type": "string"
+                  }
+                },
+                "additionalProperties": {
+                  "type": "string"
+                }
+              }
+            }
+          }
+        }
+      ]
+    },
+    "config": {
+      "tools": {},
+      "resources": {},
+      "resourceTemplates": {},
+      "prompts": {},
+      "schemaLimits": {}
+    }
+  },
+  "expected": {
+    "entries": {
+      "tools": [],
+      "resources": [],
+      "resourceTemplates": [],
+      "prompts": []
+    },
+    "skipped": 1,
+    "skippedNames": [
+      "update_record"
+    ]
+  }
+}

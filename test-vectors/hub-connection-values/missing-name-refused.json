@@ -1,0 +1,18 @@
+{
+  "description": "Every declared name is given.",
+  "input": {
+    "declared": {
+      "subdomain": {
+        "kind": "host-label",
+        "pattern": "^[a-z0-9][a-z0-9-]{0,62}$"
+      }
+    },
+    "values": {}
+  },
+  "expected": {
+    "ok": false,
+    "status": 400,
+    "error": "invalid_request",
+    "reason": "connection_values_invalid"
+  }
+}

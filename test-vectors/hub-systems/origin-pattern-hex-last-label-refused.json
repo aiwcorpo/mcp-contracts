@@ -1,0 +1,39 @@
+{
+  "description": "The last literal label of an origin pattern starts with a letter (0x1 could make the host an IPv4 literal).",
+  "input": {
+    "body": {
+      "baseUrl": "https://api.tracker.example.test/v2",
+      "adapter": "hub",
+      "supportedTypes": [
+        "user-oauth"
+      ],
+      "defaultType": "user-oauth",
+      "secretScheme": "Bearer",
+      "oauth": {
+        "clientId": "client-0001",
+        "authorizeUrl": "https://auth.tracker.example.test/authorize",
+        "tokenUrl": "https://auth.tracker.example.test/token",
+        "scopes": [
+          "read",
+          "write"
+        ]
+      },
+      "whoami": {
+        "path": "/me",
+        "usernameField": "/user/email"
+      },
+      "connection": {
+        "instanceUrl": {
+          "kind": "origin",
+          "pattern": "^[a-z0-9]+\\.0x0\\.0x1$"
+        }
+      }
+    }
+  },
+  "expected": {
+    "ok": false,
+    "status": 422,
+    "error": "system_rejected",
+    "reason": "connection_param_invalid"
+  }
+}

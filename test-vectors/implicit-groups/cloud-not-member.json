@@ -1,0 +1,32 @@
+{
+  "description": "Not a member of the plan group: only the own groups.",
+  "kind": "groups",
+  "input": {
+    "principalType": "user",
+    "profile": "cloud",
+    "config": {
+      "enabled": true,
+      "whenMemberOf": "plan-free",
+      "risks": [
+        "read",
+        "write",
+        "destructive"
+      ],
+      "excludeSystems": []
+    },
+    "idpGroups": [
+      "mcp-jira-read"
+    ],
+    "systems": [
+      "github",
+      "jira",
+      "notes"
+    ]
+  },
+  "expected": {
+    "groups": [
+      "mcp-jira-read"
+    ],
+    "implicit": []
+  }
+}

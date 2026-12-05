@@ -1,0 +1,34 @@
+{
+  "description": "whenMemberOf null: every signed-in user.",
+  "kind": "groups",
+  "input": {
+    "principalType": "user",
+    "profile": "cloud",
+    "config": {
+      "enabled": true,
+      "whenMemberOf": null,
+      "risks": [
+        "read",
+        "write",
+        "destructive"
+      ],
+      "excludeSystems": []
+    },
+    "idpGroups": [],
+    "systems": [
+      "github"
+    ]
+  },
+  "expected": {
+    "groups": [
+      "mcp-github-destructive",
+      "mcp-github-read",
+      "mcp-github-write"
+    ],
+    "implicit": [
+      "mcp-github-destructive",
+      "mcp-github-read",
+      "mcp-github-write"
+    ]
+  }
+}

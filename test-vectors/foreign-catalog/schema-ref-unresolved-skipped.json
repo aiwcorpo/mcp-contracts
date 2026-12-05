@@ -1,0 +1,39 @@
+{
+  "description": "A reference that is not local or does not resolve.",
+  "input": {
+    "lists": {
+      "tools": [
+        {
+          "name": "update_record",
+          "inputSchema": {
+            "type": "object",
+            "properties": {
+              "owner": {
+                "$ref": "https://schemas.example.test/owner.json"
+              }
+            }
+          }
+        }
+      ]
+    },
+    "config": {
+      "tools": {},
+      "resources": {},
+      "resourceTemplates": {},
+      "prompts": {},
+      "schemaLimits": {}
+    }
+  },
+  "expected": {
+    "entries": {
+      "tools": [],
+      "resources": [],
+      "resourceTemplates": [],
+      "prompts": []
+    },
+    "skipped": 1,
+    "skippedNames": [
+      "update_record"
+    ]
+  }
+}

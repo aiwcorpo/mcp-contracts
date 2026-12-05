@@ -23,7 +23,7 @@ class FrozenArtifactsTest {
      * The base schema is composed with the fragment text of every server, so a change of a single byte can make a
      * fragment that validated yesterday fail today: the file is frozen within a major line (8.x) and its hash is checked.
      */
-    private static final String MCP_CEDARSCHEMA_SHA256 = "a9adfc9d55519c7d8da31a5666a7e4d56f07724f41b31f84eec3285ea1917ed8";
+    private static final String MCP_CEDARSCHEMA_SHA256 = "26cb76b73c1f05b6c5eaa73a3e24433b900c85670ae69a8b9eceeca72c8a3081";
 
     @Test
     void cedarSchemaIsFrozenForTheWhole8xLine() throws Exception {

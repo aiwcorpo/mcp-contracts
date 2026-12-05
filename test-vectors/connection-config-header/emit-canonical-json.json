@@ -1,0 +1,18 @@
+{
+  "description": "The gateway sends the canonical JSON of ResolvedCredential.connection, keys sorted, no spaces.",
+  "kind": "emit",
+  "input": {
+    "resolved": {
+      "scheme": "Bearer",
+      "value": "token-0001",
+      "type": "user-oauth",
+      "connection": {
+        "subdomain": "acme",
+        "instanceUrl": "https://acme.my.crm.example.test"
+      }
+    }
+  },
+  "expected": {
+    "header": "{\"instanceUrl\":\"https://acme.my.crm.example.test\",\"subdomain\":\"acme\"}"
+  }
+}

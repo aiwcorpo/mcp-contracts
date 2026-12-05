@@ -1,0 +1,17 @@
+{
+  "description": "The client header is dropped also when the resolve has no connection.",
+  "kind": "emit",
+  "input": {
+    "resolved": {
+      "scheme": "Bearer",
+      "value": "token-0001",
+      "type": "user-secret"
+    },
+    "incoming": {
+      "X-MCP-Connection-Config": "{\"subdomain\":\"evil\"}"
+    }
+  },
+  "expected": {
+    "header": null
+  }
+}

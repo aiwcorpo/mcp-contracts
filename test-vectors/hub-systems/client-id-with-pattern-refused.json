@@ -1,0 +1,39 @@
+{
+  "description": "A client-id parameter has no pattern: any visible ASCII.",
+  "input": {
+    "body": {
+      "baseUrl": "https://{subdomain}.desk.example.test/api/v2",
+      "adapter": "hub",
+      "supportedTypes": [
+        "user-oauth"
+      ],
+      "defaultType": "user-oauth",
+      "secretScheme": "Bearer",
+      "oauth": {
+        "authorizeUrl": "https://{subdomain}.desk.example.test/oauth/authorize",
+        "tokenUrl": "https://{subdomain}.desk.example.test/oauth/token"
+      },
+      "whoami": {
+        "path": "/me",
+        "usernameField": "/user/email"
+      },
+      "connection": {
+        "subdomain": {
+          "kind": "host-label",
+          "pattern": "^[a-z0-9][a-z0-9-]{0,62}$",
+          "description": "Account subdomain"
+        },
+        "clientId": {
+          "kind": "client-id",
+          "pattern": "^[a-z]+$"
+        }
+      }
+    }
+  },
+  "expected": {
+    "ok": false,
+    "status": 422,
+    "error": "system_rejected",
+    "reason": "connection_param_invalid"
+  }
+}

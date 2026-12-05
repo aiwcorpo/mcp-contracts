@@ -1,5 +1,5 @@
 {
-  "description": "oneOf is not allowed: the gateway and the server would have to agree on its semantics (CC-123).",
+  "description": "oneOf of one branch with type next to it is not a bounded union (2 to 8 branches, only annotations next to them).",
   "expected": {
     "valid": false,
     "rule": "input-schema-no-combinators"

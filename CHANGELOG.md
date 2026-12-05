@@ -22,6 +22,16 @@ Pakiet 3 (CC-270 ... CC-281, wpisy `proposed`): connector serwerów obcych i wdr
 - **CC-280 (C5, C6, C8, C14):** `data.name` w wektorach promptów, powód `blob_not_supported`, opis `header_mismatch`, gramatyka wzorców argumentów promptów (`maxLength` 512), `manifestReason`; skrypt `scripts/check-prompt-patterns.mjs` do uruchomienia przed aktualizacją gatewaya.
 - **CC-281 (C2):** przykład `azp` w `jwt/valid-delegated-pty-act`, odczyt list zasobów wariantem użytkownika.
 
+Linia 9.0.0 chmury (CC-282 ... CC-288, wpisy `proposed`): wchodzi do tego samego wydania 9.0.0 co linia K.
+
+- **CC-282 (C4, C12):** adapter brokera `hub` (major, nowa wartość `SystemAdapter`), profil OAuth dostawcy, rozszerzony whoami, deklaracja parametrów połączenia (`host-label`, `origin`, `client-id`); `clientId` klienta OAuth opcjonalny przy kliencie per konto.
+- **CC-283 (C3, C4, C12, C14):** wartości parametrów połączenia i `connectionSecret` przy połączeniu, `ResolvedCredential.connection`, nagłówek `X-MCP-Connection-Config` tylko z resolve brokera; connector go nie przekazuje.
+- **CC-284 (C6, C14):** jedna reguła `inputSchema` dla manifestu i katalogu serwera obcego: ograniczone mapy i unie `anyOf`/`oneOf` bez unii pod gałęzią (major), spłaszczanie schematów obcych jak w adapterze 2.x (ten sam `definitionHash` przy `adoptServer`), `ForeignSchemaLimits.mapMaxProperties` i `propertyNameMaxLength` (zmiana w 9.0.0, wymaga connectora linii K).
+- **CC-285 (C4, C5, C12):** profil instalacji `DeploymentProfile` (`enterprise`, `cloud`).
+- **CC-286 (C5, C8, C11, C12):** poziomy kodu potwierdzenia `none`, `destructive`, `writes` z `floor` (w `cloud` co najmniej `destructive`, odmowa `confirmation_floor_below_minimum` z `minimum`; `none` w `enterprise` tylko jawnymi zmiennymi operatora), `default` i wyborem użytkownika tylko w górę (major, zmiana C11 i CC-257); `/admin/v1/me/confirmation-level`, powód `confirmation_not_required`.
+- **CC-287 (C2, C5, C9, C13):** grupy domyślne gatewaya w profilu `cloud`, tylko dla człowieka (nie dla agenta, także konta serwisowego IdP zarejestrowanego jako agent, ani delegacji; konto serwisowe IdP bez `pty` liczy się jako człowiek); `grp` wewnętrznego JWT z grupami domyślnymi systemu odbiorcy.
+- **CC-288 (C5, C7, C8):** zakres całego typu w profilu `cloud` (`/admin/v1/policy/scope-type-grants`, `PolicyData.scopeTypeGrants`), grupa spoza `mcp-` to `422 group_not_grantable`, `RequestContext.refTypes` i zmiana `platform-call-write-outside-scope` (major, nowy hash schematu Cedar).
+
 ## 8.0.0 - 2026-11-24
 
 Wydanie **major** z pakietem 1 (CC-258 ... CC-266, wpisy zaakceptowane 2026-11-20): zasoby, szablony zasobów, prompty i agent autonomiczny.

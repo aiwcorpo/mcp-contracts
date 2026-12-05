@@ -1,0 +1,18 @@
+{
+  "description": "Below the floor: 422.",
+  "kind": "choice",
+  "input": {
+    "policy": {
+      "floor": "destructive",
+      "default": "destructive",
+      "userChoice": true
+    },
+    "currentLevel": null,
+    "requested": "none"
+  },
+  "expected": {
+    "ok": false,
+    "status": 422,
+    "error": "confirmation_level_below_floor"
+  }
+}

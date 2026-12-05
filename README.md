@@ -332,17 +332,17 @@ Each IGA adapter chooses the requester identifier from configuration (for exampl
 `preferred_username`); a missing claim in `Requester` is an adapter error and a refusal (fail-closed). The shapes of
 `AccessRequest` and `RequestResult`: CC-024.
 
-## Frozen Cedar schema (8.0 line)
+## Frozen Cedar schema (9.0 line)
 
 `cedar/mcp.cedarschema` is the base schema, in the empty namespace. Every server's fragment is appended to its text and validated
 against the result, so the file is frozen byte for byte within a major line, including the header comment and LF line endings:
 a change of one byte could make a fragment that validated yesterday fail today. The tests (Node and Java) compare the SHA-256 of
-the file (`.gitattributes` enforces LF). SHA-256 of the 8.0.0 schema: `a9adfc9d55519c7d8da31a5666a7e4d56f07724f41b31f84eec3285ea1917ed8`.
+the file (`.gitattributes` enforces LF). SHA-256 of the 9.0.0 schema: `26cb76b73c1f05b6c5eaa73a3e24433b900c85670ae69a8b9eceeca72c8a3081`.
 It names no system, server or resource type; it has `ResourceScope`, `UserGroup`, `User` (with one flat `scopes` set), `Tool`
 (with `requiredGroup`), `McpResource` and `McpPrompt` (CC-262: `server`, `name`, `requiredGroup`, `additionalGroup?`, and
 `uriTemplate` for a resource), `RequestContext` (`refs` is a set of `ResourceScope`; CC-263 adds the optional `principalType`,
-`actor`) and the actions `call` on `Tool`, `read_resource` on `McpResource` and `get_prompt` on `McpPrompt`. The previous bytes
-(`6340b0f5...`, 7.0.0 ... 7.x; `51d71b2d...`, 5.0.0 ... 6.3.2) are not valid on this line, and policy bundles no longer exist.
+`actor`; 9.0.0 adds the optional `refTypes` of a scope type grant) and the actions `call` on `Tool`, `read_resource` on `McpResource` and `get_prompt` on `McpPrompt`. The previous bytes
+(`a9adfc9d...`, 8.0.0 ... 8.x; `6340b0f5...`, 7.0.0 ... 7.x; `51d71b2d...`, 5.0.0 ... 6.3.2) are not valid on this line, and policy bundles no longer exist.
 The `policiesHash` of a server does not change with the base schema (it covers `policies` and `resourceTypes` only), but the
 gateway and the starter must compose the fragments with the 8.0 schema to get one text.
 
@@ -576,7 +576,7 @@ result. The result has 1 to 20 messages of `content.type: text`, each 1 to 8000 
 ## TOTP code confirmations (C11, since 3.0.0)
 
 A call of a tool with risk `UPDATE` or `DESTRUCTIVE` is confirmed by the current 6-digit code from the "MCP Platform" account in
-the Authenticator app, typed in the AI client (CC-091; `UPDATE` since CC-257). Only `READ_ONLY` calls run without a code. The broker verifies the code (C4 `verifyAuthenticatorCode`); the gateway receives only the result.
+the Authenticator app, typed in the AI client (`UPDATE` since 7.2.0). Only `READ_ONLY` calls run without a code. Since 9.0.0 this is the level `writes`, the default of the profile `enterprise`; the levels `destructive` and `none` and who chooses them are in "Installation profile, confirmation levels and the cloud". The broker verifies the code (C4 `verifyAuthenticatorCode`); the gateway receives only the result.
 
 1. First call: the gateway asks the broker about registration (`GET /v1/authenticator`). Without a registration it fails
    closed: `confirmation_required` with only `registerUrl`, and no pending call. With a registration the gateway stores a
@@ -714,6 +714,61 @@ preceded by such a call, so that a code typed before the state was lost does not
 Vectors: `test-vectors/confirmation-binding/` (first call and retry; the broker result is input data), `test-vectors/totp/`
 (RFC 6238, the window, one-time use of a step, the block, registration, the `otpauth` URI; the test seed comes from RFC 6238,
 NOT FOR PRODUCTION), references in `scripts/lib/confirmation.mjs` and `scripts/lib/totp.mjs`.
+
+## Installation profile, confirmation levels and the cloud (9.0.0)
+
+**Profile.** `DeploymentProfile` (`common.schema.json`) is `enterprise` (the default, the behaviour of 8.x) or `cloud`, set by the
+operator (`MCP_DEPLOYMENT_PROFILE`) with the same value for the gateway, the broker and the portal; a component that does not know the
+value does not start. Only `cloud` allows implicit groups, scope type grants and a default confirmation level below `writes`. Nothing
+changes for an installation that sets nothing.
+
+**Confirmation levels (C11).** The rule "every `UPDATE` and `DESTRUCTIVE` call needs a code" becomes the level `writes`. Levels:
+`none`, `destructive` (only `DESTRUCTIVE`), `writes` (`UPDATE` and `DESTRUCTIVE`). The gateway has `floor` (the operator; a user never
+goes below it), `default` (for a user who chose nothing, not below `floor`) and `userChoice`. Defaults: `enterprise` `writes`,
+`writes`, false; `cloud` `destructive`, `destructive`, true. In `cloud` the floor is at least `destructive`: `floor=none` is refused
+(`confirmation_floor_below_minimum`, a start-up error for the variable and `422` for a write of the floor, whose body
+`ConfirmationFloorBelowMinimum` in `common.schema.json` carries the minimum of the profile, `"minimum": "destructive"`), so the owner
+of an account never goes below `destructive`. `enterprise` reaches `none` only through explicit variables of the operator
+(`MCP_CONFIRMATION_FLOOR=none` and `MCP_CONFIRMATION_DEFAULT=none`, the rule of the installation profile, vector
+`policy-enterprise-floor-none-ok`); 8.x had no way to turn codes off. The level of a call is the higher of `floor` and the choice of the user, or
+`default` without one; an administrator may mark a tool "always confirm". A user only raises their level without a step-up;
+lowering needs a fresh MFA, `401 step_up_required` (`GET` and `PUT /admin/v1/me/confirmation-level`, C12
+`/api/v1/me/confirmation-level`). A call of `UPDATE` or `DESTRUCTIVE` that runs without a code is audited with reason
+`confirmation_not_required`. The rest of C11 stays: TTL 120 s, 3 attempts, one pending `DESTRUCTIVE` operation, the binding of the code. The level never opens anything for agents: their ceiling and
+`agent-no-destructive` decide as before. `tools/list` adds `confirmation_code` according to the level of the caller. Reference
+`scripts/lib/confirmation-level.mjs`, vectors `confirmation-level/`.
+
+**Implicit groups.** In the profile `cloud` the gateway may add `mcp-<system>-<read|write|destructive>` of every registered system to
+the groups of a human user (`pty` absent; optionally only to members of one group of the IdP, such as a plan group) before Cedar and
+before it writes `grp`. An agent (`pty: agent`, also a service account of the IdP registered as an agent) and a delegated call
+(`pty: delegated`) never get implicit groups, so a plan group does not hand write groups to automation. The gateway takes the type of
+the caller from `pty` alone: a service account of the IdP that is not registered as an agent gets no `pty`, counts as a human and
+receives implicit groups, so automation that must not have them is registered as an agent or kept out of the `when-member-of` group. It never adds a group of a platform component or an additional group. In the internal JWT to one
+server only the implicit groups of that system go into `grp`, so the token does not grow with the number of systems; the groups of the
+IdP go there as before. Servers need no change. Reference `scripts/lib/implicit-groups.mjs`, vectors `implicit-groups/`.
+
+**Scope type grants.** In the profile `cloud` an administrator may give a group every scope of a declared resource type
+(`PUT /admin/v1/policy/scope-type-grants`, fresh MFA, audited). It is a document of its own, not a scope mapping entry and not a
+`ResourceScopeId`, so the removal of stale mapping entries after a policy approval never touches it, and the profile `enterprise`
+refuses every write. In Cedar the grant is the `ResourceScope` whose id is the type itself (`Jira::Project`, no slash), which no
+mapping entry can produce. It counts only for a human calling with `user-oauth` or `user-secret`: the builder then adds it to
+`principal.scopes` and to the parents of the group, gives `context.refTypes` (the type scopes of the refs) at the gateway, and adds the
+type scope to the `scopes` of a resource of that type at the server, so `platform-call-write-outside-scope` and
+`principal in resource.scopes` in the policies of a server hold. Restricted classification and every other `forbid` still apply.
+Trust model: with such a grant the platform no longer limits the write to granted projects; the target system decides with the token of
+the user, whose own rights there are the limit. A grant to a group the gateway adds as an implicit group (`mcp-jira-write` in the cloud)
+gives every user of the cloud every project of the type. A grant names a group starting with `mcp-`; any other group is
+`422 scope_type_grants_rejected` with reason `group_not_grantable`. The profile `enterprise` ignores a document stored earlier under
+`cloud`. Reference `scripts/lib/scope-type-grants.mjs`, vectors `scope-type-grants/`.
+
+**Systems of the connector hub.** The broker adapter `hub` takes a connector of the connector hub: `user-oauth` and `user-secret` only,
+the OAuth profile of the provider, an extended whoami and connection parameters (`host-label`, `origin`, `client-id`), see
+`SystemConnectionParam` in C4. The gateway passes the forwarded parameters to the server in `X-MCP-Connection-Config` (C14,
+"Connection parameters"). A placeholder of a host and an `origin` pattern keep at least two fixed labels on the right, the last
+starting with a letter like every top-level domain (so neither `127` nor `0x1`, which a resolver of the `inet_aton` kind reads as part
+of an IPv4 literal), and an `origin` value is never an IP literal; the broker (after putting the values in) and the hub (for an `origin`) resolve
+the name and apply the address rule of "Connecting a server" (reference `scripts/lib/address-policy.mjs`) to every resolved address
+before each connection.
 
 ## One domain (CC-089)
 
@@ -1122,7 +1177,7 @@ once at a time per server with 10 s between failed fetches; a `401` clears the c
 the approval. The request does not repeat after a `401` (the `jti` is one-time). Reference `scripts/lib/intermediary-token.mjs`, vectors `intermediary-token/`, `server-links/headers-*`.
 
 **Behind an intermediary.** The platform trusts the intermediary for the confidentiality and the integrity of the traffic between the gateway and the server: it sees the internal JWT, `X-MCP-Credential` and the body, and the JWT does not bind the body. Requirements for
-the intermediary, normative and checked by a conformance test: it does not retry `POST` or `DELETE`; it does not buffer streamed responses or store them in a cache; it passes `jwtHeader`, `X-MCP-Credential`, `X-MCP-Credential-Type`, `Mcp-Session-Id`, `MCP-Protocol-Version`,
+the intermediary, normative and checked by a conformance test: it does not retry `POST` or `DELETE`; it does not buffer streamed responses or store them in a cache; it passes `jwtHeader`, `X-MCP-Credential`, `X-MCP-Credential-Type`, `X-MCP-Connection-Config`, `Mcp-Session-Id`, `MCP-Protocol-Version`,
 `Mcp-Name` and the body unchanged; it does not log the value of `jwtHeader`, `Authorization` or `X-MCP-Credential*`. A server with more than one replica needs a shared store of `jti`. The server may verify the token of the intermediary (issuer, `jwksUri` over `https`, audience, `RS256`, `PS256` or `ES256`,
 a tolerance of 30 s) after the internal JWT, for the MCP endpoint and the policy data, not for the manifest; a failure is `401` with `intermediary_token_missing` or `intermediary_token_invalid`, and the token grants nothing. A starter whose header is `Authorization` and whose verification is on does not start. Every authenticated answer
 carries `Cache-Control: no-store`. When `jwtHeader` of a server changes, the server and the gateway change in a short window in which each request is `401 missing_token`; the order of the change is in the documentation. The portal warns, when `jwtHeader` or `intermediary` is set for a server with `credential.required`, that credentials of users pass the
@@ -1227,7 +1282,7 @@ A foreign MCP server is registered in the portal with `createForeignServer` (`PO
 instance for every foreign server of the installation (always present, exactly one replica), a receiver of many servers under `/s/<serverId>/` (C14, "Connector"). The gateway computes `internalUrl` itself
 (`MCP_CONNECTOR_URL` + `/s/<serverId>/mcp`), pushes the configuration and pulls the manifest from the connector; the registry shows the server with `kind: foreign`, `wellKnownLocation: path` and `adapter: true`.
 The body names the `system` (`serverId` is `mcp-<system>`), `foreignUrl`, `allowPlainHttp`, `auth`, optionally `discovery`, the selections `tools` (`include`, `stripPrefix`), `resources`, `resourceTemplates` (`variables`),
-`prompts` (`arguments`), `schemaLimits` (the defaults are the values of adapter 2.x, so the same server gives the same schemas and the same hash), `limits` and `adoptServer`.
+`prompts` (`arguments`), `schemaLimits` (the defaults are the values of adapter 2.x and the connector flattens nullable and single-branch combinators like adapter 2.x, so the same server gives the same schemas and the same hash; `mapMaxProperties` and `propertyNameMaxLength` only touch maps, which adapter 2.x refused), `limits` and `adoptServer`.
 
 1. **Order of the add.** The schema (`400`); `MCP_CONNECTOR_URL` is set (`422 connector_not_configured`); the address rule for server URLs for `foreignUrl`, with the addresses of the connector and of the gateway added to the refused list (`address_refused`,
    `plain_http_not_allowed`); the system and the `serverId` (`system_reserved`, `409 server_exists`; no check of namespaces, a foreign server has no policies; it does not share the system of the broker with a native server); the mode of
@@ -1704,7 +1759,7 @@ handlers require an `X-XSRF-TOKEN` header equal to the `__Host-XSRF-TOKEN` cooki
 | Directory | Count | What it checks |
 | --- | --- | --- |
 | `jwt/` | 125 | the C2 receiver: 40 valid (two of them the manifest without a token), 85 rejections (12 of them about `resource`, `pty` and `act`; the ones of package 3 about `jwtHeader`, the token of an intermediary, the purpose `connector-config`, the claim `prompt` and the connector), 9 of them about the purpose `use` (`purpose-*`: a call token at the policy-data endpoint and the reverse, a policy-data token at the MCP endpoint, `use: manifest` as an unknown value, a missing or unknown `use`, `jti` replay, wrong audience) (signature, `kid`, test key and a `kid` with the `dev-` prefix, `alg`, `iss`, `aud`, `exp` with skew, `iat`, lifetime, `jti`, the service variant, presence and match of `tool`, `rid` != `X-Request-Id`, claims `vs`/`vsc` rejected as `invalid_claims`, an IdP token, MCP 2026-07-28 methods, the service variant outside the list, broker `authenticator` calls with `tool`) |
-| `manifests/` | 174 | the C6 manifest: schema (including the required `title`), semantic rules, a closed and bounded `inputSchema`, a recomputed `definitionHash` |
+| `manifests/` | 195 | the C6 manifest: schema (including the required `title`), semantic rules, a closed and bounded `inputSchema` (bounded maps and unions since 9.0.0), a recomputed `definitionHash` |
 | `definition-hash/` | 26 | `definitionHash` (RFC 8785 + SHA-256) |
 | `audit-events/` | 188 | C8 events, including the ban on arguments, secrets, codes, seed and `otpauthUri`, control and bidi characters, rejected authentication, `authenticator`, the `filter` field, resource reads, prompts and agent principals, and the removed `virtualServer` and `virtual_server_change` as rejected |
 | `tool-errors/` | 33 | every C10 code plus rejected cases (two shapes of `confirmation_required`, `confirmation_superseded`, `confirmation_blocked`, `confirmation_cancelled`) |
@@ -1717,7 +1772,7 @@ handlers require an `X-XSRF-TOKEN` header equal to the `__Host-XSRF-TOKEN` cooki
 | `fixtures/` | - | not vectors: the neutral Notes fragment (`notes/`: schema, `resource-types.json`, policies) and the scope mappings that the Cedar vectors run on; the Jira fragment is `cedar/examples/systems/jira` |
 | `return-paths/` | 35 | `returnPath` of C4/C12 (CC-032); since 3.0.0 without the prefixes `/api`, `/s`, `/v`, `/.well-known`, since 5.0.0 also `/mcp` (CC-169; `/f/` is free) and without `.`/`..` segments and the semicolon, which servers read as a path parameter (CC-099) |
 | `entity-builder/` | 73 | builder input (with the declarations and the scope mapping) -> Cedar entities and context, errors included (CC-233) |
-| `policy-decisions/` | 66 | Cedar decisions: gateway vectors on `cedar/platform` and the example overrides, server vectors on the fragments of Jira and Notes, including the scope hierarchy and credential type |
+| `policy-decisions/` | 74 | Cedar decisions: gateway vectors on `cedar/platform` and the example overrides, server vectors on the fragments of Jira and Notes, including the scope hierarchy, credential type and scope type grants |
 | `result-filter/` | 5 | result filtering and query limiting (CC-036) |
 | `resource-checks/` | 7 | every value of every `resourceRef` evaluated (CC-061) |
 | `resource-ids/` | 16 | `idPattern` and `scopePattern` of the declarations, including the former built-in systems (CC-056, CC-074) |
@@ -1754,12 +1809,19 @@ handlers require an `X-XSRF-TOKEN` header equal to the `__Host-XSRF-TOKEN` cooki
 | `token-exchange-request/` | 4 | the form of the token exchange with `audience`, `resource` and `scope` |
 | `risk-hint/` | 14 | the one rule for the risk hint of a foreign tool and the annotations written from it; Java runs it as well |
 | `foreign-prompt/` | 20 | the result of a foreign prompt: text only, role `user`, the marking of untrusted content, limits, the tag in the text |
-| `foreign-catalog/` | 17 | which foreign entries go into the manifest and how many are skipped |
+| `foreign-catalog/` | 30 | which foreign entries go into the manifest and how many are skipped; a union and a map follow the rule of the manifest after the flattening of adapter 2.x |
 | `connector-config/` | 51 | replacement, term and tombstone of the configuration, the checks of the body, what the connector reports about the leg to the foreign server, the answers of the receiver, `discovery` before the approval |
 | `config-missing/` | 16 | the reaction of the gateway to `409 config_missing`: one push, one retry, new session, new `jti`, no chain |
-| `connector-foreign/` | 17 | headers sent to a foreign server, redirects, paging, requests of the foreign server |
+| `connector-foreign/` | 18 | headers sent to a foreign server (never `X-MCP-Connection-Config`), redirects, paging, requests of the foreign server |
 | `connector-limits/` | 8 | the budget of the process of the connector: admission and the check of the configuration |
 | `foreign-eligibility/` | 11 | agents at a foreign server in the mode `none` and the change of `noneAgentsAllowed` |
+| `hub-systems/` | 33 | a broker system of the adapter `hub`: credential types, whoami, the OAuth profile, connection parameters and placeholders, a client id per account (`hubSystemDecision`) |
+| `hub-connection-values/` | 21 | the values of a connection in the OAuth start and the secret PUT, `connectionSecret`, and what resolve forwards (`connectionValuesDecision`, `resolvedConnection`; `kind: resolved`) |
+| `connection-config-header/` | 11 | `X-MCP-Connection-Config`: what the gateway sends (`kind: emit`, only from the resolve, never from the client) and how a receiver reads it (`kind: read`) |
+| `confirmation-level/` | 22 | the confirmation policy: the policy of the installation per profile (`kind: policy`), whether a call needs a code (`kind: call`), the choice of the user (`kind: choice`) |
+| `implicit-groups/` | 14 | the groups the gateway adds from the configuration to a human (`kind: groups`) and the start-up check (`kind: config`) |
+| `scope-type-grants/` | 9 | a write of the scope type grants (`kind: write`) and the grants the gateway applies per profile (`kind: applied`) |
+| `foreign-schema-flatten/` | 7 | the flattening of a foreign `inputSchema` by the connector as adapter 2.x did, which keeps `definitionHash` (`flattenForeignSchema`) |
 | `foreign-server/` | 63 | `createForeignServer`, `updateForeignServer`, `updateServer`, `deleteServer`, `refreshServer`, the view, the approval of the leg to the foreign server and `adoptServer` |
 
 Formats:
@@ -1821,7 +1883,23 @@ Beyond the JSON Schema (`scripts/lib/manifest-rules.mjs`, CC-018), checked by th
    `patternProperties`, `unevaluatedProperties`); every node has a `type`; every `string` has `maxLength` (unless `enum`/`const`),
    every array has `maxItems` and `items` (also with `prefixItems`), every `integer`/`number` has `minimum` and `maximum` (unless
    `enum`/`const`), every `pattern` starts with `^`, ends with an unescaped `$` and has no alternation outside a group (`^a|b$` is
-   not anchored); no `allOf`, `anyOf`, `oneOf`, `not`, `if`, `then`, `else`. When the schema is violated, the server answers
+   not anchored); no `allOf`, `not`, `if`, `then`, `else`. Since 9.0.0 two bounded shapes are allowed. A map is an object whose
+   `additionalProperties` is a value schema (checked by the same rules), with `maxProperties` (at most 1000), `propertyNames`
+   `{type: string, maxLength}` (at most 256, optional `minLength` and a `pattern` that is anchored and follows the grammar of
+   resource patterns, so `^(a+)+$` is refused) and no `properties`; otherwise `input-schema-closed` (`input-schema-bounded` for the
+   pattern). A union is a node with exactly one of `anyOf` and `oneOf`, 2 to 8 branches, no `type` and no keyword
+   other than `description`, `title`, `default`, `examples` next to it; a branch is a bounded schema or `{type: null}`, and no union
+   stands anywhere under a branch (also not in a property, an item or a map value of it); otherwise `input-schema-no-combinators`.
+   The connector first flattens a foreign schema as adapter 2.x did (a local `$ref` is resolved; a node without `type` whose one
+   `anyOf`, `oneOf` or `allOf` has a single branch other than `{type: null}` becomes that branch; `type: [X, "null"]` becomes `X`;
+   reference `flattenForeignSchema`, vectors `foreign-schema-flatten/`), so a server taken over with `adoptServer` keeps its
+   `definitionHash`. Differences from 2.x, where 2.x published a schema and the connector now skips the tool: a single-branch
+   combinator next to `type` is not flattened (`foreign-catalog/schema-with-combinator-skipped`); `not`, `if`, `then` and `else`, and a
+   combinator inside `prefixItems`, which 2.x silently stripped, are kept and refused (`{type: string, not: {const: x}}` would
+   otherwise lose its restriction after `adoptServer`; `foreign-catalog/schema-prefix-items-combinator-skipped`); and
+   `{type: object, allOf: [{$ref}]}`, the usual output of an OpenAPI conversion, which 2.x merged, is not flattened because of
+   `type` next to `allOf`. It then applies `schemaLimits` and checks the result with the same functions (`unionShapeViolation`,
+   `mapShapeViolation`); a tool that breaks the rule is skipped, never published in a manifest the gateway would refuse whole. When the schema is violated, the server answers
    `invalid_argument` (C10): the message may name an argument declared in the schema and the rule, never the value or an undeclared
    name.
 9. `credential.acceptedTypes` contains either `service-account` alone or user types alone (`user-oauth`, `user-secret`,

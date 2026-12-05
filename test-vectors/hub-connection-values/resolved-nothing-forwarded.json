@@ -1,0 +1,17 @@
+{
+  "description": "Only a client id: nothing to forward, connection absent.",
+  "kind": "resolved",
+  "input": {
+    "declared": {
+      "clientId": {
+        "kind": "client-id"
+      }
+    },
+    "values": {
+      "clientId": "app-12345"
+    }
+  },
+  "expected": {
+    "connection": null
+  }
+}

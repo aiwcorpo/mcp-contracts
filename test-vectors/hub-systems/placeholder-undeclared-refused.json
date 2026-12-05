@@ -1,0 +1,32 @@
+{
+  "description": "Every placeholder of an address is a declared host-label parameter.",
+  "input": {
+    "body": {
+      "baseUrl": "https://{subdomain}.desk.example.test/api/v2",
+      "adapter": "hub",
+      "supportedTypes": [
+        "user-oauth"
+      ],
+      "defaultType": "user-oauth",
+      "secretScheme": "Bearer",
+      "oauth": {
+        "clientId": "client-0001",
+        "authorizeUrl": "https://{subdomain}.desk.example.test/oauth/authorize",
+        "tokenUrl": "https://{subdomain}.desk.example.test/oauth/token",
+        "pkce": "S256",
+        "tokenEndpointAuth": "client_secret_post"
+      },
+      "whoami": {
+        "path": "/me",
+        "usernameField": "/user/email"
+      },
+      "connection": {}
+    }
+  },
+  "expected": {
+    "ok": false,
+    "status": 422,
+    "error": "system_rejected",
+    "reason": "connection_param_invalid"
+  }
+}

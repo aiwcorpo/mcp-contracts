@@ -1,0 +1,14 @@
+{
+  "description": "No connection in the resolve: no header.",
+  "kind": "emit",
+  "input": {
+    "resolved": {
+      "scheme": "Bearer",
+      "value": "token-0001",
+      "type": "user-oauth"
+    }
+  },
+  "expected": {
+    "header": null
+  }
+}

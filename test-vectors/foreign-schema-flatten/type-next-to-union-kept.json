@@ -1,0 +1,40 @@
+{
+  "description": "A union with type next to it is not flattened (the rule refuses it).",
+  "input": {
+    "schema": {
+      "type": "object",
+      "properties": {
+        "owner": {
+          "type": "string",
+          "oneOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        }
+      }
+    }
+  },
+  "expected": {
+    "ok": true,
+    "schema": {
+      "type": "object",
+      "properties": {
+        "owner": {
+          "type": "string",
+          "oneOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        }
+      }
+    }
+  }
+}

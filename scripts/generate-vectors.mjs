@@ -536,7 +536,10 @@ schemaCase('invalid-input-schema-property-without-type', 'A property without typ
   i.properties.anything = { description: 'whatever' };
 }, 'input-schema-bounded');
 for (const keyword of ['allOf', 'anyOf', 'oneOf', 'not', 'if']) {
-  schemaCase(`invalid-input-schema-${keyword.toLowerCase()}`, `${keyword} is not allowed: the gateway and the server would have to agree on its semantics (CC-123).`, (i) => {
+  const why = keyword === 'anyOf' || keyword === 'oneOf'
+    ? `${keyword} of one branch with type next to it is not a bounded union (2 to 8 branches, only annotations next to them).`
+    : `${keyword} is not allowed: the gateway and the server would have to agree on its semantics (CC-123).`;
+  schemaCase(`invalid-input-schema-${keyword.toLowerCase()}`, why, (i) => {
     i.properties.value = keyword === 'not'
       ? { type: 'string', maxLength: 10, not: { const: 'x' } }
       : keyword === 'if'
@@ -570,6 +573,51 @@ for (const keyword of ['allOf', 'anyOf', 'oneOf', 'not', 'if']) {
   m.tools[0].definition.inputSchema = { type: 'object', properties: {}, additionalProperties: false };
   m.tools[0].resourceRefs = []; withHash(m);
   manifest('valid-input-schema-no-arguments', 'A tool without arguments: an empty closed object.', m, true);
+}
+
+// Bounded maps and unions: one rule for native manifests and for foreign tools of the connector.
+{
+  const labelMap = { type: 'object', additionalProperties: { type: 'string', maxLength: 64 }, maxProperties: 20, propertyNames: { type: 'string', maxLength: 32, pattern: '^[a-z][a-z0-9_]*$' } };
+  const validCase = (name, description, mutate) => {
+    const m = jiraManifest();
+    mutate(m.tools[0].definition.inputSchema);
+    manifest(name, description, withHash(m), true);
+  };
+  validCase('valid-input-schema-bounded-map', 'A map of labels: a value schema, maxProperties and propertyNames with maxLength.', (i) => { i.properties.labels = labelMap; });
+  validCase('valid-input-schema-nullable-union', 'A nullable string: anyOf of a bounded string and null.', (i) => { i.properties.assignee = { anyOf: [{ type: 'string', maxLength: 64 }, { type: 'null' }], description: 'Account id or null to unassign.' }; });
+  validCase('valid-input-schema-oneof-objects', 'oneOf of two closed objects.', (i) => {
+    i.properties.target = { oneOf: [
+      { type: 'object', properties: { userId: { type: 'string', maxLength: 64 } }, required: ['userId'], additionalProperties: false },
+      { type: 'object', properties: { email: { type: 'string', maxLength: 254 } }, required: ['email'], additionalProperties: false },
+    ] };
+  });
+  validCase('valid-input-schema-map-of-unions', 'A map whose values are a union of a bounded string and a bounded number.', (i) => {
+    i.properties.fields = { ...labelMap, additionalProperties: { anyOf: [{ type: 'string', maxLength: 256 }, { type: 'number', minimum: -1e9, maximum: 1e9 }] } };
+  });
+  schemaCase('invalid-input-schema-map-without-property-names', 'A map without propertyNames leaves the length of a key unbounded.', (i) => { i.properties.labels = { ...labelMap, propertyNames: undefined }; delete i.properties.labels.propertyNames; }, 'input-schema-closed');
+  schemaCase('invalid-input-schema-map-without-max-properties', 'A map without maxProperties.', (i) => { const { maxProperties, ...rest } = labelMap; i.properties.labels = rest; }, 'input-schema-closed');
+  schemaCase('invalid-input-schema-map-max-properties-too-large', 'maxProperties above 1000.', (i) => { i.properties.labels = { ...labelMap, maxProperties: 1001 }; }, 'input-schema-closed');
+  schemaCase('invalid-input-schema-map-with-properties', 'A map is not also a record: properties next to a value schema.', (i) => { i.properties.labels = { ...labelMap, properties: { a: { type: 'string', maxLength: 1 } } }; }, 'input-schema-closed');
+  schemaCase('invalid-input-schema-map-value-unbounded', 'The value schema of a map follows the same rules: a string without maxLength.', (i) => { i.properties.labels = { ...labelMap, additionalProperties: { type: 'string' } }; }, 'input-schema-bounded');
+  schemaCase('invalid-input-schema-map-key-pattern-not-anchored', 'The pattern of propertyNames is anchored like any other.', (i) => { i.properties.labels = { ...labelMap, propertyNames: { type: 'string', maxLength: 32, pattern: '[a-z]+' } }; }, 'input-schema-bounded');
+  schemaCase('invalid-input-schema-union-one-branch', 'A union of one branch is not a union.', (i) => { i.properties.value = { anyOf: [{ type: 'string', maxLength: 10 }] }; }, 'input-schema-no-combinators');
+  schemaCase('invalid-input-schema-union-nine-branches', 'More than 8 branches.', (i) => { i.properties.value = { anyOf: Array.from({ length: 9 }, (_, n) => ({ type: 'string', const: `v${n}` })) }; }, 'input-schema-no-combinators');
+  schemaCase('invalid-input-schema-map-key-pattern-redos', 'The pattern of propertyNames follows the grammar of patterns: no quantifier on a group that holds one.', (i) => { i.properties.labels = { ...labelMap, propertyNames: { type: 'string', maxLength: 32, pattern: '^(a+)+$' } }; }, 'input-schema-bounded');
+  schemaCase('invalid-input-schema-union-nested-deep', 'A union anywhere under a branch: an object branch with a nullable property.', (i) => {
+    i.properties.target = { oneOf: [
+      { type: 'object', properties: { userId: { anyOf: [{ type: 'string', maxLength: 64 }, { type: 'null' }] } }, additionalProperties: false },
+      { type: 'null' },
+    ] };
+  }, 'input-schema-no-combinators');
+  schemaCase('invalid-input-schema-union-nested-in-map', 'A union in the value schema of a map that is a branch of a union.', (i) => {
+    i.properties.target = { anyOf: [{ ...labelMap, additionalProperties: { anyOf: [{ type: 'string', maxLength: 8 }, { type: 'null' }] } }, { type: 'null' }] };
+  }, 'input-schema-no-combinators');
+  schemaCase('invalid-input-schema-union-nested', 'A branch that is a union itself.', (i) => { i.properties.value = { anyOf: [{ anyOf: [{ type: 'string', maxLength: 1 }, { type: 'null' }] }, { type: 'boolean' }] }; }, 'input-schema-no-combinators');
+  schemaCase('invalid-input-schema-union-both-keywords', 'anyOf and oneOf on one node.', (i) => { i.properties.value = { anyOf: [{ type: 'boolean' }, { type: 'null' }], oneOf: [{ type: 'boolean' }, { type: 'null' }] }; }, 'input-schema-no-combinators');
+  schemaCase('invalid-input-schema-union-with-constraint', 'A keyword other than an annotation next to the union.', (i) => { i.properties.value = { anyOf: [{ type: 'string', maxLength: 5 }, { type: 'null' }], maxLength: 5 }; }, 'input-schema-no-combinators');
+  schemaCase('invalid-input-schema-union-branch-unbounded', 'Each branch is bounded: a string without maxLength.', (i) => { i.properties.value = { anyOf: [{ type: 'string' }, { type: 'null' }] }; }, 'input-schema-bounded');
+  schemaCase('invalid-input-schema-null-outside-union', 'type null alone is not a schema of an argument.', (i) => { i.properties.value = { type: 'null' }; }, 'input-schema-bounded');
+  schemaCase('invalid-input-schema-allof-still-refused', 'allOf stays refused next to an allowed union.', (i) => { i.properties.value = { anyOf: [{ type: 'boolean' }, { type: 'null' }], allOf: [{ type: 'boolean' }] }; }, 'input-schema-no-combinators');
 }
 
 

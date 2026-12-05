@@ -1,0 +1,18 @@
+{
+  "description": "Clearing the choice from writes falls back to the default, so it is lowering too.",
+  "kind": "choice",
+  "input": {
+    "policy": {
+      "floor": "destructive",
+      "default": "destructive",
+      "userChoice": true
+    },
+    "currentLevel": "writes",
+    "requested": null
+  },
+  "expected": {
+    "ok": false,
+    "status": 401,
+    "error": "step_up_required"
+  }
+}

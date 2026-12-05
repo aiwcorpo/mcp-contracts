@@ -1,0 +1,30 @@
+{
+  "description": "A delegated call gets no implicit groups.",
+  "kind": "groups",
+  "input": {
+    "principalType": "delegated",
+    "profile": "cloud",
+    "config": {
+      "enabled": true,
+      "whenMemberOf": "plan-free",
+      "risks": [
+        "read",
+        "write",
+        "destructive"
+      ],
+      "excludeSystems": []
+    },
+    "idpGroups": [
+      "plan-free"
+    ],
+    "systems": [
+      "github",
+      "jira",
+      "notes"
+    ]
+  },
+  "expected": {
+    "groups": [],
+    "implicit": []
+  }
+}

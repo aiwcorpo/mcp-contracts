@@ -1,0 +1,41 @@
+{
+  "description": "In the internal JWT to one server only the implicit groups of its system go into grp.",
+  "kind": "groups",
+  "input": {
+    "principalType": "user",
+    "profile": "cloud",
+    "config": {
+      "enabled": true,
+      "whenMemberOf": "plan-free",
+      "risks": [
+        "read",
+        "write",
+        "destructive"
+      ],
+      "excludeSystems": []
+    },
+    "idpGroups": [
+      "plan-free",
+      "mcp-jira-read"
+    ],
+    "systems": [
+      "github",
+      "jira",
+      "notes"
+    ],
+    "forSystem": "github"
+  },
+  "expected": {
+    "groups": [
+      "mcp-github-destructive",
+      "mcp-github-read",
+      "mcp-github-write",
+      "mcp-jira-read"
+    ],
+    "implicit": [
+      "mcp-github-destructive",
+      "mcp-github-read",
+      "mcp-github-write"
+    ]
+  }
+}

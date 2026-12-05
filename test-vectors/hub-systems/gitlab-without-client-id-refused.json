@@ -1,0 +1,27 @@
+{
+  "description": "clientId is optional in the schema only for the adapter hub: a gitlab system without it is refused.",
+  "input": {
+    "body": {
+      "baseUrl": "https://gitlab.example.test/api/v4",
+      "adapter": "gitlab",
+      "supportedTypes": [
+        "user-oauth"
+      ],
+      "defaultType": "user-oauth",
+      "secretScheme": "Bearer",
+      "oauth": {
+        "authorizeUrl": "https://gitlab.example.test/oauth/authorize",
+        "tokenUrl": "https://gitlab.example.test/oauth/token",
+        "scopes": [
+          "api"
+        ]
+      }
+    }
+  },
+  "expected": {
+    "ok": false,
+    "status": 422,
+    "error": "system_rejected",
+    "reason": "oauth_required"
+  }
+}

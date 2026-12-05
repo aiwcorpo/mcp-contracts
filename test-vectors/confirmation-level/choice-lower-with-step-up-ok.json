@@ -1,0 +1,19 @@
+{
+  "description": "The same with a fresh step-up.",
+  "kind": "choice",
+  "input": {
+    "policy": {
+      "floor": "destructive",
+      "default": "destructive",
+      "userChoice": true
+    },
+    "currentLevel": "writes",
+    "requested": "destructive",
+    "freshStepUp": true
+  },
+  "expected": {
+    "ok": true,
+    "stored": "destructive",
+    "effective": "destructive"
+  }
+}

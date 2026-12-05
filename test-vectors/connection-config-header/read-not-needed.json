@@ -1,0 +1,12 @@
+{
+  "description": "A connector without parameters ignores a missing header.",
+  "kind": "read",
+  "input": {
+    "header": null,
+    "declared": {}
+  },
+  "expected": {
+    "ok": true,
+    "values": {}
+  }
+}

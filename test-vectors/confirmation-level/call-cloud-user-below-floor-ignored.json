@@ -1,0 +1,17 @@
+{
+  "description": "A stored level below the floor counts as the floor.",
+  "kind": "call",
+  "input": {
+    "policy": {
+      "floor": "destructive",
+      "default": "destructive",
+      "userChoice": true
+    },
+    "userLevel": "none",
+    "risk": "DESTRUCTIVE"
+  },
+  "expected": {
+    "required": true,
+    "level": "destructive"
+  }
+}

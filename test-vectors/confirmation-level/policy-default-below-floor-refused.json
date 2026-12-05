@@ -1,0 +1,12 @@
+{
+  "description": "A default below the floor is a start-up error.",
+  "kind": "policy",
+  "input": {
+    "profile": "enterprise",
+    "default": "destructive"
+  },
+  "expected": {
+    "ok": false,
+    "reason": "confirmation_default_below_floor"
+  }
+}

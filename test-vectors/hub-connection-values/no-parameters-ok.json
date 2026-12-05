@@ -1,0 +1,9 @@
+{
+  "description": "A system without parameters takes no values.",
+  "input": {
+    "declared": {}
+  },
+  "expected": {
+    "ok": true
+  }
+}
