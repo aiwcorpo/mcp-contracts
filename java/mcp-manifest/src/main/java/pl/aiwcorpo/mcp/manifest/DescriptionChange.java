@@ -88,6 +88,9 @@ public final class DescriptionChange {
         if (flag(input, "hiddenCharacters")) {
             return refuse(out, "hidden_characters");
         }
+        if (flag(input, "rateLimited")) {
+            return refuse(out, "auto_approve_limited");
+        }
         out.put("autoApprove", true);
         out.put("auditReason", "description_change_auto_approved");
         out.put("approvedHash", approvedHash);

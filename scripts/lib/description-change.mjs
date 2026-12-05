@@ -28,10 +28,11 @@ const withoutText = (flat) => Object.fromEntries(Object.entries(flat).filter(([m
  * `approved.server` is given only when the server fields (system, credential) of the approved definition differ from the pending one.
  * `approvedRisk` and `pendingHint` serve entries without a risk of their own (a foreign server); an entry with `risk` is read from itself.
  * While requireMfaForAllApprovals is on every approval needs a fresh MFA, which the gateway cannot give itself, so nothing is approved automatically
- * (mfa_required_for_approvals). Flags are read strictly: only the boolean true counts.
+ * (mfa_required_for_approvals). `rateLimited` says that the server has used its automatic approvals of the current minute: the last check, so that only a
+ * definition that would have been approved counts against the limit; it stays pending (auto_approve_limited). Flags are read strictly: only the boolean true counts.
  * The result carries both full hashes for the audit event.
  */
-export function descriptionChangeDecision({ enabled, kind = 'tool', server, approved, pending, approvedRisk, pendingHint, riskLowered = false, policiesPending = false, hiddenCharacters = false, requireMfaForAllApprovals = false }) {
+export function descriptionChangeDecision({ enabled, kind = 'tool', server, approved, pending, approvedRisk, pendingHint, riskLowered = false, policiesPending = false, hiddenCharacters = false, requireMfaForAllApprovals = false, rateLimited = false }) {
   if (enabled !== true) return { autoApprove: false, reason: 'auto_accept_disabled' };
   if (requireMfaForAllApprovals === true) return { autoApprove: false, reason: 'mfa_required_for_approvals' };
   if (approved === null || approved === undefined) return { autoApprove: false, reason: 'never_approved' };
@@ -55,6 +56,7 @@ export function descriptionChangeDecision({ enabled, kind = 'tool', server, appr
     return { autoApprove: false, reason: 'definition_changed', changedMembers };
   }
   if (hiddenCharacters === true) return { autoApprove: false, reason: 'hidden_characters' };
+  if (rateLimited === true) return { autoApprove: false, reason: 'auto_approve_limited' };
   const changedText = TEXT_MEMBERS.filter((member) => canonicalize(before[member] ?? null) !== canonicalize(after[member] ?? null));
   return { autoApprove: true, auditReason: 'description_change_auto_approved', approvedHash, pendingHash, changedText };
 }
