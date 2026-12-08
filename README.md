@@ -751,7 +751,7 @@ force before the write; tightening needs none. Turning the user choice off tight
 `enterprise` the window stays 300 s until the operator sets a cap (`MCP_ADMIN_MFA_MAX_AGE_CAP`); the administrator opens the rest in the portal, with no
 operator variable: the user choice, the automatic acceptance and a floor and default lowered from the initial `writes` down to `none`. The operator
 variables only forbid: `MCP_CONFIRMATION_USER_CHOICE=false` and `MCP_DESCRIPTION_AUTO_ACCEPT_ALLOWED=false` close the switch, and an explicitly set
-`MCP_CONFIRMATION_FLOOR` is a hard minimum of the floor. The initial values stay as they were (`writes`, `writes`, choice off, automatic acceptance off), so an installation that sets
+`MCP_CONFIRMATION_FLOOR` is a hard minimum of the floor; to keep the lock of earlier versions an operator sets the two switches to `false` and `MCP_CONFIRMATION_FLOOR=writes`. The initial values stay as they were (`writes`, `writes`, choice off, automatic acceptance off), so an installation that sets
 nothing behaves as before until an administrator changes the document; in `cloud` the administrator of the account moves inside the whole range (floor at least `destructive`). Switching the
 freshness check off (`MCP_ADMIN_MFA_OFF=true`) is a development aid: the gateway refuses to start with it unless it runs in dev mode, and no operation of the API sets it. The window
 applies to the gateway; the other components keep their own checks. Reference `scripts/lib/security-settings.mjs`, vectors `security-settings/`.
