@@ -15,9 +15,10 @@ const isAge = (value) => Number.isInteger(value);
  * { floor, default, userChoice, adminMfaMaxAgeCap, adminMfaOff, autoAcceptAllowed } as the gateway read them (undefined when a variable is not set);
  * `devMode` is dev mode of the README (both consents). A refusal is a start-up error.
  *
- * Settings that widen access are closed until the operator opens them in the profile enterprise: the cap of adminMfaMaxAge, the floor, the
- * user choice and the automatic acceptance stay at the values of 8.x there; in the profile cloud the administrator of the account may move
- * inside the range of the contract.
+ * The cap of adminMfaMaxAge stays closed in the profile enterprise until the operator opens it. The floor, the user choice and the automatic
+ * acceptance are opened by the administrator in both profiles: the operator can only forbid them (userChoice=false, autoAcceptAllowed=false) or fix a
+ * hard minimum of the floor by setting it explicitly. What the operator sets for floor, default and userChoice is also the value the
+ * document starts with; the automatic acceptance always starts off. A variable that is not set changes no bound.
  */
 export function operatorBounds({ profile, operator = {}, devMode = false }) {
   const policy = installationPolicy({ profile, floor: operator.floor, default: operator.default, userChoice: operator.userChoice });
@@ -28,9 +29,9 @@ export function operatorBounds({ profile, operator = {}, devMode = false }) {
   const cloud = profile === 'cloud';
   const bounds = {
     adminMfaMaxAge: { min: ADMIN_MFA_MAX_AGE_MIN, max: cap ?? (cloud ? ADMIN_MFA_MAX_AGE_LIMIT : ADMIN_MFA_MAX_AGE_MIN) },
-    confirmationFloorMinimum: maxLevel(PROFILE_MINIMUM_FLOOR[profile], policy.policy.floor),
-    confirmationUserChoiceAllowed: policy.policy.userChoice,
-    autoAcceptDescriptionChangesAllowed: operator.autoAcceptAllowed ?? cloud,
+    confirmationFloorMinimum: maxLevel(PROFILE_MINIMUM_FLOOR[profile], operator.floor ?? PROFILE_MINIMUM_FLOOR[profile]),
+    confirmationUserChoiceAllowed: operator.userChoice !== false,
+    autoAcceptDescriptionChangesAllowed: operator.autoAcceptAllowed !== false,
   };
   const initial = {
     adminMfaMaxAge: ADMIN_MFA_MAX_AGE_MIN,

@@ -1,8 +1,11 @@
 {
-  "description": "Enterprise: the operator floor (writes) is the lower bound; the administrator cannot go below it.",
+  "description": "Enterprise where the operator set MCP_CONFIRMATION_FLOOR=writes explicitly: it is a hard minimum, the administrator cannot go below it.",
   "kind": "write",
   "input": {
     "profile": "enterprise",
+    "operator": {
+      "floor": "writes"
+    },
     "stored": {
       "adminMfaMaxAge": 300,
       "confirmationFloor": "writes",

@@ -1,5 +1,5 @@
 {
-  "description": "With the operator variable the enterprise administrator may enable it.",
+  "description": "MCP_DESCRIPTION_AUTO_ACCEPT_ALLOWED=true set explicitly changes nothing: the enterprise administrator may enable it as without the variable.",
   "kind": "write",
   "input": {
     "profile": "enterprise",

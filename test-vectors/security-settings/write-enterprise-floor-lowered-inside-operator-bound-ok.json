@@ -1,5 +1,5 @@
 {
-  "description": "The operator allowed destructive: lowering the floor to it needs a fresh MFA and is audited.",
+  "description": "The operator set the floor to destructive explicitly: lowering the stored floor to it needs a fresh MFA and is audited.",
   "kind": "write",
   "input": {
     "profile": "enterprise",

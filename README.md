@@ -748,9 +748,11 @@ policy are the initial values and the lower bound of the floor; `MCP_ADMIN_MFA_M
 `422` with a closed body; a stored value outside the bounds of the moment counts as the nearest value inside. A write that loosens anything (a larger window, a lower
 floor or default, the user choice or the automatic acceptance turned on, `requireMfaForAllApprovals` turned off) needs a fresh MFA, judged with the window in
 force before the write; tightening needs none. Turning the user choice off tightens (nobody loses a raise); turning it on loosens. At start-up the gateway rewrites a stored value that lies outside the bounds of the moment to the nearest value inside and audits it (`security_settings_clamped`), so it does not return when the operator widens the bounds. Every change is an `admin_change` event with `settingsBefore` and `settingsAfter`. In the profile
-`enterprise` nothing that widens access moves until the operator opens it: the window stays 300 s (cap `MCP_ADMIN_MFA_MAX_AGE_CAP` opens it), the floor stays
-`writes` (`MCP_CONFIRMATION_FLOOR` lowers the bound), the user choice needs `MCP_CONFIRMATION_USER_CHOICE=true`, and the automatic acceptance needs
-`MCP_DESCRIPTION_AUTO_ACCEPT_ALLOWED=true`; in `cloud` the administrator of the account moves inside the whole range (floor at least `destructive`). Switching the
+`enterprise` the window stays 300 s until the operator sets a cap (`MCP_ADMIN_MFA_MAX_AGE_CAP`); the administrator opens the rest in the portal, with no
+operator variable: the user choice, the automatic acceptance and a floor and default lowered from the initial `writes` down to `none`. The operator
+variables only forbid: `MCP_CONFIRMATION_USER_CHOICE=false` and `MCP_DESCRIPTION_AUTO_ACCEPT_ALLOWED=false` close the switch, and an explicitly set
+`MCP_CONFIRMATION_FLOOR` is a hard minimum of the floor. The initial values stay as they were (`writes`, `writes`, choice off, automatic acceptance off), so an installation that sets
+nothing behaves as before until an administrator changes the document; in `cloud` the administrator of the account moves inside the whole range (floor at least `destructive`). Switching the
 freshness check off (`MCP_ADMIN_MFA_OFF=true`) is a development aid: the gateway refuses to start with it unless it runs in dev mode, and no operation of the API sets it. The window
 applies to the gateway; the other components keep their own checks. Reference `scripts/lib/security-settings.mjs`, vectors `security-settings/`.
 
@@ -1852,7 +1854,7 @@ handlers require an `X-XSRF-TOKEN` header equal to the `__Host-XSRF-TOKEN` cooki
 | `hub-connection-values/` | 21 | the values of a connection in the OAuth start and the secret PUT, `connectionSecret`, and what resolve forwards (`connectionValuesDecision`, `resolvedConnection`; `kind: resolved`) |
 | `connection-config-header/` | 11 | `X-MCP-Connection-Config`: what the gateway sends (`kind: emit`, only from the resolve, never from the client) and how a receiver reads it (`kind: read`) |
 | `confirmation-level/` | 41 | the confirmation policy: the policy of the installation per profile (`kind: policy`), whether a call needs a code (`kind: call`, the mark always with a code included), the choice of the user (`kind: choice`), setting and removing the mark (`kind: mark`) |
-| `security-settings/` | 53 | the security settings: what a reader sees within the bounds (`kind: view`), the start-up check of the operator values (`kind: bounds`), a write with its step-up rule and audit (`kind: write`, also with the freshness computed from the token), the clamp at start-up (`kind: clamp`), the freshness window of the administrator (`kind: fresh`) |
+| `security-settings/` | 59 | the security settings: what a reader sees within the bounds (`kind: view`), the start-up check of the operator values (`kind: bounds`), a write with its step-up rule and audit (`kind: write`, also with the freshness computed from the token), the clamp at start-up (`kind: clamp`), the freshness window of the administrator (`kind: fresh`) |
 | `description-change/` | 29 | whether the gateway approves a pending definition that differs only in `title` or `description`, with both hashes (`descriptionChangeDecision`; twin `DescriptionChange`) |
 | `registry-list/` | 9 | `riskHint` and `riskLowered` of a pending entry of a foreign server in the admin list (`foreignListEntry`) |
 | `implicit-groups/` | 14 | the groups the gateway adds from the configuration to a human (`kind: groups`) and the start-up check (`kind: config`) |

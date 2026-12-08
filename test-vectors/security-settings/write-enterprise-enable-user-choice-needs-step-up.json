@@ -1,5 +1,5 @@
 {
-  "description": "Enterprise without the operator value true: the choice cannot be enabled.",
+  "description": "The same without a fresh MFA: 401.",
   "kind": "write",
   "input": {
     "profile": "enterprise",
@@ -18,11 +18,13 @@
       "confirmationUserChoice": true,
       "requireMfaForAllApprovals": false,
       "autoAcceptDescriptionChanges": false
-    },
-    "freshMfa": true
+    }
   },
   "expected": {
-    "status": 422,
-    "error": "confirmation_user_choice_not_allowed"
+    "status": 401,
+    "error": "step_up_required",
+    "loosened": [
+      "confirmationUserChoice"
+    ]
   }
 }

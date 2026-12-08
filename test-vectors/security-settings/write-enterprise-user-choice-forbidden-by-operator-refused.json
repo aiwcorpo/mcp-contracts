@@ -1,8 +1,11 @@
 {
-  "description": "Enterprise: only the operator can allow the automatic acceptance.",
+  "description": "Enterprise where the operator set MCP_CONFIRMATION_USER_CHOICE=false: the choice cannot be enabled.",
   "kind": "write",
   "input": {
     "profile": "enterprise",
+    "operator": {
+      "userChoice": false
+    },
     "stored": {
       "adminMfaMaxAge": 300,
       "confirmationFloor": "writes",
@@ -15,14 +18,14 @@
       "adminMfaMaxAge": 300,
       "confirmationFloor": "writes",
       "confirmationDefault": "writes",
-      "confirmationUserChoice": false,
+      "confirmationUserChoice": true,
       "requireMfaForAllApprovals": false,
-      "autoAcceptDescriptionChanges": true
+      "autoAcceptDescriptionChanges": false
     },
     "freshMfa": true
   },
   "expected": {
     "status": 422,
-    "error": "auto_accept_not_allowed"
+    "error": "confirmation_user_choice_not_allowed"
   }
 }

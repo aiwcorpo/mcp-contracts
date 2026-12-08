@@ -1,0 +1,49 @@
+{
+  "description": "Enterprise without any operator variable: the administrator enables the automatic acceptance (fresh MFA given, audited).",
+  "kind": "write",
+  "input": {
+    "profile": "enterprise",
+    "stored": {
+      "adminMfaMaxAge": 300,
+      "confirmationFloor": "writes",
+      "confirmationDefault": "writes",
+      "confirmationUserChoice": false,
+      "requireMfaForAllApprovals": false,
+      "autoAcceptDescriptionChanges": false
+    },
+    "requested": {
+      "adminMfaMaxAge": 300,
+      "confirmationFloor": "writes",
+      "confirmationDefault": "writes",
+      "confirmationUserChoice": false,
+      "requireMfaForAllApprovals": false,
+      "autoAcceptDescriptionChanges": true
+    },
+    "freshMfa": true
+  },
+  "expected": {
+    "status": 200,
+    "changed": true,
+    "settings": {
+      "adminMfaMaxAge": 300,
+      "confirmationFloor": "writes",
+      "confirmationDefault": "writes",
+      "confirmationUserChoice": false,
+      "requireMfaForAllApprovals": false,
+      "autoAcceptDescriptionChanges": true
+    },
+    "loosened": [
+      "autoAcceptDescriptionChanges"
+    ],
+    "audit": {
+      "event": "admin_change",
+      "reason": "security_settings_changed",
+      "settingsBefore": {
+        "autoAcceptDescriptionChanges": false
+      },
+      "settingsAfter": {
+        "autoAcceptDescriptionChanges": true
+      }
+    }
+  }
+}

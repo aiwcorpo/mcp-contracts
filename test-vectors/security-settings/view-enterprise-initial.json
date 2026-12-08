@@ -1,5 +1,5 @@
 {
-  "description": "Enterprise before the first write: the values of 8.x and nothing to move (window fixed at 300, floor writes, no user choice, no automatic acceptance).",
+  "description": "Enterprise before the first write: the values of 8.x (window fixed at 300, floor writes, no user choice, no automatic acceptance); the administrator may lower the floor to none and turn both switches on.",
   "kind": "view",
   "input": {
     "profile": "enterprise"
@@ -18,9 +18,9 @@
           "min": 300,
           "max": 300
         },
-        "confirmationFloorMinimum": "writes",
-        "confirmationUserChoiceAllowed": false,
-        "autoAcceptDescriptionChangesAllowed": false
+        "confirmationFloorMinimum": "none",
+        "confirmationUserChoiceAllowed": true,
+        "autoAcceptDescriptionChangesAllowed": true
       }
     }
   }

@@ -2995,11 +2995,11 @@ paths:
       description: |
         Since 9.0.0. `floor`, `default` and `userChoice` are the confirmation settings of the installation (`getSecuritySettings`): the values of the
         configuration of the gateway (`MCP_CONFIRMATION_FLOOR`, `MCP_CONFIRMATION_DEFAULT`, `MCP_CONFIRMATION_USER_CHOICE`; defaults from the profile: enterprise `writes`, `writes`, false;
-        cloud `destructive`, `destructive`, true) until an administrator writes them, which the operator values bound from below. The floor of the profile cloud is at least `destructive`: the gateway does not start
+        cloud `destructive`, `destructive`, true) until an administrator writes them; the operator values are the initial ones, and only an explicit `MCP_CONFIRMATION_FLOOR` (a minimum) or `MCP_CONFIRMATION_USER_CHOICE=false` (a ban) also bounds the administrator. The floor of the profile cloud is at least `destructive`: the gateway does not start
         with `MCP_CONFIRMATION_FLOOR=none` there (`confirmation_floor_below_minimum`); `putSecuritySettings`
         answers a floor below the minimum as `422` with the body `ConfirmationFloorBelowMinimum` of `common.schema.json`, which carries the minimum
-        in force (`{"error": "confirmation_floor_below_minimum", "minimum": "destructive"}`). Enterprise reaches `none` only with explicit
-        `MCP_CONFIRMATION_FLOOR=none` and `MCP_CONFIRMATION_DEFAULT=none` of the operator. `userLevel` is the stored choice or null; `effectiveLevel` is the higher of
+        in force (`{"error": "confirmation_floor_below_minimum", "minimum": "destructive"}`). Enterprise reaches `none` by an administrator write (fresh MFA) with no operator
+        variable, or from the start with `MCP_CONFIRMATION_FLOOR=none` and `MCP_CONFIRMATION_DEFAULT=none`. `userLevel` is the stored choice or null; `effectiveLevel` is the higher of
         `floor` and the choice, or `default` without one; without `userChoice` a choice below `default` does not count and one above it stays. Reference `scripts/lib/confirmation-level.mjs`, vectors `confirmation-level/`.
       security:
         - mtls: []
@@ -3111,10 +3111,10 @@ paths:
 
         `bounds` says what a write may do now, so that a client never hard-codes it: `adminMfaMaxAge` from 300 to 900 seconds, lowered by the cap of the
         operator (`MCP_ADMIN_MFA_MAX_AGE_CAP`, 300 to 900; in the profile enterprise the upper end stays 300 until the operator sets it, in the profile cloud it is
-        900); `confirmationFloorMinimum`, the higher of the minimum of the profile (cloud: `destructive`) and the floor the operator configured (in enterprise
-        `writes` unless `MCP_CONFIRMATION_FLOOR` says otherwise); `confirmationUserChoiceAllowed`, the operator value of `MCP_CONFIRMATION_USER_CHOICE` or the default of the
-        profile (the administrator cannot enable what the operator closed); `autoAcceptDescriptionChangesAllowed`, true in cloud and in enterprise only with
-        `MCP_DESCRIPTION_AUTO_ACCEPT_ALLOWED=true`. `adminMfaOff` is present, and true, only when the operator switched the freshness check off with
+        900); `confirmationFloorMinimum`, the higher of the minimum of the profile (enterprise: `none`, cloud: `destructive`) and an explicitly set
+        `MCP_CONFIRMATION_FLOOR`; `confirmationUserChoiceAllowed`, true unless the operator set `MCP_CONFIRMATION_USER_CHOICE=false`
+        (an operator can only forbid, the administrator opens it); `autoAcceptDescriptionChangesAllowed`, true unless the operator set
+        `MCP_DESCRIPTION_AUTO_ACCEPT_ALLOWED=false`. `adminMfaOff` is present, and true, only when the operator switched the freshness check off with
         `MCP_ADMIN_MFA_OFF=true`, which the gateway refuses at start-up unless it runs in dev mode (README, "Production mode and dev mode"); no operation of this API sets it.
         Reference `scripts/lib/security-settings.mjs` (`securitySettingsView`, `operatorBounds`), vectors `security-settings/`.
       security:

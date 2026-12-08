@@ -1,13 +1,12 @@
 {
-  "description": "The operator opens the enterprise bounds with variables: floor and default destructive, a window up to 600, the automatic acceptance allowed.",
+  "description": "The operator widens the window cap to 600 and sets the floor and default to destructive explicitly: the floor is a hard minimum, the switches stay open to the administrator.",
   "kind": "view",
   "input": {
     "profile": "enterprise",
     "operator": {
       "floor": "destructive",
       "default": "destructive",
-      "adminMfaMaxAgeCap": 600,
-      "autoAcceptAllowed": true
+      "adminMfaMaxAgeCap": 600
     }
   },
   "expected": {
@@ -25,7 +24,7 @@
           "max": 600
         },
         "confirmationFloorMinimum": "destructive",
-        "confirmationUserChoiceAllowed": false,
+        "confirmationUserChoiceAllowed": true,
         "autoAcceptDescriptionChangesAllowed": true
       }
     }
