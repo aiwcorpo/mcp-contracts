@@ -332,7 +332,7 @@ Each IGA adapter chooses the requester identifier from configuration (for exampl
 `preferred_username`); a missing claim in `Requester` is an adapter error and a refusal (fail-closed). The shapes of
 `AccessRequest` and `RequestResult`: CC-024.
 
-## Frozen Cedar schema (8.0 line)
+## Frozen Cedar schema (8.x and 9.x lines)
 
 `cedar/mcp.cedarschema` is the base schema, in the empty namespace. Every server's fragment is appended to its text and validated
 against the result, so the file is frozen byte for byte within a major line, including the header comment and LF line endings:
@@ -762,7 +762,7 @@ two members; both hashes go to the audit event (`description_change_auto_approve
 approved, to a change of anything else (name, `inputSchema`, `outputSchema`, annotations, risk, `resourceRefs`, additional group, server fields, the messages and rules of a prompt),
 to a rising risk or risk hint (for a foreign server the approved risk must equal the hint), to an entry pending below its risk floor, while `requireMfaForAllApprovals` is on (every approval then needs a fresh MFA), to a server whose policies wait for approval, or to a text with hidden characters. Trade-off: tool
 descriptions are read by the model, so this setting accepts a changed text that nobody has read and re-opens description poisoning (a "rug pull") for servers that were approved;
-that is why it is off by default and closed in `enterprise`, and the text hygiene checks still apply. The gateway approves automatically at most a fixed number of definitions per server per minute (the reference gateway: 10; an implementation limit that must be at least 1), so that a hostile server cannot churn the registry and the audit log by changing descriptions on every `tools/list`; the rest stays pending for a human, and the first refusal per server per minute is audited as `admin_change`, outcome `denied`, reason `description_change_auto_approve_limited`. On the path where the gateway observes a definition a running server presented, the presented policies are judged first and nothing is approved automatically unless that verdict is intact. Reference `scripts/lib/description-change.mjs` (twin
+that is why it is off by default and the operator can close it with `MCP_DESCRIPTION_AUTO_ACCEPT_ALLOWED=false`, and the text hygiene checks still apply. The gateway approves automatically at most a fixed number of definitions per server per minute (the reference gateway: 10; an implementation limit that must be at least 1), so that a hostile server cannot churn the registry and the audit log by changing descriptions on every `tools/list`; the rest stays pending for a human, and the first refusal per server per minute is audited as `admin_change`, outcome `denied`, reason `description_change_auto_approve_limited`. On the path where the gateway observes a definition a running server presented, the presented policies are judged first and nothing is approved automatically unless that verdict is intact. Reference `scripts/lib/description-change.mjs` (twin
 `DescriptionChange` in `mcp-manifest`), vectors `description-change/`.
 
 **Always with a code.** An administrator may mark one `UPDATE` or `DESTRUCTIVE` tool (`PUT` and `DELETE /admin/v1/registry/servers/{serverId}/tools/{tool}/always-confirm`):
