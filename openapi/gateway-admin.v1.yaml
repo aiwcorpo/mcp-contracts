@@ -2909,7 +2909,7 @@ paths:
         Without `userChoice` the answer is `409 confirmation_level_fixed`. A level below `floor` is `422 confirmation_level_below_floor`.
         A level that makes the effective level lower than the current one (also `null`, which falls back to `default`) needs a fresh
         MFA (`401 step_up_required` otherwise, see Fresh MFA); raising needs nothing. The change is audited as `admin_change` with reason
-        `confirmation_level_changed` and the old and new level. The new level applies to the next `tools/call`; a client that holds
+        `confirmation_level_changed` and the fields `levelBefore` and `levelAfter` (the old and new level, `null` for no choice). The new level applies to the next `tools/call`; a client that holds
         an older `tools/list` sees `confirmation_code` added or gone after it lists again. The offboarding purge removes the stored
         level.
       security:

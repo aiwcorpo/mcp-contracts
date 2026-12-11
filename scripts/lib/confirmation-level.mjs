@@ -54,6 +54,7 @@ export function confirmationRequired({ policy, userLevel, risk, alwaysConfirm = 
 /**
  * A user sets their level. Without userChoice the level is fixed (409). Below the floor is 422. A level lower than the effective
  * one needs a fresh MFA (401 step_up_required, C5 Fresh MFA); raising needs nothing. null clears the choice and is treated like the default.
+ * A change is audited (admin_change, reason confirmation_level_changed) with the stored choice before and after, null for no choice; storing what is already stored is not.
  */
 export function userLevelDecision({ policy, currentLevel, requested, freshStepUp = false }) {
   if (!policy.userChoice) return { ok: false, status: 409, error: 'confirmation_level_fixed' };
@@ -62,7 +63,9 @@ export function userLevelDecision({ policy, currentLevel, requested, freshStepUp
   if (rank(target) < rank(policy.floor)) return { ok: false, status: 422, error: 'confirmation_level_below_floor' };
   const current = effectiveLevel({ policy, userLevel: currentLevel });
   if (rank(max(policy.floor, target)) < rank(current) && !freshStepUp) return { ok: false, status: 401, error: 'step_up_required' };
-  return { ok: true, stored: requested, effective: max(policy.floor, target) };
+  const decision = { ok: true, stored: requested, effective: max(policy.floor, target) };
+  if (requested === currentLevel) return decision;
+  return { ...decision, audit: { reason: 'confirmation_level_changed', levelBefore: currentLevel, levelAfter: requested } };
 }
 
 const ALWAYS_CONFIRM_RISKS = ['UPDATE', 'DESTRUCTIVE'];

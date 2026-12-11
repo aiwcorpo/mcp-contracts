@@ -40,6 +40,7 @@ const writer = (dir) => {
   choice('choice-lower-needs-step-up', 'Back from writes to destructive is lowering: 401 step_up_required without a fresh MFA.', { policy: cloud, currentLevel: 'writes', requested: 'destructive' });
   choice('choice-lower-with-step-up-ok', 'The same with a fresh step-up.', { policy: cloud, currentLevel: 'writes', requested: 'destructive', freshStepUp: true });
   choice('choice-clear-lowers', 'Clearing the choice from writes falls back to the default, so it is lowering too.', { policy: cloud, currentLevel: 'writes', requested: null });
+  choice('choice-same-level-not-audited', 'Storing the level that is already stored changes nothing and has no audit event.', { policy: cloud, currentLevel: 'writes', requested: 'writes' });
   choice('choice-fixed-enterprise', 'Without userChoice: 409.', { policy: enterprise, currentLevel: null, requested: 'writes' });
   choice('choice-unknown-level', 'An unknown level: 400.', { policy: cloud, currentLevel: null, requested: 'all' });
 }

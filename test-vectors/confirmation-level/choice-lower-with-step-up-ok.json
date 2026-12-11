@@ -14,6 +14,11 @@
   "expected": {
     "ok": true,
     "stored": "destructive",
-    "effective": "destructive"
+    "effective": "destructive",
+    "audit": {
+      "reason": "confirmation_level_changed",
+      "levelBefore": "writes",
+      "levelAfter": "destructive"
+    }
   }
 }

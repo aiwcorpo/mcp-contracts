@@ -8667,6 +8667,16 @@ components:
         settingsAfter:
           description: "On admin_change with reason security_settings_changed: the values the changed settings have now, only the fields that changed."
           $ref: "#/components/schemas/SecuritySettingsValues"
+        levelBefore:
+          description: "On admin_change with reason confirmation_level_changed: the confirmation level the user had chosen before, null when there was no choice (the default applied). Comes with levelAfter."
+          oneOf:
+            - $ref: "#/components/schemas/ConfirmationLevel"
+            - type: "null"
+        levelAfter:
+          description: "On admin_change with reason confirmation_level_changed: the confirmation level the user chose, null when the user cleared the choice."
+          oneOf:
+            - $ref: "#/components/schemas/ConfirmationLevel"
+            - type: "null"
         kvVersion:
           description: "On admin_change with reason service_account_key_set or service_account_key_deleted (CC-251): version of the entry in the KV v2 store that was written, or that was current when the entry was removed. Not a secret."
           type: integer
@@ -8934,6 +8944,10 @@ components:
                   - settingsBefore
               - required:
                   - settingsAfter
+              - required:
+                  - levelBefore
+              - required:
+                  - levelAfter
           then:
             required:
               - event
@@ -8960,4 +8974,22 @@ components:
                 enum:
                   - security_settings_changed
                   - security_settings_clamped
+        - description: levelBefore and levelAfter come together, only on admin_change with reason confirmation_level_changed (a user changed their confirmation level); null stands for no choice.
+          if:
+            anyOf:
+              - required:
+                  - levelBefore
+              - required:
+                  - levelAfter
+          then:
+            required:
+              - event
+              - reason
+              - levelBefore
+              - levelAfter
+            properties:
+              event:
+                const: admin_change
+              reason:
+                const: confirmation_level_changed
       additionalProperties: false

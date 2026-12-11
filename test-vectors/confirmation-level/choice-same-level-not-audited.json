@@ -1,0 +1,18 @@
+{
+  "description": "Storing the level that is already stored changes nothing and has no audit event.",
+  "kind": "choice",
+  "input": {
+    "policy": {
+      "floor": "destructive",
+      "default": "destructive",
+      "userChoice": true
+    },
+    "currentLevel": "writes",
+    "requested": "writes"
+  },
+  "expected": {
+    "ok": true,
+    "stored": "writes",
+    "effective": "writes"
+  }
+}

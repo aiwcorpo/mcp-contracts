@@ -13,6 +13,11 @@
   "expected": {
     "ok": true,
     "stored": "writes",
-    "effective": "writes"
+    "effective": "writes",
+    "audit": {
+      "reason": "confirmation_level_changed",
+      "levelBefore": null,
+      "levelAfter": "writes"
+    }
   }
 }
