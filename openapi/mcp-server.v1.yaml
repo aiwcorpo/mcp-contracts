@@ -40,19 +40,6 @@ info:
     A token of one purpose is never accepted for another: a `call` token cannot replace policy data, a `policy-data` token cannot call a tool, and `connector-config` is accepted on its path only and refused everywhere else, by a native server too (`wrong_purpose`); the user variant with `use: connector-config` is `invalid_claims`. There is no
     purpose `manifest`: a token with `use: manifest` is `invalid_claims`. Test vectors: `test-vectors/jwt/purpose-*`, `test-vectors/jwt/valid-manifest-without-token`.
 
-    **Connection parameters (C3, since 9.0.0).** For a system of the adapter `hub` that declares connection parameters, the gateway adds
-    `X-MCP-Connection-Config` to the requests it resolved a credential for (the same requests that carry `X-MCP-Credential`): the
-    canonical JSON (RFC 8785, keys sorted, no spaces, ASCII, at most 4096 bytes) of `ResolvedCredential.connection` from the resolve made
-    for that request, for example `{"subdomain":"acme"}`. The value comes only from the broker: a header of that name on the request of the
-    client is never used and never forwarded, and a request without a resolved credential or without `connection` carries no header.
-    `client-id` values and `connectionSecret` stay in the broker. A receiver reads only the names it declares, applies the checks of the
-    broker again (a host-label is one DNS label matching its pattern) and refuses a missing or invalid value before any call to the target
-    system. Before each connection to an `origin` value the receiver resolves the name and applies to every resolved address the address
-    rule of the README ("Connecting a server", reference `scripts/lib/address-policy.mjs`); the broker does the same for every address
-    of the system after it put the `host-label` values in. The connector never forwards the header to a foreign server, like any other `X-MCP-*` header. Reference `connectionConfigHeader`
-    and `connectionConfigRead` in `scripts/lib/hub-connection.mjs`, vectors `connection-config-header/` and
-    `connector-foreign/x-mcp-connection-config-not-forwarded`.
-
     **How the gateway connects.** Before each connection the gateway applies the address rule of the README ("Connecting a server") to every resolved
     address and then connects with a standard HTTP client. The `Host` header carries the name of the server's address, as for any HTTP client, and a
     self-signed certificate is not matched against any `Host` by the server. A server does not depend on the `Host` header.
@@ -61,7 +48,7 @@ info:
     for the confidentiality and the integrity of the traffic between the gateway and the server: it sees the internal JWT, `X-MCP-Credential` with the credential of the user and
     the body, and the JWT does not bind the body, so an intermediary that terminates TLS could change the arguments of a `tools/call`. Requirements for the intermediary (normative, checked by a conformance
     test and described in the documentation): (1) it does not retry `POST` or `DELETE` (a retry delivers the same JWT; the server refuses it as `replay`, but the first call may have run);
-    (2) it does not buffer streamed responses and does not store responses in a cache; (3) it passes `jwtHeader`, `X-MCP-Credential`, `X-MCP-Credential-Type`, `X-MCP-Connection-Config`, `Mcp-Session-Id`,
+    (2) it does not buffer streamed responses and does not store responses in a cache; (3) it passes `jwtHeader`, `X-MCP-Credential`, `X-MCP-Credential-Type`, `Mcp-Session-Id`,
     `MCP-Protocol-Version`, `Mcp-Name` and the body unchanged; (4) it does not log the value of `jwtHeader`, `Authorization` or `X-MCP-Credential*`. A server behind an intermediary with more than one replica needs a shared store of `jti`.
     With `jwtHeader` other than `Authorization` the gateway puts the internal JWT as a bare compact JWS (no scheme) in that header and, when `intermediary` is set and the conditions for sending it
     hold (an `https` leg to `internalUrl` and an approved connection, or a certificate that passes the `ca` check), the token of the intermediary in `Authorization: Bearer`; the gateway never puts the internal JWT in `Authorization` then. The setting of the server (`Authorization` by default, the same name rules as `jwtHeader`) says where it reads the internal JWT: with another name it reads exactly one occurrence from it, a compact JWS (otherwise `malformed`;

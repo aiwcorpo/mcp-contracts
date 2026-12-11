@@ -1,7 +1,6 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { listJson } from '../scripts/lib/contracts.mjs';
-import { connectionConfigHeader, connectionConfigRead, connectionValuesDecision, hubSystemDecision, resolvedConnection } from '../scripts/lib/hub-connection.mjs';
 import { alwaysConfirmDecision, confirmationRequired, installationPolicy, userLevelDecision } from '../scripts/lib/confirmation-level.mjs';
 import { clampStoredSettings, securitySettingsView, securitySettingsWriteDecision, freshMfaDecision, operatorBounds } from '../scripts/lib/security-settings.mjs';
 import { descriptionChangeDecision } from '../scripts/lib/description-change.mjs';
@@ -18,33 +17,6 @@ const run = (dir, table) => {
   }
   return vectors;
 };
-
-test('hub-systems vectors: the adapter hub, the OAuth profile and the connection parameters of a system', () => {
-  const vectors = run('hub-systems', hubSystemDecision);
-  const reasons = new Set(vectors.map((v) => v.data.expected.reason).filter(Boolean));
-  for (const reason of ['credential_type_not_supported_by_adapter', 'whoami_required', 'oauth_profile_invalid', 'connection_param_invalid', 'oauth_required']) {
-    assert.ok(reasons.has(reason), reason);
-  }
-});
-
-test('hub-connection-values vectors: values of a connection and what resolve forwards', () => {
-  run('hub-connection-values', { default: connectionValuesDecision, resolved: resolvedConnection });
-});
-
-test('hub-connection-values resolved vectors never forward a client id', () => {
-  for (const { name, data } of listJson('test-vectors', 'hub-connection-values').filter((v) => v.data.kind === 'resolved')) {
-    for (const [param, spec] of Object.entries(data.input.declared)) {
-      if (spec.kind === 'client-id') assert.ok(!(param in (data.expected.connection ?? {})), `${name}: ${param} stays in the broker`);
-    }
-  }
-});
-
-test('connection-config-header vectors: only the resolve of the broker sets the header', () => {
-  const vectors = run('connection-config-header', { emit: connectionConfigHeader, read: connectionConfigRead });
-  for (const { name, data } of vectors.filter((v) => v.data.kind === 'emit' && v.data.input.incoming)) {
-    assert.notEqual(data.expected.header, data.input.incoming['X-MCP-Connection-Config'], `${name}: the client value is never used`);
-  }
-});
 
 test('confirmation-level vectors: floor, default and a choice of the user that only raises', () => {
   run('confirmation-level', { policy: installationPolicy, call: confirmationRequired, choice: userLevelDecision, mark: alwaysConfirmDecision });

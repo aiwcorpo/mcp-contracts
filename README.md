@@ -332,13 +332,12 @@ Each IGA adapter chooses the requester identifier from configuration (for exampl
 `preferred_username`); a missing claim in `Requester` is an adapter error and a refusal (fail-closed). The shapes of
 `AccessRequest` and `RequestResult`: CC-024.
 
-## Frozen Cedar schema (9.0 line)
+## Frozen Cedar schema (8.0 line)
 
 `cedar/mcp.cedarschema` is the base schema, in the empty namespace. Every server's fragment is appended to its text and validated
 against the result, so the file is frozen byte for byte within a major line, including the header comment and LF line endings:
 a change of one byte could make a fragment that validated yesterday fail today. The tests (Node and Java) compare the SHA-256 of
-the file (`.gitattributes` enforces LF). SHA-256 of the 9.0.0 schema: `a9adfc9d55519c7d8da31a5666a7e4d56f07724f41b31f84eec3285ea1917ed8`, the same bytes as
-8.0.0 ... 8.x (the scope type grant of CC-288, which changed the schema, was withdrawn from 9.0.0).
+the file (`.gitattributes` enforces LF). SHA-256 of the 8.0.0 schema: `a9adfc9d55519c7d8da31a5666a7e4d56f07724f41b31f84eec3285ea1917ed8` (9.0.0 has the same bytes).
 It names no system, server or resource type; it has `ResourceScope`, `UserGroup`, `User` (with one flat `scopes` set), `Tool`
 (with `requiredGroup`), `McpResource` and `McpPrompt` (CC-262: `server`, `name`, `requiredGroup`, `additionalGroup?`, and
 `uriTemplate` for a resource), `RequestContext` (`refs` is a set of `ResourceScope`; CC-263 adds the optional `principalType`,
@@ -774,15 +773,6 @@ tightens; removing it needs a fresh MFA, and works also after the tool left the 
 **Registry list.** For a pending entry of a foreign server the admin list carries `riskHint`, and `riskLowered` only when the hint lies below the floor of the name (reference
 `foreignListEntry` in `scripts/lib/registry-approval.mjs`, vectors `registry-list/`).
 
-**Systems of the connector hub.** The broker adapter `hub` takes a connector of the connector hub: `user-oauth` and `user-secret` only,
-the OAuth profile of the provider, an extended whoami and connection parameters (`host-label`, `origin`, `client-id`), see
-`SystemConnectionParam` in C4. The gateway passes the forwarded parameters to the server in `X-MCP-Connection-Config` (C14,
-"Connection parameters"). A placeholder of a host and an `origin` pattern keep at least two fixed labels on the right, the last
-starting with a letter like every top-level domain (so neither `127` nor `0x1`, which a resolver of the `inet_aton` kind reads as part
-of an IPv4 literal), and an `origin` value is never an IP literal; the broker (after putting the values in) and the hub (for an `origin`) resolve
-the name and apply the address rule of "Connecting a server" (reference `scripts/lib/address-policy.mjs`) to every resolved address
-before each connection.
-
 ## One domain (CC-089)
 
 The portal and the gateway have one public origin behind a reverse proxy:
@@ -1190,7 +1180,7 @@ once at a time per server with 10 s between failed fetches; a `401` clears the c
 the approval. The request does not repeat after a `401` (the `jti` is one-time). Reference `scripts/lib/intermediary-token.mjs`, vectors `intermediary-token/`, `server-links/headers-*`.
 
 **Behind an intermediary.** The platform trusts the intermediary for the confidentiality and the integrity of the traffic between the gateway and the server: it sees the internal JWT, `X-MCP-Credential` and the body, and the JWT does not bind the body. Requirements for
-the intermediary, normative and checked by a conformance test: it does not retry `POST` or `DELETE`; it does not buffer streamed responses or store them in a cache; it passes `jwtHeader`, `X-MCP-Credential`, `X-MCP-Credential-Type`, `X-MCP-Connection-Config`, `Mcp-Session-Id`, `MCP-Protocol-Version`,
+the intermediary, normative and checked by a conformance test: it does not retry `POST` or `DELETE`; it does not buffer streamed responses or store them in a cache; it passes `jwtHeader`, `X-MCP-Credential`, `X-MCP-Credential-Type`, `Mcp-Session-Id`, `MCP-Protocol-Version`,
 `Mcp-Name` and the body unchanged; it does not log the value of `jwtHeader`, `Authorization` or `X-MCP-Credential*`. A server with more than one replica needs a shared store of `jti`. The server may verify the token of the intermediary (issuer, `jwksUri` over `https`, audience, `RS256`, `PS256` or `ES256`,
 a tolerance of 30 s) after the internal JWT, for the MCP endpoint and the policy data, not for the manifest; a failure is `401` with `intermediary_token_missing` or `intermediary_token_invalid`, and the token grants nothing. A starter whose header is `Authorization` and whose verification is on does not start. Every authenticated answer
 carries `Cache-Control: no-store`. When `jwtHeader` of a server changes, the server and the gateway change in a short window in which each request is `401 missing_token`; the order of the change is in the documentation. The portal warns, when `jwtHeader` or `intermediary` is set for a server with `credential.required`, that credentials of users pass the
@@ -1825,12 +1815,9 @@ handlers require an `X-XSRF-TOKEN` header equal to the `__Host-XSRF-TOKEN` cooki
 | `foreign-catalog/` | 17 | which foreign entries go into the manifest and how many are skipped |
 | `connector-config/` | 51 | replacement, term and tombstone of the configuration, the checks of the body, what the connector reports about the leg to the foreign server, the answers of the receiver, `discovery` before the approval |
 | `config-missing/` | 16 | the reaction of the gateway to `409 config_missing`: one push, one retry, new session, new `jti`, no chain |
-| `connector-foreign/` | 18 | headers sent to a foreign server (never `X-MCP-Connection-Config`), redirects, paging, requests of the foreign server |
+| `connector-foreign/` | 17 | headers sent to a foreign server, redirects, paging, requests of the foreign server |
 | `connector-limits/` | 8 | the budget of the process of the connector: admission and the check of the configuration |
 | `foreign-eligibility/` | 11 | agents at a foreign server in the mode `none` and the change of `noneAgentsAllowed` |
-| `hub-systems/` | 33 | a broker system of the adapter `hub`: credential types, whoami, the OAuth profile, connection parameters and placeholders, a client id per account (`hubSystemDecision`) |
-| `hub-connection-values/` | 21 | the values of a connection in the OAuth start and the secret PUT, `connectionSecret`, and what resolve forwards (`connectionValuesDecision`, `resolvedConnection`; `kind: resolved`) |
-| `connection-config-header/` | 11 | `X-MCP-Connection-Config`: what the gateway sends (`kind: emit`, only from the resolve, never from the client) and how a receiver reads it (`kind: read`) |
 | `confirmation-level/` | 41 | the confirmation policy: the policy of the installation per profile (`kind: policy`), whether a call needs a code (`kind: call`, the mark always with a code included), the choice of the user (`kind: choice`), setting and removing the mark (`kind: mark`) |
 | `security-settings/` | 59 | the security settings: what a reader sees within the bounds (`kind: view`), the start-up check of the operator values (`kind: bounds`), a write with its step-up rule and audit (`kind: write`, also with the freshness computed from the token), the clamp at start-up (`kind: clamp`), the freshness window of the administrator (`kind: fresh`) |
 | `description-change/` | 29 | whether the gateway approves a pending definition that differs only in `title` or `description`, with both hashes (`descriptionChangeDecision`; twin `DescriptionChange`) |

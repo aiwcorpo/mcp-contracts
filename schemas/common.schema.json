@@ -188,23 +188,6 @@
       "pattern": "^[A-Z][A-Za-z0-9]{0,30}::[A-Z][A-Za-z0-9]{0,30}/[!-~]{1,1024}$",
       "maxLength": 1100
     },
-    "ConnectionParamName": {
-      "description": "Name of a connection parameter of a system of the adapter hub (since 9.0.0). A host-label parameter that stands for a placeholder of an address uses lower case only, as the placeholder does.",
-      "type": "string",
-      "pattern": "^[a-z][A-Za-z0-9_]{0,31}$"
-    },
-    "ConnectionValues": {
-      "description": "Values of the connection parameters of one connection, by name, at most 4 (since 9.0.0). A value is a DNS label (host-label), an https origin (origin) or a client id (client-id); each at most 255 visible ASCII characters. Not secret.",
-      "type": "object",
-      "maxProperties": 4,
-      "propertyNames": {
-        "$ref": "#/$defs/ConnectionParamName"
-      },
-      "additionalProperties": {
-        "type": "string",
-        "pattern": "^[!-~]{1,255}$"
-      }
-    },
     "DeploymentProfile": {
       "description": "Profile of an installation (since 9.0.0), set by the operator and the same for the gateway, the broker and the portal. enterprise (the default) keeps the behaviour of 8.x; cloud is the public installation and is the only profile that allows a confirmation level below writes by default.",
       "type": "string",

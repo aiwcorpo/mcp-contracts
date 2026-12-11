@@ -1,139 +1,16 @@
-// Generates the vectors of the 9.0.0 cloud line: hub-systems, hub-connection-values, connection-config-header, confirmation-level,
-// and the vector it adds to connector-foreign. The expected values come from scripts/lib; the
-// broker, the gateway, the connector, the hub and the portal must reproduce them. It only adds files.
+// Generates the vectors of the 9.0.0 settings line: confirmation-level, security-settings, description-change and registry-list. The
+// expected values come from scripts/lib; the gateway and the portal must reproduce them. It only adds files.
 import { mkdirSync, writeFileSync } from 'node:fs';
 import { path } from './lib/contracts.mjs';
-import { connectionConfigHeader, connectionConfigRead, connectionValuesDecision, hubSystemDecision, resolvedConnection } from './lib/hub-connection.mjs';
 import { alwaysConfirmDecision, confirmationRequired, installationPolicy, userLevelDecision } from './lib/confirmation-level.mjs';
 import { clampStoredSettings, securitySettingsView, securitySettingsWriteDecision, freshMfaDecision, operatorBounds } from './lib/security-settings.mjs';
 import { descriptionChangeDecision } from './lib/description-change.mjs';
 import { foreignListEntry } from './lib/registry-approval.mjs';
-import { foreignRequestHeaders } from './lib/connector-foreign.mjs';
 
 const writer = (dir) => {
   mkdirSync(path('test-vectors', dir), { recursive: true });
   return (name, value) => writeFileSync(path('test-vectors', dir, `${name}.json`), JSON.stringify(value, null, 2) + '\n');
 };
-const clone = (value) => JSON.parse(JSON.stringify(value));
-
-// ---------- hub-systems ----------
-{
-  const out = writer('hub-systems');
-  const system = (name, description, body) => out(name, { description, input: { body }, expected: hubSystemDecision({ body }) });
-  const oauthHub = {
-    baseUrl: 'https://api.tracker.example.test/v2', adapter: 'hub', supportedTypes: ['user-oauth'], defaultType: 'user-oauth', secretScheme: 'Bearer',
-    oauth: { clientId: 'client-0001', authorizeUrl: 'https://auth.tracker.example.test/authorize', tokenUrl: 'https://auth.tracker.example.test/token', scopes: ['read', 'write'] },
-    whoami: { path: '/me', usernameField: '/user/email' },
-  };
-  const perAccount = {
-    ...clone(oauthHub),
-    baseUrl: 'https://{subdomain}.desk.example.test/api/v2',
-    oauth: { clientId: 'client-0001', authorizeUrl: 'https://{subdomain}.desk.example.test/oauth/authorize', tokenUrl: 'https://{subdomain}.desk.example.test/oauth/token', pkce: 'S256', tokenEndpointAuth: 'client_secret_post' },
-    connection: { subdomain: { kind: 'host-label', pattern: '^[a-z0-9][a-z0-9-]{0,62}$', description: 'Account subdomain' } },
-  };
-  system('oauth-plain-ok', 'A hub system with user-oauth, the plain authorization code flow and a whoami.', oauthHub);
-  system('oauth-profile-ok', 'The OAuth profile of a provider: comma-separated user_scope, pointers into the token response, an ok flag.', {
-    ...clone(oauthHub), oauth: { ...oauthHub.oauth, scopeParam: 'user_scope', scopeSeparator: ',', tokenResponse: { okPointer: '/ok', accessToken: '/authed_user/access_token' }, refresh: 'optional' },
-    whoami: { path: '/auth.test', usernameField: '/user', okPointer: '/ok' },
-  });
-  system('user-secret-only-ok', 'A hub system with a user secret only needs no whoami.', { ...clone(oauthHub), supportedTypes: ['user-secret'], defaultType: 'user-secret', oauth: undefined, whoami: undefined });
-  system('service-account-refused', 'The hub takes user credentials only: no service account in the cloud.', { ...clone(oauthHub), supportedTypes: ['service-account'], defaultType: 'service-account', oauth: undefined, whoami: undefined });
-  system('token-exchange-refused', 'token-exchange is not a type of the adapter hub.', { ...clone(oauthHub), supportedTypes: ['user-oauth', 'token-exchange'] });
-  system('user-oauth-without-whoami-refused', 'With user-oauth nothing else says whose the token is: whoami is required.', { ...clone(oauthHub), whoami: undefined });
-  system('public-client-without-pkce-refused', 'A public client (tokenEndpointAuth none) without PKCE.', { ...clone(oauthHub), oauth: { ...oauthHub.oauth, tokenEndpointAuth: 'none', pkce: 'none' } });
-  system('extra-authorize-param-not-allowed-refused', 'Only access_type, prompt, owner and audience may be added to the authorize request.', { ...clone(oauthHub), oauth: { ...oauthHub.oauth, extraAuthorizeParams: { redirect_uri: 'x' } } });
-  system('token-pointer-invalid-refused', 'A token pointer that is not a JSON pointer.', { ...clone(oauthHub), oauth: { ...oauthHub.oauth, tokenResponse: { accessToken: 'access_token' } } });
-  system('header-format-two-credentials-refused', 'headerFormat holds {credential} exactly once.', { ...clone(oauthHub), whoami: { ...oauthHub.whoami, headerFormat: '{credential} {credential}' } });
-  system('profile-on-generic-rest-refused', 'The OAuth profile belongs to the adapter hub.', { ...clone(oauthHub), adapter: 'generic-rest', supportedTypes: ['user-secret'], defaultType: 'user-secret', oauth: { clientId: 'c', pkce: 'S256' }, whoami: { path: '/me', usernameField: 'login' } });
-  system('connection-on-mcp-foreign-refused', 'Connection parameters belong to the adapter hub, not to a foreign server.', { baseUrl: 'https://wiki.example.test/mcp', adapter: 'mcp-foreign', supportedTypes: ['user-secret'], defaultType: 'user-secret', secretScheme: 'Bearer', connection: perAccount.connection });
-  system('host-label-ok', 'A subdomain per account in every address of the system.', perAccount);
-  system('placeholder-undeclared-refused', 'Every placeholder of an address is a declared host-label parameter.', { ...clone(perAccount), connection: {} });
-  system('host-label-unused-refused', 'A host-label parameter that no address uses.', { ...clone(perAccount), connection: { ...perAccount.connection, region: { kind: 'host-label', pattern: '^[a-z]{2}$' } } });
-  system('placeholder-in-path-refused', 'A placeholder stands only for a whole label of the host, never in the path.', { ...clone(perAccount), baseUrl: 'https://desk.example.test/{subdomain}/api' });
-  system('placeholder-two-fixed-labels-refused', 'The host keeps at least two fixed labels to the right of a placeholder.', { ...clone(perAccount), baseUrl: 'https://{subdomain}.test/api', oauth: { ...perAccount.oauth, authorizeUrl: 'https://auth.example.test/a', tokenUrl: 'https://auth.example.test/t' } });
-  system('placeholder-part-of-label-refused', 'x{subdomain}.example.test is not a whole label.', { ...clone(perAccount), baseUrl: 'https://x{subdomain}.desk.example.test/api' });
-  system('pattern-not-anchored-refused', 'The pattern of a parameter is anchored.', { ...clone(perAccount), connection: { subdomain: { kind: 'host-label', pattern: '[a-z]+' } } });
-  system('pattern-outside-grammar-refused', 'The pattern of a parameter follows the grammar of resource patterns (no nested quantifier).', { ...clone(perAccount), connection: { subdomain: { kind: 'host-label', pattern: '^([a-z]+)+$' } } });
-  system('five-parameters-refused', 'At most 4 parameters.', { ...clone(perAccount), connection: Object.fromEntries(['a', 'b', 'c', 'd', 'e'].map((n) => [n, { kind: 'origin', pattern: '^[a-z.]+$' }])) });
-  system('origin-ok', 'An instance URL per account (origin), forwarded to the hub, not used in the addresses of the broker.', {
-    ...clone(oauthHub), connection: { instanceUrl: { kind: 'origin', pattern: '^[a-z0-9-]+\\.my\\.crm\\.example\\.test$' } },
-  });
-  const clientIdSystem = { ...clone(perAccount), oauth: { authorizeUrl: perAccount.oauth.authorizeUrl, tokenUrl: perAccount.oauth.tokenUrl }, connection: { ...perAccount.connection, clientId: { kind: 'client-id', description: 'Client id of the OAuth app of the account' } } };
-  system('client-id-per-account-ok', 'The client id of an OAuth app of the account is a connection parameter; the system has no client of its own.', clientIdSystem);
-  system('client-id-with-system-client-refused', 'A client-id parameter and a client id of the system at once.', { ...clone(clientIdSystem), oauth: { ...clientIdSystem.oauth, clientId: 'client-0001' } });
-  system('client-id-with-pattern-refused', 'A client-id parameter has no pattern: any visible ASCII.', { ...clone(clientIdSystem), connection: { ...clientIdSystem.connection, clientId: { kind: 'client-id', pattern: '^[a-z]+$' } } });
-  system('client-id-without-user-oauth-refused', 'A client id per account only with user-oauth.', { ...clone(clientIdSystem), supportedTypes: ['user-secret'], defaultType: 'user-secret', whoami: undefined, oauth: undefined });
-  system('oauth-without-client-refused', 'Without a client-id parameter the system needs its own client id.', { ...clone(oauthHub), oauth: { authorizeUrl: oauthHub.oauth.authorizeUrl, tokenUrl: oauthHub.oauth.tokenUrl } });
-  system('gitlab-without-client-id-refused', 'clientId is optional in the schema only for the adapter hub: a gitlab system without it is refused.', {
-    baseUrl: 'https://gitlab.example.test/api/v4', adapter: 'gitlab', supportedTypes: ['user-oauth'], defaultType: 'user-oauth', secretScheme: 'Bearer',
-    oauth: { authorizeUrl: 'https://gitlab.example.test/oauth/authorize', tokenUrl: 'https://gitlab.example.test/oauth/token', scopes: ['api'] },
-  });
-  system('placeholder-numeric-last-label-refused', 'The fixed labels right of a placeholder are DNS labels and the last is not numeric: {t}.0.0.1 with the value 127 would be a loopback address.', {
-    ...clone(perAccount), baseUrl: 'https://{subdomain}.0.0.1/api', oauth: { ...perAccount.oauth, authorizeUrl: 'https://auth.example.test/a', tokenUrl: 'https://auth.example.test/t' },
-  });
-  system('placeholder-hex-last-label-refused', 'The last fixed label right of a placeholder starts with a letter: {t}.0x0.0x1 with the value 0x7f is 127.0.0.1 for an inet_aton style resolver.', {
-    ...clone(perAccount), baseUrl: 'https://{subdomain}.0x0.0x1/api', oauth: { ...perAccount.oauth, authorizeUrl: 'https://auth.example.test/a', tokenUrl: 'https://auth.example.test/t' },
-  });
-  system('origin-pattern-hex-last-label-refused', 'The last literal label of an origin pattern starts with a letter (0x1 could make the host an IPv4 literal).', {
-    ...clone(oauthHub), connection: { instanceUrl: { kind: 'origin', pattern: '^[a-z0-9]+\\.0x0\\.0x1$' } },
-  });
-  system('origin-pattern-without-fixed-suffix-refused', 'An origin pattern ends with at least two literal labels; ^[a-z0-9.-]+$ would let a user name any host.', {
-    ...clone(oauthHub), connection: { instanceUrl: { kind: 'origin', pattern: '^[a-z0-9.-]+$' } },
-  });
-  system('origin-pattern-one-fixed-label-refused', 'One literal label on the right is not enough.', {
-    ...clone(oauthHub), connection: { instanceUrl: { kind: 'origin', pattern: '^[a-z0-9-]+\\.[a-z]+\\.test$' } },
-  });
-}
-
-// ---------- hub-connection-values ----------
-{
-  const out = writer('hub-connection-values');
-  const subdomain = { kind: 'host-label', pattern: '^[a-z0-9][a-z0-9-]{0,62}$' };
-  const instanceUrl = { kind: 'origin', pattern: '^[a-z0-9-]+\\.my\\.crm\\.example\\.test$' };
-  const clientId = { kind: 'client-id' };
-  const values = (name, description, input) => out(name, { description, input, expected: connectionValuesDecision(input) });
-  values('host-label-ok', 'One DNS label matching its pattern.', { declared: { subdomain }, values: { subdomain: 'acme' } });
-  values('host-label-dot-refused', 'A dot would move the host: acme.evil is two labels.', { declared: { subdomain }, values: { subdomain: 'acme.evil' } });
-  values('host-label-upper-case-refused', 'Upper case is refused, not folded.', { declared: { subdomain }, values: { subdomain: 'Acme' } });
-  values('host-label-pattern-refused', 'A DNS label that does not match the pattern of the system.', { declared: { subdomain: { kind: 'host-label', pattern: '^[a-z]{3,10}$' } }, values: { subdomain: 'a1' } });
-  values('missing-name-refused', 'Every declared name is given.', { declared: { subdomain }, values: {} });
-  values('extra-name-refused', 'No name beyond the declared ones.', { declared: { subdomain }, values: { subdomain: 'acme', region: 'eu' } });
-  values('no-parameters-ok', 'A system without parameters takes no values.', { declared: {}, values: undefined });
-  values('origin-ok', 'https and a host matching the pattern.', { declared: { instanceUrl }, values: { instanceUrl: 'https://acme.my.crm.example.test' } });
-  values('origin-with-path-refused', 'An origin has no path.', { declared: { instanceUrl }, values: { instanceUrl: 'https://acme.my.crm.example.test/x' } });
-  values('origin-http-refused', 'Only https.', { declared: { instanceUrl }, values: { instanceUrl: 'http://acme.my.crm.example.test' } });
-  values('origin-userinfo-refused', 'No userinfo.', { declared: { instanceUrl }, values: { instanceUrl: 'https://u@acme.my.crm.example.test' } });
-  values('origin-other-host-refused', 'A host outside the pattern.', { declared: { instanceUrl }, values: { instanceUrl: 'https://acme.other.example.test' } });
-  values('origin-ip-literal-refused', 'An IP literal (the cloud metadata address) is refused even under a pattern that matches it (such a pattern is refused at the write of the system): the last label is numeric and there is no fixed suffix.', { declared: { instanceUrl: { kind: 'origin', pattern: '^[0-9.]+$' } }, values: { instanceUrl: 'https://169.254.169.254' } });
-  values('origin-hex-ip-literal-refused', 'A host that an inet_aton style resolver reads as 127.0.0.1 (0x7f.0x0.0x1) is refused: the last label does not start with a letter.', { declared: { instanceUrl: { kind: 'origin', pattern: '^[a-z0-9]+\\.0x0\\.0x1$' } }, values: { instanceUrl: 'https://0x7f.0x0.0x1' } });
-  values('client-id-with-secret-ok', 'A client id per account with the client secret of the account in connectionSecret (OAuth start, confidential client).', { declared: { subdomain, clientId }, values: { subdomain: 'acme', clientId: 'app-12345' }, connectionSecret: 'test-client-secret-0001' });
-  values('client-id-without-secret-refused', 'A confidential client needs connectionSecret in the OAuth start.', { declared: { subdomain, clientId }, values: { subdomain: 'acme', clientId: 'app-12345' } });
-  values('client-id-public-client-ok', 'A public client (tokenEndpointAuth none) takes no secret.', { declared: { clientId }, values: { clientId: 'app-12345' }, tokenEndpointAuth: 'none' });
-  values('secret-without-client-id-refused', 'connectionSecret without a client-id parameter.', { declared: { subdomain }, values: { subdomain: 'acme' }, connectionSecret: 'x' });
-  values('client-id-space-refused', 'A client id is visible ASCII.', { declared: { clientId }, values: { clientId: 'app 1' }, tokenEndpointAuth: 'none' });
-  const resolved = (name, description, input) => out(name, { description, kind: 'resolved', input, expected: resolvedConnection(input) });
-  resolved('resolved-forwards-host-and-origin', 'resolve returns host-label and origin values, sorted by name; the client id stays in the broker.', { declared: { subdomain, instanceUrl, clientId }, values: { subdomain: 'acme', instanceUrl: 'https://acme.my.crm.example.test', clientId: 'app-12345' } });
-  resolved('resolved-nothing-forwarded', 'Only a client id: nothing to forward, connection absent.', { declared: { clientId }, values: { clientId: 'app-12345' } });
-}
-
-// ---------- connection-config-header ----------
-{
-  const out = writer('connection-config-header');
-  const header = (name, description, input) => out(name, { description, kind: 'emit', input, expected: connectionConfigHeader(input) });
-  header('emit-canonical-json', 'The gateway sends the canonical JSON of ResolvedCredential.connection, keys sorted, no spaces.', { resolved: { scheme: 'Bearer', value: 'token-0001', type: 'user-oauth', connection: { subdomain: 'acme', instanceUrl: 'https://acme.my.crm.example.test' } } });
-  header('emit-none-without-connection', 'No connection in the resolve: no header.', { resolved: { scheme: 'Bearer', value: 'token-0001', type: 'user-oauth' } });
-  header('emit-none-without-credential', 'A request without a resolved credential carries no header.', { resolved: null });
-  header('client-header-ignored', 'A header of that name sent by the client is never used and never forwarded: only the resolve counts.', { resolved: { scheme: 'Bearer', value: 'token-0001', type: 'user-oauth', connection: { subdomain: 'acme' } }, incoming: { 'X-MCP-Connection-Config': '{"subdomain":"evil"}' } });
-  header('client-header-without-connection-dropped', 'The client header is dropped also when the resolve has no connection.', { resolved: { scheme: 'Bearer', value: 'token-0001', type: 'user-secret' }, incoming: { 'X-MCP-Connection-Config': '{"subdomain":"evil"}' } });
-  const subdomain = { kind: 'host-label', pattern: '^[a-z0-9][a-z0-9-]{0,62}$' };
-  const read = (name, description, input) => out(name, { description, kind: 'read', input, expected: connectionConfigRead(input) });
-  read('read-ok', 'The hub reads the declared names with the same checks as the broker.', { header: '{"subdomain":"acme"}', declared: { subdomain } });
-  read('read-missing', 'A connector with parameters and no header: connection_required before any request.', { header: null, declared: { subdomain } });
-  read('read-not-json', 'Not JSON.', { header: 'subdomain=acme', declared: { subdomain } });
-  read('read-dot-refused', 'A value that is not one DNS label.', { header: '{"subdomain":"acme.evil"}', declared: { subdomain } });
-  read('read-extra-name-refused', 'A name the connector does not declare.', { header: '{"subdomain":"acme","x":"y"}', declared: { subdomain } });
-  read('read-not-needed', 'A connector without parameters ignores a missing header.', { header: null, declared: {} });
-}
 
 // ---------- confirmation-level ----------
 {
@@ -338,15 +215,4 @@ const clone = (value) => JSON.parse(JSON.stringify(value));
   entry('foreign-floor-from-highest-of-both-lowered', 'The floor is the highest of the approved risks and the earlier hints.', { ...foreign, riskHint: 'UPDATE', approvedRisks: ['READ_ONLY', 'UPDATE'], earlierHints: ['DESTRUCTIVE'] });
   entry('adapter-of-kind-server-has-no-hint', 'The hint belongs to foreign servers only.', { source: 'adapter', serverKind: 'server', riskHint: 'UPDATE', approvedRisks: ['DESTRUCTIVE'] });
   entry('manifest-entry-has-no-hint', 'An entry of a manifest has no hint here; its risk is judged by the pull rule.', { source: 'manifest', serverKind: 'foreign', riskHint: 'READ_ONLY', approvedRisks: ['UPDATE'] });
-}
-
-// ---------- connector-foreign: the connection header is never forwarded ----------
-{
-  const out = writer('connector-foreign');
-  const input = {
-    config: { auth: { mode: 'user-secret', header: { name: 'Authorization', template: '{scheme} {credential}' } } },
-    incoming: { Authorization: 'Bearer <internal-jwt>', 'X-MCP-Credential': 'Bearer abc123', 'X-MCP-Credential-Type': 'user-secret', 'X-MCP-Connection-Config': '{"subdomain":"acme"}' },
-    kind: 'call',
-  };
-  out('x-mcp-connection-config-not-forwarded', { description: 'The connection parameters of a hub system never reach a foreign server: the connector forwards no X-MCP-* header.', kind: 'headers', input, expected: foreignRequestHeaders(input) });
 }

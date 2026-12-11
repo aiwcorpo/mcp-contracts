@@ -4994,9 +4994,9 @@ Decyzje robocze przyjęte do czasu odpowiedzi właściciela (nie są jeszcze pot
 - **Wydanie:** 8.1.0 (linia A, addytywne).
 - **Status:** proposed
 
-## Linia 9.0.0 chmury (CC-282 ... CC-288): hub konektorów, parametry połączenia, schematy, profil instalacji, poziomy kodu, grupy domyślne, zakres całego typu
+## Linia 9.0.0 chmury (CC-282 ... CC-288): profil instalacji i poziomy kodu; reszta wycofana
 
-Wpisy CC-282 ... CC-287 mają status `proposed`; CC-288 jest wycofany z 9.0.0 (opis przy wpisie). Wchodzą do tego samego wydania 9.0.0 co linia K pakietu 3 (decyzja właściciela z 2026-12-02: wszystkie zmiany łamiące w toku idą do jednej wersji 9.0.0; do startu chmury nic nie jest wydawane). Gałąź odchodzi od linii K (`contracts-p3-k`, 99bc91a). Numery od CC-289 należą do linii ustawień bezpieczeństwa (linia K, sesja przeglądająca ten szkic); CC-289 nie jest już w tej sekcji zarezerwowany; CC-285 i CC-286 opisują model, na którym te wpisy mogą się oprzeć. Reguła R1 pakietu 3 obowiązuje także tutaj: nowe pole odpowiedzi nie jest emitowane przy wartości domyślnej, więc instalacja w profilu `enterprise`, która nic nie ustawia, widzi bajtowo to samo co przed tymi wpisami.
+Do 9.0.0 z tej sekcji wchodzą tylko CC-285 (profil instalacji) i CC-286 (poziomy kodu), ze statusem `proposed`, w tym samym wydaniu co linia K pakietu 3 (decyzja właściciela z 2026-12-02: wszystkie zmiany łamiące w toku idą do jednej wersji 9.0.0). Wpisy CC-282, CC-283, CC-284, CC-287 i CC-288 są wycofane z 9.0.0 decyzją właściciela (CC-288 od 2026-12-05, pozostałe od 2026-12-11: hub konektorów nie wchodzi do 9.0.0); wektory i referencje leżą w `withdrawn/`. Gałąź odchodzi od linii K (`contracts-p3-k`, 99bc91a). Numery od CC-289 należą do linii ustawień bezpieczeństwa (linia K, sesja przeglądająca ten szkic); CC-289 nie jest już w tej sekcji zarezerwowany; CC-285 i CC-286 opisują model, na którym te wpisy mogą się oprzeć. Reguła R1 pakietu 3 obowiązuje także tutaj: nowe pole odpowiedzi nie jest emitowane przy wartości domyślnej, więc instalacja w profilu `enterprise`, która nic nie ustawia, widzi bajtowo to samo co przed tymi wpisami.
 
 ## CC-282 | C4/C12 | Adapter brokera `hub`: systemy huba konektorów, ogólny profil OAuth, rozszerzony whoami, deklaracja parametrów połączenia
 
@@ -5014,8 +5014,9 @@ Wpisy CC-282 ... CC-287 mają status `proposed`; CC-288 jest wycofany z 9.0.0 (o
 - **Zgodność wstecz (SemVer):** nowa wartość zamkniętego `enum` `SystemAdapter` i poluzowanie `SystemOauthClient.required` (`clientId`) oraz `SystemOauthClientView.required`: major (9.0.0). Nowe pola opcjonalne i nowe powody w otwartym `reason`: minor.
 - **Kolejność wdrożenia:** kontrakty 9.0.0, broker (zmiana nazwy `connector` na `hub`, migracja po V14 przepisuje wartość adaptera, jeśli gałąź `feature/hub-connect` trafi do bazy przed kontraktem), BFF i portal (pola w formularzu systemu i parametrów), na końcu eksport systemów huba (`HubSystemExport`).
 - **Kogo dotyka:** mcp-credential-broker (`SystemRules`, `ConnectorProfile`, `ConnectorAdapter`, `UrlTemplate`, nazwa adaptera), mcp-portal (BFF `ConnectorFields`, web `connection-params.ts`: reguła wartości według rodzaju zamiast jednej etykiety DNS), mcp-connector-hub (definicje `connection:` dostają `kind`; `ConnectionConfig` przyjmuje dziś nazwy `^[a-z][a-z0-9_]{0,31}$`, a `ConnectionParamName` dopuszcza wielkie litery po pierwszej, np. `instanceUrl`, `clientId`).
-- **Wydanie:** 9.0.0.
-- **Status:** proposed
+- **Wycofanie (2026-12-11):** decyzja właściciela: hub konektorów nie wchodzi do 9.0.0. Adapter `hub`, profil OAuth, rozszerzone whoami i deklaracja parametrów połączenia nie powstają; `credential-broker.v1.yaml` i `SystemInfo` są jak w 8.x. Wektory `hub-systems/` i referencja leżą w `withdrawn/cc-282/`.
+- **Wydanie:** wycofany z 9.0.0.
+- **Status:** wycofany z 9.0.0
 
 ## CC-283 | C3/C4/C12/C14 | Parametry połączenia per konto: wartości przy połączeniu, `ResolvedCredential.connection`, nagłówek `X-MCP-Connection-Config` tylko z poświadczenia brokera
 
@@ -5032,8 +5033,9 @@ Wpisy CC-282 ... CC-287 mają status `proposed`; CC-288 jest wycofany z 9.0.0 (o
 - **Zgodność wstecz (SemVer):** nowe pola opcjonalne żądań i odpowiedzi, nowy nagłówek wysyłany tylko do serwerów systemów `hub`, nowe powody: minor; wchodzi do 9.0.0 razem z CC-282, od którego zależy.
 - **Kolejność wdrożenia:** broker (wartości, `connectionSecret`, resolve), gateway (nagłówek z resolve, usuwanie nagłówka klienta), hub (czytanie tylko od gatewaya, bez zmiennej `envVar` w trybie platformy), BFF i portal (formularz).
 - **Kogo dotyka:** mcp-credential-broker (`ConnectorProfile.checkValues`: rodzaj `origin` i `client-id`, sekret klienta per połączenie), mcp-gateway (`X-MCP-Connection-Config` w `StreamableHttpClient`, D1 z BACKLOG), mcp-connector-hub (`ConnectionConfig`: bez `toLowerCase`, rodzaj `origin`, odmowa przy złej wartości z kodem z wektorów), mcp-portal (formularz, `connectionSecret`).
-- **Wydanie:** 9.0.0.
-- **Status:** proposed
+- **Wycofanie (2026-12-11):** decyzja właściciela: hub konektorów nie wchodzi do 9.0.0. Wartości połączenia, `ResolvedCredential.connection`, nagłówek `X-MCP-Connection-Config` i `connectionSecret` nie powstają; C3 i C14 są jak w 8.x. Wektory leżą w `withdrawn/cc-283/`.
+- **Wydanie:** wycofany z 9.0.0.
+- **Status:** wycofany z 9.0.0
 
 ## CC-284 | C6/C14 | Jedna reguła `inputSchema` dla manifestu i katalogu serwera obcego: ograniczone mapy i unie typów
 
@@ -5070,7 +5072,7 @@ Wpisy CC-282 ... CC-287 mają status `proposed`; CC-288 jest wycofany z 9.0.0 (o
 
 ## CC-286 | C5/C8/C11/C12/README | Poziomy kodu potwierdzenia: `none`, `destructive`, `writes`; `floor`, `default`, wybór użytkownika tylko w górę
 
-- **Źródło:** decyzje właściciela O-2FA-1 (domyślnie w chmurze `destructive`, Enterprise zostaje `writes`) i O-2FA-2 (użytkownik może tylko podnieść ponad `floor`), decyzja 8 (zapisy z ryzykiem w WhatsApp, Cloudflare, Power BI, Dynamics 365 działają według poziomu kodu, bez `optIn`); ANALIZA-hub-platforma-2fa-uprawnienia 2.2 i 2.3 (kod C11 nie ma dziś żadnego przełącznika: `ToolDefinition.requiresConfirmation()` zwraca `risk != READ_ONLY`).
+- **Źródło:** decyzje właściciela O-2FA-1 (domyślnie w chmurze `destructive`, Enterprise zostaje `writes`) i O-2FA-2 (użytkownik może tylko podnieść ponad `floor`), ANALIZA-hub-platforma-2fa-uprawnienia 2.2 i 2.3 (kod C11 nie ma dziś żadnego przełącznika: `ToolDefinition.requiresConfirmation()` zwraca `risk != READ_ONLY`).
 - **Problem:** C11 (README) i CC-257 mówią "każde wywołanie `UPDATE` albo `DESTRUCTIVE` wymaga potwierdzenia". W chmurze właściciel chce zapisu bez kodu i kodu przy usuwaniu; wyłączenie kodu bez zmiany kontraktu byłoby z nim niezgodne. Nie ma też modelu ustawienia bezpieczeństwa, które operator ogranicza od dołu, a użytkownik może tylko zaostrzyć.
 - **Przyjęty wariant (poziomy):** `ConfirmationLevel` w `common.schema.json`: `none` (bez kodu), `destructive` (kod tylko dla `DESTRUCTIVE`), `writes` (kod dla `UPDATE` i `DESTRUCTIVE`, zachowanie 8.x), uporządkowane `none < destructive < writes`. `READ_ONLY` nigdy nie wymaga kodu.
 - **Przyjęty wariant (model, na którym mogą się oprzeć CC-289+):** trzy wartości instalacji i jedna użytkownika. `floor` (operator, `MCP_CONFIRMATION_FLOOR`): poziom, poniżej którego nie zejdzie nikt. `default` (`MCP_CONFIRMATION_DEFAULT`): poziom użytkownika, który nic nie wybrał; `default` niższy niż `floor` to błąd startu (`confirmation_default_below_floor`). `userChoice` (`MCP_CONFIRMATION_USER_CHOICE`): czy użytkownik może wybrać. Wartości domyślne z profilu (CC-285): `enterprise` `writes`/`writes`/`false`, `cloud` `destructive`/`destructive`/`true`. Minimum `floor` w profilu `cloud` to `destructive` (decyzja właściciela po etapie A: właściciel konta nie zejdzie do `none`): `floor=none` w `cloud` to `confirmation_floor_below_minimum`, błąd startu dla zmiennej i `422` dla zapisu `floor` przez API (w 9.0.0 takiego API nie ma; dotyczy ustawień CC-289+) z ciałem `ConfirmationFloorBelowMinimum` w `common.schema.json`, które niesie minimum profilu (`{"error": "confirmation_floor_below_minimum", "minimum": "destructive"}`; referencja zwraca `minimum` obok `reason`); `enterprise` dochodzi do `none` tylko jawnymi zmiennymi operatora (`MCP_CONFIRMATION_FLOOR=none` i `MCP_CONFIRMATION_DEFAULT=none`, reguła profilu z CC-285, wektor `policy-enterprise-floor-none-ok`); 8.x nie miało żadnego sposobu wyłączenia kodów. Poziom skuteczny wywołania: `max(floor, wybór użytkownika ?? default)`; zapisany wybór niższy niż `floor` liczy się jak `floor` (np. po podniesieniu `floor` przez operatora). Administrator może oznaczyć narzędzie "zawsze z kodem" (każdy poziom, tylko `UPDATE` i `DESTRUCTIVE`); to istniejące miejsce nadpisań per narzędzie przy rejestrze, osobny endpoint w CC-289+.
@@ -5192,4 +5194,4 @@ Wpisy CC-282 ... CC-287 mają status `proposed`; CC-288 jest wycofany z 9.0.0 (o
 - **Wydanie:** 9.0.0.
 - **Status:** proposed
 
-Wszystkie cztery wpisy mają status `proposed` i wchodzą do wydania 9.0.0 razem z linią chmury (CC-282 ... CC-288). Reguła R1 pakietu 3 obowiązuje: nowe pole odpowiedzi nie jest emitowane przy wartości domyślnej (`alwaysConfirm`, `riskHint` na liście, `adminMfaOff`). Zapisy huba bez zasobu w chmurze (O-HUB-2) nie wymagają zmiany kontraktu: narzędzie bez `resourceRefs` z typem `earlyScopeCheck` daje na gatewayu pusty `context.refs`, a `principal.scopes.containsAll([])` jest prawdą, więc decyduje grupa, ryzyko i kod (CC-286).
+Wszystkie cztery wpisy mają status `proposed` i wchodzą do wydania 9.0.0 razem z CC-285 i CC-286. Reguła R1 pakietu 3 obowiązuje: nowe pole odpowiedzi nie jest emitowane przy wartości domyślnej (`alwaysConfirm`, `riskHint` na liście, `adminMfaOff`).
