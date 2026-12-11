@@ -6773,10 +6773,10 @@ components:
           type: boolean
         intermediaryRef:
           description: "On admin_change with reason server_connection_options_updated: the name of the file of the secret of the intermediary (credentialRef) or null when none is set. Never the secret."
-          oneOf:
-            - type: string
-              pattern: ^[a-z][a-z0-9-]{0,62}$
-            - type: "null"
+          type:
+            - string
+            - "null"
+          pattern: ^[a-z][a-z0-9-]{0,62}$
         allowPlainHttp:
           description: "On admin_change with reason foreign_server_created: whether plain http to the foreign server was allowed."
           type: boolean
