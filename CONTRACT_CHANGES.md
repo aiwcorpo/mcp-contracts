@@ -5049,8 +5049,9 @@ Wpisy CC-282 ... CC-287 mają status `proposed`; CC-288 jest wycofany z 9.0.0 (o
 - **Zgodność wstecz (SemVer):** poluzowanie reguły manifestu: odbiorca 8.x odrzuci manifest ważny w 9.0.0, a gateway i serwer muszą walidować argumenty z unią i mapą: major. Nowe pola `ForeignSchemaLimits` (`mapMaxProperties`, `propertyNameMaxLength`) to zmiana w 9.0.0, która wymaga connectora linii K: obiekt jest zamknięty (`additionalProperties: false`), więc connector bez tych pól odrzuci konfigurację, w której gateway je wyśle; pola dodaje po swojej stronie linia K (sesja mcp-43).
 - **Kolejność wdrożenia:** kontrakty 9.0.0, gateway i starter (walidacja argumentów), connector, hub (zdjęcie wykluczeń z `NOT_ON_PLATFORM`, ponowne zatwierdzenie manifestów, K9), strona (powrót zapisów Q1 i 6 konektorów Q2, D5).
 - **Kogo dotyka:** mcp-gateway, mcp-starter-lib, connector (mcp-server-adapter 3.x), mcp-connector-hub (`PlatformManifestCoverageTest`, generator schematów), strona.
-- **Wydanie:** 9.0.0.
-- **Status:** proposed
+- **Wycofanie (2026-12-11):** decyzja właściciela: hub konektorów nie wchodzi do 9.0.0. Reguły `input-schema-closed` i `input-schema-no-combinators` wracają do brzmienia z 8.x i linii K, a spłaszczanie schematów obcych i `ForeignSchemaLimits.mapMaxProperties`/`propertyNameMaxLength` nie powstają. Wektory są w `withdrawn/cc-284/`, referencje z tego wpisu w `withdrawn/cc-284/scripts/lib/`.
+- **Wydanie:** wycofany z 9.0.0.
+- **Status:** wycofany z 9.0.0
 
 ## CC-285 | C4/C5/C12/README | Profil instalacji `DeploymentProfile`: `enterprise` i `cloud`
 

@@ -333,77 +333,20 @@ function idArgument(property) {
 }
 
 // CC-078, CC-123: inputSchema is closed and bounded, so that the gateway and the server agree on what a valid
-// argument is and no argument can be unbounded. Applies to every tool of a manifest. Since 9.0.0 two shapes are allowed that
-// stay bounded: a map (additionalProperties with a value schema, maxProperties and propertyNames with maxLength) and a union
-// (anyOf or oneOf of 2 to 8 bounded branches, a branch may be {type: null}). The connector applies the same rule to foreign tools.
-const FORBIDDEN_COMBINATORS = ['allOf', 'not', 'if', 'then', 'else'];
+// argument is and no argument can be unbounded. Applies to every tool of a manifest.
+const COMBINATORS = ['allOf', 'anyOf', 'oneOf', 'not', 'if', 'then', 'else'];
 const TYPES = new Set(['string', 'integer', 'number', 'boolean', 'array', 'object']);
-const ANNOTATIONS = new Set(['description', 'title', 'default', 'examples']);
-export const UNION_MAX_BRANCHES = 8;
-export const MAP_MAX_PROPERTIES = 1000;
-export const PROPERTY_NAME_MAX_LENGTH = 256;
 const isCount = (value) => Number.isInteger(value) && value >= 0;
-const isSchemaObject = (value) => value !== null && typeof value === 'object' && !Array.isArray(value);
-
-/** Whether a union stands anywhere in a schema: in the node itself or under properties, items, prefixItems or a map value. */
-function containsUnion(node) {
-  if (Array.isArray(node)) return node.some(containsUnion);
-  if (!isSchemaObject(node)) return false;
-  if ('anyOf' in node || 'oneOf' in node) return true;
-  if (isSchemaObject(node.properties) && Object.values(node.properties).some(containsUnion)) return true;
-  return [node.items, node.prefixItems, node.additionalProperties].some(containsUnion);
-}
-
-/**
- * Null when the node is a union of an allowed shape (or no union at all), otherwise the rule it breaks. No union may stand under a
- * branch at any depth (a branch that is an object with a nullable property is a nested union too), so a union is always one level.
- */
-export function unionShapeViolation(node) {
-  const keyword = ['anyOf', 'oneOf'].filter((k) => k in node);
-  if (keyword.length === 0) return null;
-  if (keyword.length > 1 || 'type' in node) return 'input-schema-no-combinators';
-  if (Object.keys(node).some((k) => k !== keyword[0] && !ANNOTATIONS.has(k))) return 'input-schema-no-combinators';
-  const branches = node[keyword[0]];
-  if (!Array.isArray(branches) || branches.length < 2 || branches.length > UNION_MAX_BRANCHES) return 'input-schema-no-combinators';
-  if (branches.some((b) => !isSchemaObject(b) || containsUnion(b))) return 'input-schema-no-combinators';
-  return null;
-}
-
-/** Null when an object node with a value schema in additionalProperties is a bounded map, otherwise the rule it breaks. */
-export function mapShapeViolation(node) {
-  if (!isSchemaObject(node.additionalProperties)) return null;
-  if ('properties' in node || 'patternProperties' in node || 'unevaluatedProperties' in node) return 'input-schema-closed';
-  if (!isCount(node.maxProperties) || node.maxProperties > MAP_MAX_PROPERTIES) return 'input-schema-closed';
-  const names = node.propertyNames;
-  if (!isSchemaObject(names) || names.type !== 'string' || !isCount(names.maxLength) || names.maxLength > PROPERTY_NAME_MAX_LENGTH) return 'input-schema-closed';
-  if (Object.keys(names).some((k) => !['type', 'maxLength', 'minLength', 'pattern'].includes(k))) return 'input-schema-closed';
-  // A key pattern is matched against every key of every call, so it follows the grammar of resource patterns (no nested quantifier).
-  if (names.pattern !== undefined && !(anchoredPattern(names.pattern) && grammarViolation(names.pattern) === null)) return 'input-schema-bounded';
-  return null;
-}
 
 export function inputSchemaViolations(root) {
   const found = new Set();
   if (!root || typeof root !== 'object' || root.type !== 'object') found.add('input-schema-closed');
-  const walk = (node, inUnion = false) => {
-    if (!isSchemaObject(node)) {
+  const walk = (node) => {
+    if (!node || typeof node !== 'object' || Array.isArray(node)) {
       found.add('input-schema-bounded');
       return;
     }
-    if (FORBIDDEN_COMBINATORS.some((keyword) => keyword in node)) found.add('input-schema-no-combinators');
-    if ('anyOf' in node || 'oneOf' in node) {
-      const violation = unionShapeViolation(node);
-      if (violation) {
-        found.add(violation);
-        return;
-      }
-      for (const branch of node.anyOf ?? node.oneOf) walk(branch, true);
-      return;
-    }
-    if (inUnion && node.type === 'null') {
-      if (Object.keys(node).some((k) => k !== 'type' && !ANNOTATIONS.has(k))) found.add('input-schema-bounded');
-      return;
-    }
+    if (COMBINATORS.some((keyword) => keyword in node)) found.add('input-schema-no-combinators');
     if (typeof node.type !== 'string' || !TYPES.has(node.type)) {
       found.add('input-schema-bounded');
       return;
@@ -422,13 +365,7 @@ export function inputSchemaViolations(root) {
       for (const item of node.prefixItems ?? []) walk(item);
     }
     if (node.type === 'object') {
-      if (isSchemaObject(node.additionalProperties)) {
-        const violation = mapShapeViolation(node);
-        if (violation) found.add(violation);
-        walk(node.additionalProperties);
-      } else if (node.additionalProperties !== false || 'patternProperties' in node || 'unevaluatedProperties' in node) {
-        found.add('input-schema-closed');
-      }
+      if (node.additionalProperties !== false || 'patternProperties' in node || 'unevaluatedProperties' in node) found.add('input-schema-closed');
       for (const property of Object.values(node.properties ?? {})) walk(property);
     }
   };

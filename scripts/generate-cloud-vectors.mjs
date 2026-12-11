@@ -1,5 +1,5 @@
 // Generates the vectors of the 9.0.0 cloud line: hub-systems, hub-connection-values, connection-config-header, confirmation-level,
-// foreign-schema-flatten, and the vectors it adds to foreign-catalog and connector-foreign. The expected values come from scripts/lib; the
+// and the vector it adds to connector-foreign. The expected values come from scripts/lib; the
 // broker, the gateway, the connector, the hub and the portal must reproduce them. It only adds files.
 import { mkdirSync, writeFileSync } from 'node:fs';
 import { path } from './lib/contracts.mjs';
@@ -8,7 +8,6 @@ import { alwaysConfirmDecision, confirmationRequired, installationPolicy, userLe
 import { clampStoredSettings, securitySettingsView, securitySettingsWriteDecision, freshMfaDecision, operatorBounds } from './lib/security-settings.mjs';
 import { descriptionChangeDecision } from './lib/description-change.mjs';
 import { foreignListEntry } from './lib/registry-approval.mjs';
-import { catalogEntries, flattenForeignSchema } from './lib/foreign-catalog.mjs';
 import { foreignRequestHeaders } from './lib/connector-foreign.mjs';
 
 const writer = (dir) => {
@@ -339,82 +338,6 @@ const clone = (value) => JSON.parse(JSON.stringify(value));
   entry('foreign-floor-from-highest-of-both-lowered', 'The floor is the highest of the approved risks and the earlier hints.', { ...foreign, riskHint: 'UPDATE', approvedRisks: ['READ_ONLY', 'UPDATE'], earlierHints: ['DESTRUCTIVE'] });
   entry('adapter-of-kind-server-has-no-hint', 'The hint belongs to foreign servers only.', { source: 'adapter', serverKind: 'server', riskHint: 'UPDATE', approvedRisks: ['DESTRUCTIVE'] });
   entry('manifest-entry-has-no-hint', 'An entry of a manifest has no hint here; its risk is judged by the pull rule.', { source: 'manifest', serverKind: 'foreign', riskHint: 'READ_ONLY', approvedRisks: ['UPDATE'] });
-}
-
-// ---------- foreign-catalog (bounded maps and unions) ----------
-{
-  const out = writer('foreign-catalog');
-  const emptyConfig = { tools: {}, resources: {}, resourceTemplates: {}, prompts: {}, schemaLimits: {} };
-  const catalog = (name, description, inputSchema) => {
-    const input = { lists: { tools: [{ name: 'update_record', inputSchema }] }, config: emptyConfig };
-    out(name, { description, input, expected: catalogEntries(input) });
-  };
-  catalog('schema-nullable-union-kept', 'A nullable property (anyOf with null): the connector drops the null branch as adapter 2.x did, so the tool stays with the same hash.', {
-    type: 'object', properties: { owner: { anyOf: [{ type: 'string' }, { type: 'null' }] } },
-  });
-  catalog('schema-prefix-items-combinator-skipped', 'prefixItems are checked like items: a forbidden combinator in one skips the tool, so the manifest stays valid.', {
-    type: 'object', properties: { pair: { type: 'array', items: { type: 'string' }, prefixItems: [{ not: { type: 'string' } }] } },
-  });
-  catalog('schema-map-kept', 'A map of strings: the connector gives it maxProperties and propertyNames from schemaLimits, so the tool stays.', {
-    type: 'object', properties: { fields: { type: 'object', additionalProperties: { type: 'string' } } },
-  });
-  catalog('schema-union-one-branch-kept', 'A union of one branch is merged into that branch, as adapter 2.x did.', {
-    type: 'object', properties: { owner: { anyOf: [{ type: 'string' }] } },
-  });
-  catalog('schema-union-with-type-skipped', 'type next to the union: not flattened, and the rule refuses it.', {
-    type: 'object', properties: { owner: { type: 'string', oneOf: [{ type: 'string' }, { type: 'null' }] } },
-  });
-  catalog('schema-allof-one-branch-kept', 'allOf of one branch is merged into that branch, as adapter 2.x did.', {
-    type: 'object', properties: { owner: { allOf: [{ type: 'string' }] } },
-  });
-  catalog('schema-allof-two-branches-skipped', 'allOf of two branches stays outside the rule.', {
-    type: 'object', properties: { owner: { allOf: [{ type: 'string' }, { maxLength: 10 }] } },
-  });
-  catalog('schema-two-types-and-null-kept', 'A union of two types and null keeps its shape (2 to 8 branches, a branch may be null).', {
-    type: 'object', properties: { value: { anyOf: [{ type: 'string' }, { type: 'number' }, { type: 'null' }] } },
-  });
-  catalog('schema-nested-union-skipped', 'A union under a branch of a union, at any depth, is outside the rule.', {
-    type: 'object', properties: { target: { oneOf: [{ type: 'object', properties: { id: { anyOf: [{ type: 'string' }, { type: 'integer' }] } } }, { type: 'string' }] } },
-  });
-  catalog('schema-map-with-properties-skipped', 'properties next to a value schema: the gateway would refuse the whole manifest, so the connector skips the tool.', {
-    type: 'object', properties: { fields: { type: 'object', properties: { id: { type: 'string' } }, additionalProperties: { type: 'string' } } },
-  });
-  catalog('schema-map-property-names-format-skipped', 'propertyNames with format: only type, maxLength, minLength and pattern are allowed, so the tool is skipped.', {
-    type: 'object', properties: { fields: { type: 'object', additionalProperties: { type: 'string' }, propertyNames: { type: 'string', format: 'email' } } },
-  });
-  catalog('schema-map-key-pattern-redos-skipped', 'A key pattern with a nested quantifier is outside the grammar of patterns.', {
-    type: 'object', properties: { fields: { type: 'object', additionalProperties: { type: 'string' }, propertyNames: { type: 'string', pattern: '^(a+)+$' } } },
-  });
-  catalog('schema-ref-unresolved-skipped', 'A reference that is not local or does not resolve.', {
-    type: 'object', properties: { owner: { $ref: 'https://schemas.example.test/owner.json' } },
-  });
-}
-
-// ---------- foreign-schema-flatten (adapter 2.x compatibility of definitionHash) ----------
-{
-  const out = writer('foreign-schema-flatten');
-  const flatten = (name, description, schema) => out(name, { description, input: { schema }, expected: flattenForeignSchema(schema) });
-  flatten('nullable-anyof', 'anyOf [string, null] becomes string; the outer description stays.', {
-    type: 'object', properties: { owner: { description: 'Account id', anyOf: [{ type: 'string', maxLength: 64 }, { type: 'null' }] } },
-  });
-  flatten('one-branch-anyof', 'anyOf with one branch becomes that branch.', {
-    type: 'object', properties: { owner: { anyOf: [{ type: 'string', maxLength: 64 }] } },
-  });
-  flatten('allof-ref', 'allOf [{$ref}] resolves the local reference and merges it; $defs goes away.', {
-    type: 'object', properties: { owner: { allOf: [{ $ref: '#/$defs/Owner' }], description: 'Owner' } }, $defs: { Owner: { type: 'string', maxLength: 64, description: 'From the definition' } },
-  });
-  flatten('type-array-nullable', 'type [string, null] becomes string.', {
-    type: 'object', properties: { owner: { type: ['string', 'null'], maxLength: 64 } },
-  });
-  flatten('two-branches-kept', 'Two branches other than null are a union: left as it is, the rule decides.', {
-    type: 'object', properties: { value: { anyOf: [{ type: 'string', maxLength: 8 }, { type: 'integer', minimum: 0, maximum: 9 }, { type: 'null' }] } },
-  });
-  flatten('type-next-to-union-kept', 'A union with type next to it is not flattened (the rule refuses it).', {
-    type: 'object', properties: { owner: { type: 'string', oneOf: [{ type: 'string' }, { type: 'null' }] } },
-  });
-  flatten('ref-unresolved', 'A reference that does not resolve: the tool is skipped.', {
-    type: 'object', properties: { owner: { $ref: '#/$defs/Missing' } },
-  });
 }
 
 // ---------- connector-foreign: the connection header is never forwarded ----------

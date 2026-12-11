@@ -87,12 +87,7 @@ public final class ManifestRules {
 
     private static final ObjectMapper JSON = StrictJson.MAPPER;
     private static final Set<String> ID_TYPES = Set.of("string", "integer");
-    private static final List<String> FORBIDDEN_COMBINATORS = List.of("allOf", "not", "if", "then", "else");
-    private static final Set<String> ANNOTATIONS = Set.of("description", "title", "default", "examples");
-    private static final Set<String> PROPERTY_NAMES_KEYWORDS = Set.of("type", "maxLength", "minLength", "pattern");
-    static final int UNION_MAX_BRANCHES = 8;
-    static final int MAP_MAX_PROPERTIES = 1000;
-    static final int PROPERTY_NAME_MAX_LENGTH = 256;
+    private static final List<String> COMBINATORS = List.of("allOf", "anyOf", "oneOf", "not", "if", "then", "else");
     private static final Set<String> SCHEMA_TYPES = Set.of("string", "integer", "number", "boolean", "array", "object");
 
     private ManifestRules() {
@@ -512,42 +507,16 @@ public final class ManifestRules {
     }
 
     private static void walk(JsonNode node, Set<String> found) {
-        walk(node, found, false);
-    }
-
-    /**
-     * Since 9.0.0 a bounded map (additionalProperties with a value schema, maxProperties, propertyNames with maxLength) and a
-     * union (anyOf or oneOf of 2 to 8 bounded branches, a branch may be {type: null}) are allowed; the connector applies the same
-     * rule to foreign tools.
-     */
-    private static void walk(JsonNode node, Set<String> found, boolean inUnion) {
         if (!node.isObject()) {
             found.add(INPUT_SCHEMA_BOUNDED);
             return;
         }
-        for (String keyword : FORBIDDEN_COMBINATORS) {
+        for (String keyword : COMBINATORS) {
             if (node.has(keyword)) {
                 found.add(INPUT_SCHEMA_NO_COMBINATORS);
             }
         }
-        if (node.has("anyOf") || node.has("oneOf")) {
-            String violation = unionShapeViolation(node);
-            if (violation != null) {
-                found.add(violation);
-                return;
-            }
-            (node.has("anyOf") ? node.get("anyOf") : node.get("oneOf")).forEach(branch -> walk(branch, found, true));
-            return;
-        }
         JsonNode typeNode = node.get("type");
-        if (inUnion && typeNode != null && typeNode.isTextual() && "null".equals(typeNode.asText())) {
-            node.fieldNames().forEachRemaining(name -> {
-                if (!"type".equals(name) && !ANNOTATIONS.contains(name)) {
-                    found.add(INPUT_SCHEMA_BOUNDED);
-                }
-            });
-            return;
-        }
         if (typeNode == null || !typeNode.isTextual() || !SCHEMA_TYPES.contains(typeNode.asText())) {
             found.add(INPUT_SCHEMA_BOUNDED);
             return;
@@ -577,105 +546,13 @@ public final class ManifestRules {
             node.path("prefixItems").forEach(item -> walk(item, found));
         }
         if ("object".equals(type)) {
-            JsonNode additional = node.get("additionalProperties");
-            if (additional != null && additional.isObject()) {
-                String violation = mapShapeViolation(node);
-                if (violation != null) {
-                    found.add(violation);
-                }
-                walk(additional, found);
-            } else if (additional == null || !additional.isBoolean() || additional.asBoolean()
+            if (!node.has("additionalProperties") || !node.get("additionalProperties").isBoolean()
+                    || node.get("additionalProperties").asBoolean()
                     || node.has("patternProperties") || node.has("unevaluatedProperties")) {
                 found.add(INPUT_SCHEMA_CLOSED);
             }
             node.path("properties").forEach(property -> walk(property, found));
         }
-    }
-
-    /**
-     * Null when the node is a union of an allowed shape, otherwise the rule it breaks. No union may stand under a branch at any
-     * depth, so a union is always one level.
-     */
-    static String unionShapeViolation(JsonNode node) {
-        if (node.has("anyOf") == node.has("oneOf") || node.has("type")) {
-            return INPUT_SCHEMA_NO_COMBINATORS;
-        }
-        String keyword = node.has("anyOf") ? "anyOf" : "oneOf";
-        for (java.util.Iterator<String> names = node.fieldNames(); names.hasNext();) {
-            String name = names.next();
-            if (!keyword.equals(name) && !ANNOTATIONS.contains(name)) {
-                return INPUT_SCHEMA_NO_COMBINATORS;
-            }
-        }
-        JsonNode branches = node.get(keyword);
-        if (!branches.isArray() || branches.size() < 2 || branches.size() > UNION_MAX_BRANCHES) {
-            return INPUT_SCHEMA_NO_COMBINATORS;
-        }
-        for (JsonNode branch : branches) {
-            if (!branch.isObject() || containsUnion(branch)) {
-                return INPUT_SCHEMA_NO_COMBINATORS;
-            }
-        }
-        return null;
-    }
-
-    /** Whether a union stands anywhere in a schema: in the node itself or under properties, items, prefixItems or a map value. */
-    private static boolean containsUnion(JsonNode node) {
-        if (node == null) {
-            return false;
-        }
-        if (node.isArray()) {
-            for (JsonNode element : node) {
-                if (containsUnion(element)) {
-                    return true;
-                }
-            }
-            return false;
-        }
-        if (!node.isObject()) {
-            return false;
-        }
-        if (node.has("anyOf") || node.has("oneOf")) {
-            return true;
-        }
-        JsonNode properties = node.get("properties");
-        if (properties != null && properties.isObject()) {
-            for (JsonNode property : properties) {
-                if (containsUnion(property)) {
-                    return true;
-                }
-            }
-        }
-        return containsUnion(node.get("items")) || containsUnion(node.get("prefixItems"))
-                || containsUnion(node.get("additionalProperties"));
-    }
-
-    /** Null when an object node with a value schema in additionalProperties is a bounded map, otherwise the rule it breaks. */
-    static String mapShapeViolation(JsonNode node) {
-        if (node.has("properties") || node.has("patternProperties") || node.has("unevaluatedProperties")) {
-            return INPUT_SCHEMA_CLOSED;
-        }
-        JsonNode max = node.get("maxProperties");
-        if (!isCount(max) || !max.canConvertToLong() || max.asLong() > MAP_MAX_PROPERTIES) {
-            return INPUT_SCHEMA_CLOSED;
-        }
-        JsonNode names = node.get("propertyNames");
-        if (names == null || !names.isObject() || !"string".equals(names.path("type").asText(null))
-                || !isCount(names.get("maxLength")) || !names.get("maxLength").canConvertToLong()
-                || names.get("maxLength").asLong() > PROPERTY_NAME_MAX_LENGTH) {
-            return INPUT_SCHEMA_CLOSED;
-        }
-        for (java.util.Iterator<String> keys = names.fieldNames(); keys.hasNext();) {
-            if (!PROPERTY_NAMES_KEYWORDS.contains(keys.next())) {
-                return INPUT_SCHEMA_CLOSED;
-            }
-        }
-        // A key pattern is matched against every key of every call, so it follows the grammar of resource patterns (no nested quantifier).
-        if (names.has("pattern") && (!names.get("pattern").isTextual() || !anchoredPattern(names.get("pattern").asText())
-                || PatternGrammar.violation(names.get("pattern").asText()) != null)) {
-            return INPUT_SCHEMA_BOUNDED;
-        }
-        return null;
     }
 
     private static boolean isCount(JsonNode value) {

@@ -1300,7 +1300,7 @@ A foreign MCP server is registered in the portal with `createForeignServer` (`PO
 instance for every foreign server of the installation (always present, exactly one replica), a receiver of many servers under `/s/<serverId>/` (C14, "Connector"). The gateway computes `internalUrl` itself
 (`MCP_CONNECTOR_URL` + `/s/<serverId>/mcp`), pushes the configuration and pulls the manifest from the connector; the registry shows the server with `kind: foreign`, `wellKnownLocation: path` and `adapter: true`.
 The body names the `system` (`serverId` is `mcp-<system>`), `foreignUrl`, `allowPlainHttp`, `auth`, optionally `discovery`, the selections `tools` (`include`, `stripPrefix`), `resources`, `resourceTemplates` (`variables`),
-`prompts` (`arguments`), `schemaLimits` (the defaults are the values of adapter 2.x and the connector flattens nullable and single-branch combinators like adapter 2.x, so the same server gives the same schemas and the same hash; `mapMaxProperties` and `propertyNameMaxLength` only touch maps, which adapter 2.x refused), `limits` and `adoptServer`.
+`prompts` (`arguments`), `schemaLimits` (the defaults are the values of adapter 2.x, so the same server gives the same schemas and the same hash), `limits` and `adoptServer`.
 
 1. **Order of the add.** The schema (`400`); `MCP_CONNECTOR_URL` is set (`422 connector_not_configured`); the address rule for server URLs for `foreignUrl`, with the addresses of the connector and of the gateway added to the refused list (`address_refused`,
    `plain_http_not_allowed`); the system and the `serverId` (`system_reserved`, `409 server_exists`; no check of namespaces, a foreign server has no policies; it does not share the system of the broker with a native server); the mode of
@@ -1777,7 +1777,7 @@ handlers require an `X-XSRF-TOKEN` header equal to the `__Host-XSRF-TOKEN` cooki
 | Directory | Count | What it checks |
 | --- | --- | --- |
 | `jwt/` | 125 | the C2 receiver: 40 valid (two of them the manifest without a token), 85 rejections (12 of them about `resource`, `pty` and `act`; the ones of package 3 about `jwtHeader`, the token of an intermediary, the purpose `connector-config`, the claim `prompt` and the connector), 9 of them about the purpose `use` (`purpose-*`: a call token at the policy-data endpoint and the reverse, a policy-data token at the MCP endpoint, `use: manifest` as an unknown value, a missing or unknown `use`, `jti` replay, wrong audience) (signature, `kid`, test key and a `kid` with the `dev-` prefix, `alg`, `iss`, `aud`, `exp` with skew, `iat`, lifetime, `jti`, the service variant, presence and match of `tool`, `rid` != `X-Request-Id`, claims `vs`/`vsc` rejected as `invalid_claims`, an IdP token, MCP 2026-07-28 methods, the service variant outside the list, broker `authenticator` calls with `tool`) |
-| `manifests/` | 195 | the C6 manifest: schema (including the required `title`), semantic rules, a closed and bounded `inputSchema` (bounded maps and unions since 9.0.0), a recomputed `definitionHash` |
+| `manifests/` | 174 | the C6 manifest: schema (including the required `title`), semantic rules, a closed and bounded `inputSchema`, a recomputed `definitionHash` |
 | `definition-hash/` | 26 | `definitionHash` (RFC 8785 + SHA-256) |
 | `audit-events/` | 200 | C8 events, including the ban on arguments, secrets, codes, seed and `otpauthUri`, control and bidi characters, rejected authentication, `authenticator`, the `filter` field, resource reads, prompts and agent principals, and the removed `virtualServer` and `virtual_server_change` as rejected |
 | `tool-errors/` | 33 | every C10 code plus rejected cases (two shapes of `confirmation_required`, `confirmation_superseded`, `confirmation_blocked`, `confirmation_cancelled`) |
@@ -1827,7 +1827,7 @@ handlers require an `X-XSRF-TOKEN` header equal to the `__Host-XSRF-TOKEN` cooki
 | `token-exchange-request/` | 4 | the form of the token exchange with `audience`, `resource` and `scope` |
 | `risk-hint/` | 14 | the one rule for the risk hint of a foreign tool and the annotations written from it; Java runs it as well |
 | `foreign-prompt/` | 20 | the result of a foreign prompt: text only, role `user`, the marking of untrusted content, limits, the tag in the text |
-| `foreign-catalog/` | 30 | which foreign entries go into the manifest and how many are skipped; a union and a map follow the rule of the manifest after the flattening of adapter 2.x |
+| `foreign-catalog/` | 17 | which foreign entries go into the manifest and how many are skipped |
 | `connector-config/` | 51 | replacement, term and tombstone of the configuration, the checks of the body, what the connector reports about the leg to the foreign server, the answers of the receiver, `discovery` before the approval |
 | `config-missing/` | 16 | the reaction of the gateway to `409 config_missing`: one push, one retry, new session, new `jti`, no chain |
 | `connector-foreign/` | 18 | headers sent to a foreign server (never `X-MCP-Connection-Config`), redirects, paging, requests of the foreign server |
@@ -1840,7 +1840,6 @@ handlers require an `X-XSRF-TOKEN` header equal to the `__Host-XSRF-TOKEN` cooki
 | `security-settings/` | 59 | the security settings: what a reader sees within the bounds (`kind: view`), the start-up check of the operator values (`kind: bounds`), a write with its step-up rule and audit (`kind: write`, also with the freshness computed from the token), the clamp at start-up (`kind: clamp`), the freshness window of the administrator (`kind: fresh`) |
 | `description-change/` | 29 | whether the gateway approves a pending definition that differs only in `title` or `description`, with both hashes (`descriptionChangeDecision`; twin `DescriptionChange`) |
 | `registry-list/` | 9 | `riskHint` and `riskLowered` of a pending entry of a foreign server in the admin list (`foreignListEntry`) |
-| `foreign-schema-flatten/` | 7 | the flattening of a foreign `inputSchema` by the connector as adapter 2.x did, which keeps `definitionHash` (`flattenForeignSchema`) |
 | `foreign-server/` | 63 | `createForeignServer`, `updateForeignServer`, `updateServer`, `deleteServer`, `refreshServer`, the view, the approval of the leg to the foreign server and `adoptServer` |
 
 Formats:
@@ -1902,23 +1901,7 @@ Beyond the JSON Schema (`scripts/lib/manifest-rules.mjs`, CC-018), checked by th
    `patternProperties`, `unevaluatedProperties`); every node has a `type`; every `string` has `maxLength` (unless `enum`/`const`),
    every array has `maxItems` and `items` (also with `prefixItems`), every `integer`/`number` has `minimum` and `maximum` (unless
    `enum`/`const`), every `pattern` starts with `^`, ends with an unescaped `$` and has no alternation outside a group (`^a|b$` is
-   not anchored); no `allOf`, `not`, `if`, `then`, `else`. Since 9.0.0 two bounded shapes are allowed. A map is an object whose
-   `additionalProperties` is a value schema (checked by the same rules), with `maxProperties` (at most 1000), `propertyNames`
-   `{type: string, maxLength}` (at most 256, optional `minLength` and a `pattern` that is anchored and follows the grammar of
-   resource patterns, so `^(a+)+$` is refused) and no `properties`; otherwise `input-schema-closed` (`input-schema-bounded` for the
-   pattern). A union is a node with exactly one of `anyOf` and `oneOf`, 2 to 8 branches, no `type` and no keyword
-   other than `description`, `title`, `default`, `examples` next to it; a branch is a bounded schema or `{type: null}`, and no union
-   stands anywhere under a branch (also not in a property, an item or a map value of it); otherwise `input-schema-no-combinators`.
-   The connector first flattens a foreign schema as adapter 2.x did (a local `$ref` is resolved; a node without `type` whose one
-   `anyOf`, `oneOf` or `allOf` has a single branch other than `{type: null}` becomes that branch; `type: [X, "null"]` becomes `X`;
-   reference `flattenForeignSchema`, vectors `foreign-schema-flatten/`), so a server taken over with `adoptServer` keeps its
-   `definitionHash`. Differences from 2.x, where 2.x published a schema and the connector now skips the tool: a single-branch
-   combinator next to `type` is not flattened (`foreign-catalog/schema-with-combinator-skipped`); `not`, `if`, `then` and `else`, and a
-   combinator inside `prefixItems`, which 2.x silently stripped, are kept and refused (`{type: string, not: {const: x}}` would
-   otherwise lose its restriction after `adoptServer`; `foreign-catalog/schema-prefix-items-combinator-skipped`); and
-   `{type: object, allOf: [{$ref}]}`, the usual output of an OpenAPI conversion, which 2.x merged, is not flattened because of
-   `type` next to `allOf`. It then applies `schemaLimits` and checks the result with the same functions (`unionShapeViolation`,
-   `mapShapeViolation`); a tool that breaks the rule is skipped, never published in a manifest the gateway would refuse whole. When the schema is violated, the server answers
+   not anchored); no `allOf`, `anyOf`, `oneOf`, `not`, `if`, `then`, `else`. When the schema is violated, the server answers
    `invalid_argument` (C10): the message may name an argument declared in the schema and the rule, never the value or an undeclared
    name.
 9. `credential.acceptedTypes` contains either `service-account` alone or user types alone (`user-oauth`, `user-secret`,

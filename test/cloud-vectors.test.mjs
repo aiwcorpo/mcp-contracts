@@ -6,8 +6,6 @@ import { alwaysConfirmDecision, confirmationRequired, installationPolicy, userLe
 import { clampStoredSettings, securitySettingsView, securitySettingsWriteDecision, freshMfaDecision, operatorBounds } from '../scripts/lib/security-settings.mjs';
 import { descriptionChangeDecision } from '../scripts/lib/description-change.mjs';
 import { foreignListEntry } from '../scripts/lib/registry-approval.mjs';
-import { inputSchemaViolations } from '../scripts/lib/manifest-rules.mjs';
-import { flattenForeignSchema } from '../scripts/lib/foreign-catalog.mjs';
 
 const json = (value) => JSON.parse(JSON.stringify(value));
 const run = (dir, table) => {
@@ -50,23 +48,6 @@ test('connection-config-header vectors: only the resolve of the broker sets the 
 
 test('confirmation-level vectors: floor, default and a choice of the user that only raises', () => {
   run('confirmation-level', { policy: installationPolicy, call: confirmationRequired, choice: userLevelDecision, mark: alwaysConfirmDecision });
-});
-
-test('foreign-schema-flatten vectors: the flattening of adapter 2.x that keeps definitionHash', () => {
-  run('foreign-schema-flatten', (input) => flattenForeignSchema(input.schema));
-});
-
-test('the input schema rule allows bounded maps and unions and nothing wider', () => {
-  const string = { type: 'string', maxLength: 8 };
-  const root = (property) => ({ type: 'object', properties: { p: property }, additionalProperties: false });
-  assert.deepEqual(inputSchemaViolations(root({ anyOf: [string, { type: 'null' }] })), []);
-  assert.deepEqual(inputSchemaViolations(root({ type: 'object', additionalProperties: string, maxProperties: 4, propertyNames: { type: 'string', maxLength: 8 } })), []);
-  assert.deepEqual(inputSchemaViolations(root({ type: 'object', additionalProperties: string, maxProperties: 4 })), ['input-schema-closed']);
-  assert.deepEqual(inputSchemaViolations(root({ oneOf: [string] })), ['input-schema-no-combinators']);
-  assert.deepEqual(inputSchemaViolations(root({ type: 'null' })), ['input-schema-bounded']);
-  assert.deepEqual(inputSchemaViolations({ anyOf: [root(string), root(string)] }), ['input-schema-closed']);
-  assert.deepEqual(inputSchemaViolations(root({ anyOf: [root({ anyOf: [string, { type: 'null' }] }), { type: 'null' }] })), ['input-schema-no-combinators']);
-  assert.deepEqual(inputSchemaViolations(root({ type: 'object', additionalProperties: string, maxProperties: 4, propertyNames: { type: 'string', maxLength: 8, pattern: '^(a+)+$' } })), ['input-schema-bounded']);
 });
 
 test('security-settings vectors: bounds, what a reader sees, a write and the freshness window', () => {
