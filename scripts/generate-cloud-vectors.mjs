@@ -1,5 +1,5 @@
 // Generates the vectors of the 9.0.0 cloud line: hub-systems, hub-connection-values, connection-config-header, confirmation-level,
-// implicit-groups and foreign-schema-flatten, and the vectors it adds to foreign-catalog and connector-foreign. The expected values come from scripts/lib; the
+// foreign-schema-flatten, and the vectors it adds to foreign-catalog and connector-foreign. The expected values come from scripts/lib; the
 // broker, the gateway, the connector, the hub and the portal must reproduce them. It only adds files.
 import { mkdirSync, writeFileSync } from 'node:fs';
 import { path } from './lib/contracts.mjs';
@@ -8,7 +8,6 @@ import { alwaysConfirmDecision, confirmationRequired, installationPolicy, userLe
 import { clampStoredSettings, securitySettingsView, securitySettingsWriteDecision, freshMfaDecision, operatorBounds } from './lib/security-settings.mjs';
 import { descriptionChangeDecision } from './lib/description-change.mjs';
 import { foreignListEntry } from './lib/registry-approval.mjs';
-import { implicitGroups, implicitGroupsConfigDecision } from './lib/implicit-groups.mjs';
 import { catalogEntries, flattenForeignSchema } from './lib/foreign-catalog.mjs';
 import { foreignRequestHeaders } from './lib/connector-foreign.mjs';
 
@@ -340,32 +339,6 @@ const clone = (value) => JSON.parse(JSON.stringify(value));
   entry('foreign-floor-from-highest-of-both-lowered', 'The floor is the highest of the approved risks and the earlier hints.', { ...foreign, riskHint: 'UPDATE', approvedRisks: ['READ_ONLY', 'UPDATE'], earlierHints: ['DESTRUCTIVE'] });
   entry('adapter-of-kind-server-has-no-hint', 'The hint belongs to foreign servers only.', { source: 'adapter', serverKind: 'server', riskHint: 'UPDATE', approvedRisks: ['DESTRUCTIVE'] });
   entry('manifest-entry-has-no-hint', 'An entry of a manifest has no hint here; its risk is judged by the pull rule.', { source: 'manifest', serverKind: 'foreign', riskHint: 'READ_ONLY', approvedRisks: ['UPDATE'] });
-}
-
-// ---------- implicit-groups ----------
-{
-  const out = writer('implicit-groups');
-  const cloudConfig = { enabled: true, whenMemberOf: 'plan-free', risks: ['read', 'write', 'destructive'], excludeSystems: [] };
-  const systems = ['github', 'jira', 'notes'];
-  const groups = (name, description, input) => {
-    const withType = { principalType: 'user', ...input };
-    out(name, { description, kind: 'groups', input: withType, expected: implicitGroups(withType) });
-  };
-  groups('cloud-member-gets-every-system', 'A member of plan-free gets read, write and destructive of every registered system.', { profile: 'cloud', config: cloudConfig, idpGroups: ['plan-free'], systems });
-  groups('cloud-not-member', 'Not a member of the plan group: only the own groups.', { profile: 'cloud', config: cloudConfig, idpGroups: ['mcp-jira-read'], systems });
-  groups('cloud-read-only-plan', 'A plan with read only.', { profile: 'cloud', config: { ...cloudConfig, risks: ['read'] }, idpGroups: ['plan-free'], systems });
-  groups('cloud-excluded-system', 'An excluded system gets nothing.', { profile: 'cloud', config: { ...cloudConfig, excludeSystems: ['jira'] }, idpGroups: ['plan-free'], systems });
-  groups('cloud-keeps-own-groups', 'The groups of the IdP stay, also an additional group the IdP gives; the expansion never adds one.', { profile: 'cloud', config: cloudConfig, idpGroups: ['plan-free', 'mcp-notes-ops', 'mcp-platform-admin'], systems: ['notes'] });
-  groups('cloud-internal-jwt-one-system', 'In the internal JWT to one server only the implicit groups of its system go into grp.', { profile: 'cloud', config: cloudConfig, idpGroups: ['plan-free', 'mcp-jira-read'], systems, forSystem: 'github' });
-  groups('cloud-without-plan-condition', 'whenMemberOf null: every signed-in user.', { profile: 'cloud', config: { ...cloudConfig, whenMemberOf: null }, idpGroups: [], systems: ['github'] });
-  groups('cloud-agent-gets-none', 'An agent (pty agent, also a service account of the IdP registered as an agent) gets no implicit groups, even as a member of the plan group.', { profile: 'cloud', config: cloudConfig, idpGroups: ['plan-free', 'mcp-notes-read'], systems, principalType: 'agent' });
-  groups('cloud-delegated-gets-none', 'A delegated call gets no implicit groups.', { profile: 'cloud', config: cloudConfig, idpGroups: ['plan-free'], systems, principalType: 'delegated' });
-  groups('cloud-without-principal-type-gets-none', 'Without principalType the caller is not taken for a human (fail closed): no implicit groups.', { profile: 'cloud', config: cloudConfig, idpGroups: ['plan-free'], systems, principalType: null });
-  groups('disabled', 'Disabled: the groups of the IdP only, as before.', { profile: 'enterprise', config: { enabled: false }, idpGroups: ['mcp-jira-read', 'plan-free'], systems });
-  const config = (name, description, input) => out(name, { description, kind: 'config', input, expected: implicitGroupsConfigDecision(input) });
-  config('config-enterprise-refused', 'The profile enterprise refuses implicit groups at start-up.', { profile: 'enterprise', config: cloudConfig });
-  config('config-unknown-risk-refused', 'A suffix other than read, write and destructive (an additional group) is a start-up error.', { profile: 'cloud', config: { ...cloudConfig, risks: ['read', 'ops'] } });
-  config('config-cloud-ok', 'The cloud configuration.', { profile: 'cloud', config: cloudConfig });
 }
 
 // ---------- foreign-catalog (bounded maps and unions) ----------

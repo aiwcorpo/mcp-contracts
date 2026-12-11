@@ -6,7 +6,6 @@ import { alwaysConfirmDecision, confirmationRequired, installationPolicy, userLe
 import { clampStoredSettings, securitySettingsView, securitySettingsWriteDecision, freshMfaDecision, operatorBounds } from '../scripts/lib/security-settings.mjs';
 import { descriptionChangeDecision } from '../scripts/lib/description-change.mjs';
 import { foreignListEntry } from '../scripts/lib/registry-approval.mjs';
-import { implicitGroups, implicitGroupsConfigDecision } from '../scripts/lib/implicit-groups.mjs';
 import { inputSchemaViolations } from '../scripts/lib/manifest-rules.mjs';
 import { flattenForeignSchema } from '../scripts/lib/foreign-catalog.mjs';
 
@@ -51,22 +50,6 @@ test('connection-config-header vectors: only the resolve of the broker sets the 
 
 test('confirmation-level vectors: floor, default and a choice of the user that only raises', () => {
   run('confirmation-level', { policy: installationPolicy, call: confirmationRequired, choice: userLevelDecision, mark: alwaysConfirmDecision });
-});
-
-test('implicit-groups vectors: only mcp-<system>-<risk> of registered systems', () => {
-  const vectors = run('implicit-groups', { groups: implicitGroups, config: implicitGroupsConfigDecision });
-  for (const { name, data } of vectors.filter((v) => v.data.kind === 'groups')) {
-    for (const group of data.expected.implicit ?? []) {
-      assert.match(group, /^mcp-[a-z0-9]+-(read|write|destructive)$/, name);
-      assert.notEqual(group, 'mcp-platform-admin', name);
-    }
-  }
-});
-
-test('implicit-groups vectors: an agent or a delegated call never gets implicit groups', () => {
-  for (const { name, data } of listJson('test-vectors', 'implicit-groups').filter((v) => v.data.kind === 'groups' && v.data.input.principalType !== 'user')) {
-    assert.deepEqual(data.expected.implicit, [], name);
-  }
 });
 
 test('foreign-schema-flatten vectors: the flattening of adapter 2.x that keeps definitionHash', () => {

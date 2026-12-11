@@ -206,7 +206,7 @@
       }
     },
     "DeploymentProfile": {
-      "description": "Profile of an installation (since 9.0.0), set by the operator and the same for the gateway, the broker and the portal. enterprise (the default) keeps the behaviour of 8.x; cloud is the public installation and is the only profile that allows implicit groups and a confirmation level below writes by default.",
+      "description": "Profile of an installation (since 9.0.0), set by the operator and the same for the gateway, the broker and the portal. enterprise (the default) keeps the behaviour of 8.x; cloud is the public installation and is the only profile that allows a confirmation level below writes by default.",
       "type": "string",
       "enum": ["enterprise", "cloud"]
     },

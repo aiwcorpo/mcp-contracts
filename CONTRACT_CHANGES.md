@@ -5054,15 +5054,15 @@ Wpisy CC-282 ... CC-287 mają status `proposed`; CC-288 jest wycofany z 9.0.0 (o
 
 ## CC-285 | C4/C5/C12/README | Profil instalacji `DeploymentProfile`: `enterprise` i `cloud`
 
-- **Źródło:** decyzje właściciela O-2FA-1 (domyślny poziom w chmurze `destructive`, Enterprise `writes`), O-ACC-1 (grupy domyślne w gatewayu), O-ACC-2 (zakres wieloznaczny tylko w chmurze, Enterprise bez zmian), O-HUB-3 (hub tylko w chmurze); wymagania sesji linii K do zakresu wieloznacznego, pkt 5 (profil Enterprise odrzuca wieloznacznik).
-- **Problem:** CC-286, CC-287 i CC-288 mają działać tylko w chmurze, a Enterprise ma zostać bez zmian. Dziś "chmura" to tylko zestaw zmiennych środowiska (`platform.env`, `compose.public.yaml`); nic w kontrakcie nie mówi, że instalacja jest publiczna, więc każde ustawienie chmurowe musiałoby mieć osobny przełącznik i osobną odmowę w Enterprise, a pomyłka w jednej zmiennej otwierałaby dostęp.
-- **Przyjęty wariant:** `DeploymentProfile` w `schemas/common.schema.json`: `enterprise` (domyślnie, zachowanie 8.x) albo `cloud`. Ustawia go operator (`MCP_DEPLOYMENT_PROFILE`) z tą samą wartością dla gatewaya, brokera i portalu; nieznana wartość to błąd startu (`deployment_profile_invalid`). Profil nie jest polem API do zapisu i nie zmienia się w czasie działania. Wyłącznie `cloud` pozwala na: grupy domyślne (CC-287, w `enterprise` błąd startu `implicit_groups_not_allowed`), domyślny poziom potwierdzeń niższy niż `writes` bez jawnego ustawienia operatora (CC-286). Ustawienia, które w `cloud` mają inne wartości domyślne, biorą je z profilu, a jawna zmienna operatora ma pierwszeństwo, z wyjątkiem zakazów powyżej, których w `enterprise` nie da się włączyć.
-- **Przyjęty wariant (dla CC-289+):** każde nowe ustawienie bezpieczeństwa instalacji określa wartość domyślną per profil i to, czy jest dostępne w `enterprise`; ustawienie, które poszerza dostęp, jest w `enterprise` niedostępne albo wymaga jawnej zmiennej operatora. Profil nie trafia do Cedar: polityki są te same, różnią się dane (grupy, granty, poziom).
+- **Źródło:** decyzje właściciela O-2FA-1 (domyślny poziom w chmurze `destructive`, Enterprise `writes`).
+- **Problem:** CC-286 ma w chmurze inne wartości domyślne niż w Enterprise, a Enterprise ma zostać bez zmian. Dziś "chmura" to tylko zestaw zmiennych środowiska (`platform.env`, `compose.public.yaml`); nic w kontrakcie nie mówi, że instalacja jest publiczna, więc każde ustawienie chmurowe musiałoby mieć osobny przełącznik i osobną odmowę w Enterprise, a pomyłka w jednej zmiennej otwierałaby dostęp.
+- **Przyjęty wariant:** `DeploymentProfile` w `schemas/common.schema.json`: `enterprise` (domyślnie, zachowanie 8.x) albo `cloud`. Ustawia go operator (`MCP_DEPLOYMENT_PROFILE`) z tą samą wartością dla gatewaya, brokera i portalu; nieznana wartość to błąd startu (`deployment_profile_invalid`). Profil nie jest polem API do zapisu i nie zmienia się w czasie działania. Wyłącznie `cloud` pozwala na domyślny poziom potwierdzeń niższy niż `writes` bez jawnego ustawienia operatora (CC-286). Ustawienia, które w `cloud` mają inne wartości domyślne, biorą je z profilu, a jawna zmienna operatora ma pierwszeństwo, z wyjątkiem zakazu powyżej.
+- **Przyjęty wariant (dla CC-289+):** każde nowe ustawienie bezpieczeństwa instalacji określa wartość domyślną per profil i to, czy jest dostępne w `enterprise`; ustawienie, które poszerza dostęp, jest w `enterprise` niedostępne albo wymaga jawnej zmiennej operatora. Profil nie trafia do Cedar: polityki są te same, różni się dana (poziom).
 - **Alternatywy:** (a) osobne przełączniki bez profilu, odrzucone: każdy przełącznik to osobna droga do pomyłki; (b) profil z wartością `self-hosted` obok `enterprise`, odrzucone na razie: Enterprise to jedyny produkt self-host; nowa wartość zamkniętego `enum` w przyszłości to major; (c) profil w danych polityki dla serwerów, odrzucone: serwery nie potrzebują go do decyzji.
-- **Pliki:** `schemas/common.schema.json` (`DeploymentProfile`), `README.md` ("Installation profile, confirmation levels and the cloud"), referencja `installationPolicy` w `scripts/lib/confirmation-level.mjs` (profil jako wejście) i `implicitGroupsConfigDecision` w `scripts/lib/implicit-groups.mjs`.
-- **Wektory:** `confirmation-level/policy-enterprise-default`, `policy-cloud-default`, `policy-unknown-profile-refused`, `implicit-groups/config-enterprise-refused`, `config-cloud-ok` (wspólne z CC-286 i CC-287).
+- **Pliki:** `schemas/common.schema.json` (`DeploymentProfile`), `README.md` ("Installation profile, confirmation levels and the cloud"), referencja `installationPolicy` w `scripts/lib/confirmation-level.mjs` (profil jako wejście).
+- **Wektory:** `confirmation-level/policy-enterprise-default`, `policy-cloud-default`, `policy-unknown-profile-refused` (wspólne z CC-286).
 - **Zgodność wstecz (SemVer):** nowa definicja i nowe ustawienie z wartością domyślną równą zachowaniu 8.x: minor; wchodzi do 9.0.0 jako podstawa wpisów łamiących.
-- **Kolejność wdrożenia:** zmienna w `mcp-platform` (`platform.env`, `compose.public.yaml` z `cloud`); gateway, broker i portal czytają ją przed CC-286 ... CC-288.
+- **Kolejność wdrożenia:** zmienna w `mcp-platform` (`platform.env`, `compose.public.yaml` z `cloud`); gateway, broker i portal czytają ją przed CC-286.
 - **Kogo dotyka:** mcp-gateway, mcp-credential-broker, mcp-portal, mcp-platform (konfiguracja), mcp-docs.
 - **Wydanie:** 9.0.0.
 - **Status:** proposed
@@ -5099,8 +5099,9 @@ Wpisy CC-282 ... CC-287 mają status `proposed`; CC-288 jest wycofany z 9.0.0 (o
 - **Zgodność wstecz (SemVer):** nowa konfiguracja wyłączona domyślnie i zmiana opisu pochodzenia `grp` bez zmiany kształtu: minor; wchodzi do 9.0.0 razem z CC-285.
 - **Kolejność wdrożenia:** gateway (jedna fabryka użytkownika w ścieżkach MCP i katalogu, ANALIZA 3.2), portal (adapter `none`), realm `public` (tylko `plan-free`).
 - **Kogo dotyka:** mcp-gateway (`GatewayUser`, `McpEndpoint`, `AdminController`, `InternalTokenIssuer`), mcp-portal (`IgaConfig`), mcp-platform.
-- **Wydanie:** 9.0.0.
-- **Status:** proposed
+- **Wycofanie (2026-12-11):** decyzja właściciela: hub konektorów, a z nim produkt chmurowy, nie wchodzi do 9.0.0. Grupy domyślne służyły widoczności konektorów huba w chmurze. Wektory i referencja leżą w `withdrawn/cc-287/`.
+- **Wydanie:** wycofany z 9.0.0.
+- **Status:** wycofany z 9.0.0
 
 ## CC-288 | C5/C7/C8/README | Zakres całego typu ("wszystkie projekty użytkownika") w profilu `cloud`: grant poza mapowaniem, jawny w Cedar
 

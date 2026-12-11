@@ -155,7 +155,7 @@
           "maxLength": 255
         },
         "grp": {
-          "description": "User groups from C9, only those with the mcp- prefix: the groups of the token of the IdP and, since 9.0.0 in the profile cloud, the implicit groups the gateway adds from its configuration to a human (pty absent; never with pty agent or delegated), only mcp-<system>-read, -write and -destructive of the system of the receiving server, never an additional group or a group of a platform component.",
+          "description": "User groups from C9, only those with the mcp- prefix.",
           "type": "array",
           "items": {
             "$ref": "common.schema.json#/$defs/GroupName"

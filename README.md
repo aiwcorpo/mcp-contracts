@@ -720,7 +720,7 @@ NOT FOR PRODUCTION), references in `scripts/lib/confirmation.mjs` and `scripts/l
 
 **Profile.** `DeploymentProfile` (`common.schema.json`) is `enterprise` (the default, the behaviour of 8.x) or `cloud`, set by the
 operator (`MCP_DEPLOYMENT_PROFILE`) with the same value for the gateway, the broker and the portal; a component that does not know the
-value does not start. Only `cloud` allows implicit groups and a default confirmation level below `writes`. Nothing
+value does not start. Only `cloud` allows a default confirmation level below `writes`. Nothing
 changes for an installation that sets nothing.
 
 **Confirmation levels (C11).** The rule "every `UPDATE` and `DESTRUCTIVE` call needs a code" becomes the level `writes`. Levels:
@@ -773,15 +773,6 @@ tightens; removing it needs a fresh MFA, and works also after the tool left the 
 
 **Registry list.** For a pending entry of a foreign server the admin list carries `riskHint`, and `riskLowered` only when the hint lies below the floor of the name (reference
 `foreignListEntry` in `scripts/lib/registry-approval.mjs`, vectors `registry-list/`).
-
-**Implicit groups.** In the profile `cloud` the gateway may add `mcp-<system>-<read|write|destructive>` of every registered system to
-the groups of a human user (`pty` absent; optionally only to members of one group of the IdP, such as a plan group) before Cedar and
-before it writes `grp`. An agent (`pty: agent`, also a service account of the IdP registered as an agent) and a delegated call
-(`pty: delegated`) never get implicit groups, so a plan group does not hand write groups to automation. The gateway takes the type of
-the caller from `pty` alone: a service account of the IdP that is not registered as an agent gets no `pty`, counts as a human and
-receives implicit groups, so automation that must not have them is registered as an agent or kept out of the `when-member-of` group. It never adds a group of a platform component or an additional group. In the internal JWT to one
-server only the implicit groups of that system go into `grp`, so the token does not grow with the number of systems; the groups of the
-IdP go there as before. Servers need no change. Reference `scripts/lib/implicit-groups.mjs`, vectors `implicit-groups/`.
 
 **Scope type grants.** Withdrawn from 9.0.0 (CC-288): a grant of every scope of a resource type returns as an additive change in
 a 9.x release. Until then a write in the cloud needs a scope of the mapping as everywhere else; GitLab.com and Jira Cloud in the
@@ -1849,7 +1840,6 @@ handlers require an `X-XSRF-TOKEN` header equal to the `__Host-XSRF-TOKEN` cooki
 | `security-settings/` | 59 | the security settings: what a reader sees within the bounds (`kind: view`), the start-up check of the operator values (`kind: bounds`), a write with its step-up rule and audit (`kind: write`, also with the freshness computed from the token), the clamp at start-up (`kind: clamp`), the freshness window of the administrator (`kind: fresh`) |
 | `description-change/` | 29 | whether the gateway approves a pending definition that differs only in `title` or `description`, with both hashes (`descriptionChangeDecision`; twin `DescriptionChange`) |
 | `registry-list/` | 9 | `riskHint` and `riskLowered` of a pending entry of a foreign server in the admin list (`foreignListEntry`) |
-| `implicit-groups/` | 14 | the groups the gateway adds from the configuration to a human (`kind: groups`) and the start-up check (`kind: config`) |
 | `foreign-schema-flatten/` | 7 | the flattening of a foreign `inputSchema` by the connector as adapter 2.x did, which keeps `definitionHash` (`flattenForeignSchema`) |
 | `foreign-server/` | 63 | `createForeignServer`, `updateForeignServer`, `updateServer`, `deleteServer`, `refreshServer`, the view, the approval of the leg to the foreign server and `adoptServer` |
 
