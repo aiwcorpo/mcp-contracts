@@ -774,11 +774,6 @@ tightens; removing it needs a fresh MFA, and works also after the tool left the 
 **Registry list.** For a pending entry of a foreign server the admin list carries `riskHint`, and `riskLowered` only when the hint lies below the floor of the name (reference
 `foreignListEntry` in `scripts/lib/registry-approval.mjs`, vectors `registry-list/`).
 
-**Scope type grants.** Withdrawn from 9.0.0 (CC-288): a grant of every scope of a resource type returns as an additive change in
-a 9.x release. Until then a write in the cloud needs a scope of the mapping as everywhere else; GitLab.com and Jira Cloud in the
-cloud catalog go through the connector hub, whose tools have no resource of a type with `scopePattern`, so their writes are decided
-by group, risk and the confirmation level.
-
 **Systems of the connector hub.** The broker adapter `hub` takes a connector of the connector hub: `user-oauth` and `user-secret` only,
 the OAuth profile of the provider, an extended whoami and connection parameters (`host-label`, `origin`, `client-id`), see
 `SystemConnectionParam` in C4. The gateway passes the forwarded parameters to the server in `X-MCP-Connection-Config` (C14,
