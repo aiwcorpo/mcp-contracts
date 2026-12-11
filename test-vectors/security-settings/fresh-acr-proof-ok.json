@@ -1,0 +1,16 @@
+{
+  "description": "An acr from the configured list is a proof.",
+  "kind": "fresh",
+  "input": {
+    "now": 10100,
+    "authTime": 10000,
+    "acr": "urn:example:mfa",
+    "acrMfaLevels": [
+      "urn:example:mfa"
+    ],
+    "maxAge": 300
+  },
+  "expected": {
+    "fresh": true
+  }
+}

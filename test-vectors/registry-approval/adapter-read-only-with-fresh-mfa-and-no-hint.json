@@ -1,0 +1,21 @@
+{
+  "description": "With a fresh MFA and no hint the approval goes through.",
+  "input": {
+    "entry": {
+      "source": "adapter",
+      "serverKind": "foreign"
+    },
+    "body": {
+      "risk": "READ_ONLY",
+      "action": "read"
+    }
+  },
+  "expected": {
+    "status": 204,
+    "classification": {
+      "risk": "READ_ONLY",
+      "action": "read"
+    },
+    "auditReason": "definition_approved"
+  }
+}

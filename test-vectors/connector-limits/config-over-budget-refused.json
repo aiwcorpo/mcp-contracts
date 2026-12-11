@@ -1,0 +1,19 @@
+{
+  "description": "64 x 16 MiB is over: 400 config_rejected, limits_over_budget.",
+  "kind": "budget",
+  "input": {
+    "limits": {
+      "maxConcurrentCalls": 64,
+      "maxResponseBytes": 16777216
+    },
+    "budget": {
+      "maxInFlight": 64,
+      "maxInFlightBytes": 268435456
+    }
+  },
+  "expected": {
+    "accepted": false,
+    "status": 400,
+    "reason": "limits_over_budget"
+  }
+}

@@ -1,0 +1,36 @@
+{
+  "description": "Pinned and the same fingerprint: ok.",
+  "kind": "observation",
+  "input": {
+    "approved": {
+      "mode": "pinned",
+      "fingerprint": "sha256:aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa"
+    },
+    "handshake": {
+      "completed": true,
+      "certificate": {
+        "fingerprint": "sha256:aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+        "subject": "CN=wiki.corp.local",
+        "issuer": "CN=Corp Issuing CA 2",
+        "sans": [
+          "wiki.corp.local"
+        ],
+        "notAfter": "2027-03-01T12:00:00Z",
+        "validatesAsCa": false
+      }
+    }
+  },
+  "expected": {
+    "status": "ok",
+    "certificate": {
+      "fingerprint": "sha256:aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+      "subject": "CN=wiki.corp.local",
+      "issuer": "CN=Corp Issuing CA 2",
+      "sans": [
+        "wiki.corp.local"
+      ],
+      "notAfter": "2027-03-01T12:00:00Z",
+      "validatesAsCa": false
+    }
+  }
+}

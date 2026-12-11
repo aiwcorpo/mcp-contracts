@@ -1,0 +1,31 @@
+{
+  "description": "Enterprise where the operator set MCP_CONFIRMATION_USER_CHOICE=false and MCP_DESCRIPTION_AUTO_ACCEPT_ALLOWED=false: both switches are closed to the administrator.",
+  "kind": "view",
+  "input": {
+    "profile": "enterprise",
+    "operator": {
+      "userChoice": false,
+      "autoAcceptAllowed": false
+    }
+  },
+  "expected": {
+    "ok": true,
+    "view": {
+      "adminMfaMaxAge": 300,
+      "confirmationFloor": "writes",
+      "confirmationDefault": "writes",
+      "confirmationUserChoice": false,
+      "requireMfaForAllApprovals": false,
+      "autoAcceptDescriptionChanges": false,
+      "bounds": {
+        "adminMfaMaxAge": {
+          "min": 300,
+          "max": 300
+        },
+        "confirmationFloorMinimum": "none",
+        "confirmationUserChoiceAllowed": false,
+        "autoAcceptDescriptionChangesAllowed": false
+      }
+    }
+  }
+}

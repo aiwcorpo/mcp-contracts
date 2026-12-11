@@ -13,7 +13,10 @@ info:
     server, next to the MCP endpoint itself (`internalUrl`, speaking MCP). The server fetches `GET /.well-known/mcp-jwks.json`
     from the gateway, at the public address of the platform (`MCP_GATEWAY_JWKS_URI`, `https://<domain>/.well-known/mcp-jwks.json`).
     The well-known paths are at the origin (scheme, host and port) of `internalUrl`, not under its path: one origin is one server (one
-    `serverId`), so a process that serves several systems needs one origin for each.
+    `serverId`), so a process that serves several systems needs one origin for each. With `wellKnownLocation: path` they are next to the
+    MCP endpoint instead, at the base B of the path of `internalUrl` (the path without its last segment: `/s/mcp-jira/mcp` gives `/s/mcp-jira`, `/jira/mcp` gives `/jira`),
+    for an intermediary that tells servers apart by path. A server behind such an intermediary usually sees `/mcp` and `/.well-known/...` because the intermediary
+    removes the prefix; the starter changes nothing. A foreign server of the connector always has `path`.
 
     **Transport.** HTTPS with any certificate (a CA certificate, the self-signed certificate that the starter generates at its first start,
     or the certificate of the author), or `http` inside the Docker network of the platform when the administrator allowed it
@@ -21,9 +24,10 @@ info:
     servers". The server asks for no client certificate.
 
     **Authentication.** `GET /.well-known/mcp-manifest` is served WITHOUT authentication: a server must not require an `Authorization` header there, the
-    gateway sends none, and a header that arrives is ignored. The manifest holds nothing secret (tool descriptions and policies, which are in the source of the
-    server) and the port of a server is reachable only from the platform host. Every other path of the server except a minimal health check (not part of this
-    contract) needs `Authorization: Bearer <internal JWT>` of the right purpose (C2, `schemas/internal-jwt.schema.json`): ES256 signature against the JWKS of the
+    gateway sends no internal JWT, and a header that arrives (behind an intermediary, a token of the intermediary) is ignored. The manifest holds nothing secret (tool descriptions and policies, which are in the source of the
+    server). The port of a server is reachable only from the platform host; behind an intermediary (below) the manifest is reachable by everyone who passes the
+    intermediary, which is why it holds nothing beyond what is in the source of the server (the rule is unchanged, the reason is not). Every other path of the server except a minimal health check (not part of this
+    contract) needs `Authorization: Bearer <internal JWT>` (or the internal JWT in the header `jwtHeader`, see "Behind an intermediary") of the right purpose (C2, `schemas/internal-jwt.schema.json`): ES256 signature against the JWKS of the
     gateway, `iss`, `aud` equal to the `serverId` of the receiver, `exp` within 30 s of the clock and `exp - iat` at most 60 s, a `jti` not seen within its validity window
     (each request has a new token), and `rid` equal to the `X-Request-Id` header. **The purpose is the claim `use`**, and the receiver refuses a token
     whose purpose is not the one of the endpoint (`401`, reason `wrong_purpose`), whatever else is valid:
@@ -31,14 +35,36 @@ info:
     | Endpoint | `use` | JWT variant |
     | --- | --- | --- |
     | `POST /.well-known/mcp-policy-data` | `policy-data` | service |
+    | `POST` and `DELETE` `/s/<serverId>/.well-known/mcp-connector-config` (the connector only) | `connector-config` | service |
     | the MCP endpoint (`initialize`, `server/discover`, `tools/list`, `resources/list`, `resources/templates/list`, `resources/read`, `ping`, `tools/call`, streams, notifications) | `call` | as in C2 |
 
-    A token of one purpose is never accepted for another: a `call` token cannot replace policy data, and a `policy-data` token cannot call a tool. There is no
+    A token of one purpose is never accepted for another: a `call` token cannot replace policy data, a `policy-data` token cannot call a tool, and `connector-config` is accepted on its path only and refused everywhere else, by a native server too (`wrong_purpose`); the user variant with `use: connector-config` is `invalid_claims`. There is no
     purpose `manifest`: a token with `use: manifest` is `invalid_claims`. Test vectors: `test-vectors/jwt/purpose-*`, `test-vectors/jwt/valid-manifest-without-token`.
 
     **How the gateway connects.** Before each connection the gateway applies the address rule of the README ("Connecting a server") to every resolved
     address and then connects with a standard HTTP client. The `Host` header carries the name of the server's address, as for any HTTP client, and a
     self-signed certificate is not matched against any `Host` by the server. A server does not depend on the `Host` header.
+
+    **Behind an intermediary.** An intermediary is a gateway or reverse proxy between the platform gateway and the server (described generically on purpose). The platform trusts it
+    for the confidentiality and the integrity of the traffic between the gateway and the server: it sees the internal JWT, `X-MCP-Credential` with the credential of the user and
+    the body, and the JWT does not bind the body, so an intermediary that terminates TLS could change the arguments of a `tools/call`. Requirements for the intermediary (normative, checked by a conformance
+    test and described in the documentation): (1) it does not retry `POST` or `DELETE` (a retry delivers the same JWT; the server refuses it as `replay`, but the first call may have run);
+    (2) it does not buffer streamed responses and does not store responses in a cache; (3) it passes `jwtHeader`, `X-MCP-Credential`, `X-MCP-Credential-Type`, `Mcp-Session-Id`,
+    `MCP-Protocol-Version`, `Mcp-Name` and the body unchanged; (4) it does not log the value of `jwtHeader`, `Authorization` or `X-MCP-Credential*`. A server behind an intermediary with more than one replica needs a shared store of `jti`.
+    With `jwtHeader` other than `Authorization` the gateway puts the internal JWT as a bare compact JWS (no scheme) in that header and, when `intermediary` is set and the conditions for sending it
+    hold (an `https` leg to `internalUrl` and an approved connection, or a certificate that passes the `ca` check), the token of the intermediary in `Authorization: Bearer`; the gateway never puts the internal JWT in `Authorization` then. The setting of the server (`Authorization` by default, the same name rules as `jwtHeader`) says where it reads the internal JWT: with another name it reads exactly one occurrence from it, a compact JWS (otherwise `malformed`;
+    absent is `missing_token`), and never takes a token in `Authorization` for the internal JWT. An optional verification of the token of the intermediary (`issuer`, `jwksUri` over `https`, `audience`, algorithms from `RS256`, `PS256`, `ES256`, a clock tolerance of 30 s) covers the MCP endpoint and the
+    policy data, not the manifest, and comes after the internal JWT (a token of the wrong purpose stays `wrong_purpose`); a failure is `401` with the reason `intermediary_token_missing` or `intermediary_token_invalid`. The token of the intermediary grants nothing: it never reaches Cedar or the `sub` of the audit. A server with the header
+    equal to `Authorization` and the verification turned on does not start. Every authenticated answer carries `Cache-Control: no-store`, because a JWT outside `Authorization` loses the protection of RFC 9111, 3.5.
+
+    **The connector.** The connector is a receiver that serves many foreign servers in one process under `/s/<serverId>/`: for every `S` that matches `ServerId` (the raw
+    segment compared byte by byte, no percent encoding) it serves `GET /s/S/.well-known/mcp-manifest` (no token), `POST /s/S/.well-known/mcp-policy-data`, `POST` and `DELETE /s/S/.well-known/mcp-connector-config` and
+    `POST`, `GET` and `DELETE /s/S/mcp`. A segment that does not match is `404` without a body; an `S` that matches and has no configuration is `409 config_missing`; at the origin there is no `/.well-known/*` (`404`). On every
+    authenticated path `aud` must equal `S` (`wrong_audience` otherwise) and `jti` is one-time within the process for all `S`. The connector runs in exactly one replica (configuration, policy data, sessions and `jti`
+    live in the memory of the process). Per `S` it keeps its own policy data (`allowedClients`, `allowedAgentClients`, a revision; no `approvedPoliciesHash`, so the policy steps of the gate do not apply, and `overrides` are ignored). For `tools/call`, `resources/read` and `prompts/get` the order is: (1) configuration present (`409 config_missing`), (2) policy data present and
+    `prv` not higher than the revision held (`409 policy_data_stale`), (3) the check of the client: `azp` of a token without `pty` only from `allowedClients`, with `pty` `agent` or `delegated` only from `allowedAgentClients`; a refusal comes before any work and has the shape of a native server (`tools/call` C10 `access_denied`, reason `policy_forbid`; `resources/read` and `prompts/get` -32602 with the bytes of a native server). Every receiver of C2 that serves
+    `tools/call`, `resources/read` or `prompts/get`, the sidecar of an adapter and the connector included, checks `azp` against the policy data before it executes; missing data is `409 policy_data_stale`.
+    Limits per `S` come from `limits` of the configuration; beyond them the process has a budget (`MCP_CONNECTOR_MAX_IN_FLIGHT`, default 64 operations, and `MCP_CONNECTOR_MAX_IN_FLIGHT_BYTES`, default 268435456): the configuration is refused (`400 config_rejected`, reason `limits_over_budget`) when `maxConcurrentCalls * maxResponseBytes` exceeds half of the byte budget, and an operation that finds no room ends without calling the foreign server (`upstream_unavailable`, audit reason `concurrency_limit`; the catalog build counts too). The connection to a foreign server is bound by rules that no vector can show and a conformance test of the connector checks: one MCP session of the foreign server per operation, closed after it, never shared between users or between `S`; no redirects; no cookie store; a separate TLS trust context per `S` from `tls.approved`; the address is always `foreign.url`; the internal JWT, `X-MCP-*` headers and headers of the gateway request are never forwarded (only MCP protocol headers, the header of `auth.header` and the `discovery` header for lists); lists of at most 20 pages and 500 entries each, JSON parsing limited to 100000 tokens and `maxResponseBytes`; requests of the foreign server to the client (`sampling/createMessage`, `elicitation/create`, `roots/list`, any other) are answered with JSON-RPC -32601 and notifications in the stream are ignored. The connector checks the URI of `resources/read` a second time with the same algorithm, pattern and value check before it calls the foreign server, and writes `<system>+` in front of `contents[0].uri` of the answer of the foreign server (never copying the `uri` of the request). A prompt of a foreign server is served by `prompts/get` with the claim `prompt` equal to `params.name`; the connector checks the name against the selection `prompts` of its configuration and the arguments against `argumentRules`, with the same -32602 bytes on a mismatch.
 
     **The gate of policy data (fail-closed).** A server evaluates a `tools/call` and, since 8.0.0, a `resources/read` (CC-259) only with policy data that is at least as new as `prv` of the token
     and only when its own policies are the approved ones (README, "Policy data gate"). Which refusal the server returns:
@@ -80,8 +106,9 @@ paths:
         The gateway pulls it when a server is added, on a refresh requested by an administrator and in its runtime loop; it recomputes every
         hash, never trusts the declared ones and approves nothing by pulling (C5, "Manifest intake"). The answer is the same for every caller
         and carries no secret (tool descriptions and policies, which are in the source of the server), so it is served without authentication: no
-        `Authorization` header is required or read, and the gateway sends none. A server that has not built its manifest yet answers `503`.
-        `Cache-Control: no-store`.
+        `Authorization` header is required or read. A server that has not built its manifest yet answers `503`.
+        `Cache-Control: no-store`. The gateway sends no internal JWT; behind an intermediary a token of the intermediary may arrive in `Authorization` and is ignored.
+        For the connector the manifest of a foreign server is served from its catalog, at `/s/<serverId>/.well-known/mcp-manifest`; until the first build the answer is `503` with `{"error": "catalog_pending"}`.
       security: []
       responses:
         "200":
@@ -349,12 +376,18 @@ paths:
         "401":
           $ref: "#/components/responses/Unauthenticated"
         "409":
-          description: The server holds no policy data, or older than `prv` of the token, at `tools/call` or `resources/read`. Nothing was executed.
+          description: The server holds no policy data, or older than `prv` of the token, at `tools/call`, `resources/read` or (the connector) `prompts/get`; or the connector holds no configuration for the server of the path (`config_missing`). Nothing was executed.
           content:
             application/json:
               schema:
-                $ref: "#/components/schemas/PolicyDataStale"
+                oneOf:
+                  - $ref: "#/components/schemas/PolicyDataStale"
+                  - $ref: "#/components/schemas/ConfigMissing"
               examples:
+                config_missing:
+                  value:
+                    error: config_missing
+                    serverId: mcp-wiki
                 behind:
                   value:
                     error: policy_data_stale
@@ -365,6 +398,109 @@ paths:
                     error: policy_data_stale
                     heldRevision: null
                     requiredRevision: 42
+  /s/{serverId}/.well-known/mcp-connector-config:
+    parameters:
+      - name: serverId
+        in: path
+        required: true
+        schema:
+          $ref: "#/components/schemas/ServerId"
+    post:
+      tags:
+        - server
+      operationId: pushConnectorConfig
+      summary: The gateway pushes the configuration of one foreign server (the connector only).
+      description: |
+        Token: the service variant, `use: connector-config`, `aud` equal to `serverId`, `prv` equal to `revision` of the body, a one-time `jti`. The body is `ConnectorServerConfig`
+        (`schemas/connector-config.schema.json`); the segment of the path equals `serverId` of the body and `serverId` is `mcp-<system>`, otherwise `400`. The connector replaces the held configuration when `configId` differs from the held one (whatever the revision) or the
+        `configId` is equal and the revision is strictly higher; with an equal `configId` a revision equal or lower is `200` with `accepted: false` and the revision held, which the gateway reads as a failed push when
+        that revision is higher than the one it pushed. A configuration not refreshed for 15 minutes is removed; the push that is accepted, or equal with the same `configId`, renews the term (a periodic push of an unchanged revision is always equal).
+        `DELETE` removes the configuration with the same token rules (`prv` is the last revision of the gateway, not compared with a body), leaves a tombstone of 15 minutes with `configId` and revision and always answers `204`, also when nothing was held; a `POST` with the same `configId` and a revision not higher than the tombstone is `200` with `accepted: false` and does not bring the server back, a `POST` with another `configId` (a new add) is accepted. While a tombstone stands, requests under `/s/<serverId>/` get `409 config_missing`.
+        On every accepted or equal push the connector applies the address rule and does a TLS handshake with the foreign server (at most `min(10 s, requestTimeoutMs)`) and reports it in the answer. The gateway pushes after every change of the configuration of a foreign server and after the approval of its connection, periodically at most every 60 s, after `409 config_missing` and after `503 connection_not_approved`.
+      security:
+        - gatewayJwt: []
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/ConnectorServerConfig"
+            examples:
+              wiki:
+                value:
+                  configId: 3f0c2a9e-4d4b-4c51-9a53-1e0f0c7d2b11
+                  revision: 1795771800000
+                  serverId: mcp-wiki
+                  system: wiki
+                  foreign:
+                    url: https://wiki.corp.local/mcp
+                    allowPlainHttp: false
+                    tls:
+                      approved: null
+                  auth:
+                    mode: user-secret
+                    header:
+                      name: Authorization
+                      template: Bearer {credential}
+                  addressPolicy:
+                    refused:
+                      - 10.0.0.0/8
+                  tools:
+                    stripPrefix: wiki_
+                  resources: {}
+                  resourceTemplates: {}
+                  prompts: {}
+                  schemaLimits: {}
+                  limits: {}
+      responses:
+        "200":
+          description: Processed. `accepted` is false when the push was not newer.
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ConnectorConfigAck"
+              examples:
+                accepted:
+                  value:
+                    revision: 1795771800000
+                    accepted: true
+                    configId: 3f0c2a9e-4d4b-4c51-9a53-1e0f0c7d2b11
+                    trustDigest: sha256:12573bd466924c3e35d2a79ca0c6257f4c7663c9d188510593b08dd3867220f8
+                    foreign:
+                      status: ok
+                      checkedAt: 2026-11-27T09:30:00Z
+                      certificate:
+                        fingerprint: sha256:3b556e5421d66b7508742a96b309dc4c404075d02797d8fe5b38d76d1c870d14
+                        subject: CN=wiki.corp.local
+                        issuer: CN=Corp Issuing CA 2
+                        sans:
+                          - wiki.corp.local
+                        notAfter: 2027-03-01T12:00:00Z
+                        validatesAsCa: true
+                    catalog:
+                      status: pending
+                      builtAt: null
+                      skipped: 0
+                    discovery: none
+        "400":
+          $ref: "#/components/responses/ConfigRejected"
+        "401":
+          $ref: "#/components/responses/Unauthenticated"
+        "413":
+          $ref: "#/components/responses/TooLarge"
+    delete:
+      tags:
+        - server
+      operationId: deleteConnectorConfig
+      summary: The gateway removes the configuration of a foreign server (the connector only).
+      description: Same token rules as the push. Always `204`, also when nothing was held; a tombstone of 15 minutes stays (see `pushConnectorConfig`).
+      security:
+        - gatewayJwt: []
+      responses:
+        "204":
+          description: Removed, or nothing was held.
+        "401":
+          $ref: "#/components/responses/Unauthenticated"
   /.well-known/mcp-jwks.json:
     get:
       tags:
@@ -424,7 +560,7 @@ components:
       type: http
       scheme: bearer
       bearerFormat: JWT
-      description: Internal JWT of the gateway (C2), ES256, with the purpose (`use`) of the endpoint, `aud` equal to the serverId of the receiver and a one-time `jti`. No client certificate is used.
+      description: "Internal JWT of the gateway (C2), ES256, with the purpose (`use`) of the endpoint, `aud` equal to the serverId of the receiver and a one-time `jti`. No client certificate is used. By default in `Authorization: Bearer`; with `jwtHeader` of the server the same compact JWS, without a scheme, in that header."
   responses:
     Unauthenticated:
       description: Missing or invalid token. `reason` is the reason of C2 (`missing_token`, `malformed`, `alg_not_allowed`, `unknown_kid`, `bad_signature`, `wrong_issuer`, `wrong_audience`, `expired`, `not_yet_valid`, `lifetime_too_long`, `replayed_jti`, `request_id_mismatch`, `invalid_claims`, `test_key_not_allowed`, `jwks_unavailable`) or `wrong_purpose` (a token of another purpose than the endpoint). Nothing is done with the request.
@@ -464,8 +600,29 @@ components:
               value:
                 error: invalid_request
                 message: body too large
+    ConfigRejected:
+      description: The configuration is refused and the held one is unchanged. `reason` is `revision_mismatch` (`prv` differs from `revision`), `server_id_mismatch`, `system_mismatch`, `variable_pattern_refused`, `template_authority_variable`, `limits_over_budget` or `schema_invalid`; a body that does not match the schema is `schema_invalid`.
+      content:
+        application/json:
+          schema:
+            type: object
+            required:
+              - error
+              - reason
+            properties:
+              error:
+                const: config_rejected
+              reason:
+                type: string
+                pattern: ^[a-z][a-z0-9_]*$
+            additionalProperties: false
+          examples:
+            limits_over_budget:
+              value:
+                error: config_rejected
+                reason: limits_over_budget
     NotReady:
-      description: The server has not built its manifest yet (it is starting).
+      description: 'The server has not built its manifest yet (it is starting). The connector answers `{"error": "catalog_pending"}` until the catalog of a foreign server is built, and `{"error": "connection_not_approved"}` to a call, a read or a prompt while the connection to the foreign server is not approved.'
       content:
         application/json:
           schema:
@@ -490,6 +647,18 @@ components:
         message:
           type: string
           maxLength: 500
+      additionalProperties: false
+    ConfigMissing:
+      type: object
+      description: The answer of the connector to every request under `/s/<serverId>/` except the configuration path while it holds no configuration for that server.
+      required:
+        - error
+        - serverId
+      properties:
+        error:
+          const: config_missing
+        serverId:
+          $ref: "#/components/schemas/ServerId"
       additionalProperties: false
     PolicyDataStale:
       type: object
@@ -831,10 +1000,10 @@ components:
           minimum: 1
           maximum: 1024
         pattern:
-          description: Anchored regular expression (^...$, no top-level alternation) matched against the whole value.
+          description: Anchored regular expression (^...$, no top-level alternation) matched against the whole value, at most 512 characters (PatternGrammar.MAX_PATTERN_LENGTH). For a template of an adapter the connector writes the default ^[A-Za-z0-9_-][A-Za-z0-9._-]{0,127}$ with maxLength 128 unless the configuration of the foreign server overrides it; the hash of the entry covers the pattern, so approving the hash approves the pattern.
           type: string
           pattern: ^\^.+\$$
-          maxLength: 2048
+          maxLength: 512
       additionalProperties: false
     PromptName:
       description: Server-side name of a prompt (CC-258), without the gateway prefix. Same pattern and limit as ToolName; prompts have a namespace of their own.
@@ -1033,14 +1202,13 @@ components:
           description: sha256 over the canonical JSON of kind, the members of definition, the entry fields and system, credential (CC-258). Receivers recompute it.
           $ref: "#/components/schemas/DefinitionHash"
       additionalProperties: false
-    PromptEntry:
-      description: "Manifest entry of a prompt (CC-258). The prompt is data of the manifest: the gateway builds the result of prompts/get from messages and never calls the server. The author wraps an argument in markers (<ticket_id>{{ticketId}}</ticket_id>); the gateway refuses argument values with <, >, { or } at every prompts/get, whatever the pattern says. messages is removed from prompts/list."
+    AdapterPromptEntry:
+      description: Manifest entry of a prompt of a foreign server, source adapter. Only the definition and the rules of the arguments are pinned by definitionHash; the content is fetched live at every prompts/get, delivered as text only, with the role forced to user and marked as untrusted by the gateway. No messages and no additionalGroup. The hash kind is adapterPrompt, so the same definition of a native prompt and of a foreign one never share a hash.
       type: object
       required:
         - name
         - definition
         - argumentRules
-        - messages
         - definitionHash
       properties:
         name:
@@ -1048,7 +1216,7 @@ components:
         definition:
           $ref: "#/components/schemas/McpPromptDefinition"
         argumentRules:
-          description: One rule per argument of definition.arguments, no more and no fewer (rule prompts-valid).
+          description: "One rule per argument of definition.arguments, no more and no fewer (rule prompts-valid). No type: an adapter has no resourceTypes."
           type: array
           maxItems: 32
           items:
@@ -1065,41 +1233,13 @@ components:
                 minimum: 1
                 maximum: 4096
               pattern:
-                description: Anchored like a pattern in inputSchema (CC-078, CC-123). TAB, LF and CR are forbidden in values with a pattern (README, 'Text hygiene'), so arguments are one line.
+                description: Anchored like a pattern in inputSchema and inside the grammar of PatternGrammar (linear time), at most 512 characters. TAB, LF and CR are forbidden in values with a pattern (README, 'Text hygiene'), so arguments are one line.
                 type: string
                 pattern: ^\^.+\$$
-                maxLength: 2048
-              type:
-                description: "Optional resource type: the value must match its idPattern as well. May be a valueOnly type."
-                $ref: "#/components/schemas/ResourceType"
+                maxLength: 512
             additionalProperties: false
-        messages:
-          description: Messages of the result of prompts/get; {{argument}} places a value, only names of definition.arguments (rule prompt-placeholders-declared).
-          type: array
-          minItems: 1
-          maxItems: 20
-          items:
-            type: object
-            required:
-              - role
-              - text
-            properties:
-              role:
-                enum:
-                  - user
-                  - assistant
-              text:
-                type: string
-                minLength: 1
-                maxLength: 8000
-            additionalProperties: false
-        additionalGroup:
-          description: "Optional group (C9) that a user needs in addition to the group the risk derives: mcp-<system>-<suffix> with the system of this server and a suffix other than read, write and destructive (checked by the rule additional-group-valid), for example mcp-opensearch-ops for an ops-only tool. It can only narrow access (platform-call-additional-group); the risk-derived group is still needed. Part of definitionHash, so a change needs approval. Not allowed in an adapter manifest."
-          type: string
-          pattern: ^mcp-[a-z][a-z0-9]{1,30}-[a-z][a-z0-9-]{0,30}$
-          maxLength: 70
         definitionHash:
-          description: sha256 over the canonical JSON of kind, the members of definition, argumentRules, messages, additionalGroup when present, system and credential (CC-258).
+          description: sha256 over the canonical JSON of kind adapterPrompt, the members of definition, argumentRules, system and credential.
           $ref: "#/components/schemas/DefinitionHash"
       additionalProperties: false
     ToolEntry:
@@ -1161,6 +1301,75 @@ components:
           description: sha256 over the canonical JSON of kind, the members of definition, the entry fields and system, credential (CC-258). Receivers recompute it.
           $ref: "#/components/schemas/DefinitionHash"
       additionalProperties: false
+    PromptEntry:
+      description: "Manifest entry of a prompt (CC-258). The prompt is data of the manifest: the gateway builds the result of prompts/get from messages and never calls the server. The author wraps an argument in markers (<ticket_id>{{ticketId}}</ticket_id>); the gateway refuses argument values with <, >, { or } at every prompts/get, whatever the pattern says. messages is removed from prompts/list."
+      type: object
+      required:
+        - name
+        - definition
+        - argumentRules
+        - messages
+        - definitionHash
+      properties:
+        name:
+          $ref: "#/components/schemas/PromptName"
+        definition:
+          $ref: "#/components/schemas/McpPromptDefinition"
+        argumentRules:
+          description: One rule per argument of definition.arguments, no more and no fewer (rule prompts-valid).
+          type: array
+          maxItems: 32
+          items:
+            type: object
+            required:
+              - name
+              - maxLength
+              - pattern
+            properties:
+              name:
+                $ref: "#/components/schemas/PromptArgumentName"
+              maxLength:
+                type: integer
+                minimum: 1
+                maximum: 4096
+              pattern:
+                description: Anchored like a pattern in inputSchema and inside the grammar of PatternGrammar (linear time), at most 512 characters. TAB, LF and CR are forbidden in values with a pattern (README, 'Text hygiene'), so arguments are one line.
+                type: string
+                pattern: ^\^.+\$$
+                maxLength: 512
+              type:
+                description: "Optional resource type: the value must match its idPattern as well. May be a valueOnly type."
+                $ref: "#/components/schemas/ResourceType"
+            additionalProperties: false
+        messages:
+          description: Messages of the result of prompts/get; {{argument}} places a value, only names of definition.arguments (rule prompt-placeholders-declared).
+          type: array
+          minItems: 1
+          maxItems: 20
+          items:
+            type: object
+            required:
+              - role
+              - text
+            properties:
+              role:
+                enum:
+                  - user
+                  - assistant
+              text:
+                type: string
+                minLength: 1
+                maxLength: 8000
+            additionalProperties: false
+        additionalGroup:
+          description: "Optional group (C9) that a user needs in addition to the group the risk derives: mcp-<system>-<suffix> with the system of this server and a suffix other than read, write and destructive (checked by the rule additional-group-valid), for example mcp-opensearch-ops for an ops-only tool. It can only narrow access (platform-call-additional-group); the risk-derived group is still needed. Part of definitionHash, so a change needs approval. Not allowed in an adapter manifest."
+          type: string
+          pattern: ^mcp-[a-z][a-z0-9]{1,30}-[a-z][a-z0-9-]{0,30}$
+          maxLength: 70
+        definitionHash:
+          description: sha256 over the canonical JSON of kind, the members of definition, argumentRules, messages, additionalGroup when present, system and credential (CC-258).
+          $ref: "#/components/schemas/DefinitionHash"
+      additionalProperties: false
     ServerId:
       description: MCP server id; always mcp-<system>, one server per system (C5).
       type: string
@@ -1218,9 +1427,467 @@ components:
       description: override-<name>; the prefixes override- and platform- are reserved, so an override cannot replace a platform policy by id.
       type: string
       pattern: ^override-[a-z0-9][a-z0-9-]{0,54}$
+    CertificateFingerprint:
+      description: SHA-256 of the DER encoding of an X.509 certificate (never of its PEM text), as sha256:<64 lower-case hex digits>, without colons (CC-249; see test-vectors/certificate-fingerprint).
+      type: string
+      pattern: ^sha256:[0-9a-f]{64}$
+    ForeignAuthMode:
+      description: user-secret, service-account and token-exchange are credential types of the broker (the credential comes from the gateway in X-MCP-Credential); none means no credential.
+      type: string
+      enum:
+        - user-secret
+        - service-account
+        - token-exchange
+        - none
+    HeaderName:
+      description: "Name of an HTTP header that an administrator or a foreign server configuration picks: a letter, then letters, digits and hyphens, at most 64 characters, compared without regard to case. The reference rule headerNameDecision (scripts/lib/header-name.mjs, test-vectors/header-name) also refuses the reserved names, never allowed as a configured header: Host, Content-Type, Content-Length, Content-Encoding, Transfer-Encoding, Connection, Upgrade, Expect, TE, Trailer, Keep-Alive, Proxy-Connection, Proxy-Authorization, Proxy-Authenticate, Cookie, Set-Cookie, Accept, Accept-Encoding, Cache-Control, Pragma, User-Agent, Referer, Origin, Via, Forwarded, Mcp-Session-Id, MCP-Protocol-Version, Mcp-Name, Last-Event-ID, X-Request-Id, X-Real-IP, True-Client-IP, X-Rewrite-URL, X-HTTP-Method-Override and every name with the prefix X-MCP-, X-Forwarded- or X-Original-. The JDK HTTP client rejects some of them with an exception, an intermediary removes the hop-by-hop ones and logs others (a JWT in an access log)."
+      type: string
+      pattern: ^[A-Za-z][A-Za-z0-9-]{0,63}$
+    ForeignAuthHeader:
+      description: "The header the connector sends to the foreign server. name by the rules of HeaderName (use foreign-auth: Authorization, an X- name that is not reserved, Api-Key or Private-Token); template has exactly one {credential} (the value after the scheme of X-MCP-Credential) and at most one {scheme}, no other braces."
+      type: object
+      required:
+        - name
+        - template
+      properties:
+        name:
+          $ref: "#/components/schemas/HeaderName"
+        template:
+          type: string
+          pattern: ^[ -~]{1,256}$
+          maxLength: 256
+      additionalProperties: false
+    ConnectorAuth:
+      description: The mode of authentication and the header template, without the confirmations of ForeignAuth.
+      type: object
+      required:
+        - mode
+      properties:
+        mode:
+          $ref: "#/components/schemas/ForeignAuthMode"
+        header:
+          $ref: "#/components/schemas/ForeignAuthHeader"
+      additionalProperties: false
+      allOf:
+        - if:
+            properties:
+              mode:
+                const: none
+          then:
+            not:
+              required:
+                - header
+          else:
+            required:
+              - header
+    ForeignToolsSelection:
+      description: include lists foreign names; without it everything that can be bounded is published, an empty list publishes nothing. stripPrefix is removed from the foreign name.
+      type: object
+      properties:
+        include:
+          type: array
+          maxItems: 200
+          uniqueItems: true
+          items:
+            type: string
+            minLength: 1
+            maxLength: 128
+        stripPrefix:
+          type: string
+          pattern: ^[A-Za-z0-9_-]{0,32}$
+      additionalProperties: false
+    ForeignResourcesSelection:
+      type: object
+      properties:
+        include:
+          type: array
+          maxItems: 200
+          uniqueItems: true
+          items:
+            type: string
+            minLength: 1
+            maxLength: 128
+      additionalProperties: false
+    ForeignResourceTemplatesSelection:
+      description: variables maps a template name to a variable name to its pattern and maxLength.
+      type: object
+      properties:
+        include:
+          type: array
+          maxItems: 200
+          uniqueItems: true
+          items:
+            type: string
+            minLength: 1
+            maxLength: 128
+        variables:
+          type: object
+          maxProperties: 100
+          propertyNames:
+            type: string
+            maxLength: 128
+          additionalProperties:
+            type: object
+            maxProperties: 100
+            propertyNames:
+              type: string
+              maxLength: 128
+            additionalProperties:
+              type: object
+              required:
+                - pattern
+                - maxLength
+              properties:
+                pattern:
+                  description: Anchored, inside the grammar of PatternGrammar, at most 512 characters.
+                  type: string
+                  pattern: ^\^.+\$$
+                  maxLength: 512
+                maxLength:
+                  type: integer
+                  minimum: 1
+                  maximum: 4096
+              additionalProperties: false
+      additionalProperties: false
+    ForeignPromptsSelection:
+      description: arguments maps a prompt name to an argument name to its pattern and maxLength; include [] turns the prompts of this server off.
+      type: object
+      properties:
+        include:
+          type: array
+          maxItems: 200
+          uniqueItems: true
+          items:
+            type: string
+            minLength: 1
+            maxLength: 128
+        arguments:
+          type: object
+          maxProperties: 100
+          propertyNames:
+            type: string
+            maxLength: 128
+          additionalProperties:
+            type: object
+            maxProperties: 100
+            propertyNames:
+              type: string
+              maxLength: 128
+            additionalProperties:
+              type: object
+              required:
+                - pattern
+                - maxLength
+              properties:
+                pattern:
+                  description: Anchored, inside the grammar of PatternGrammar, at most 512 characters.
+                  type: string
+                  pattern: ^\^.+\$$
+                  maxLength: 512
+                maxLength:
+                  type: integer
+                  minimum: 1
+                  maximum: 4096
+              additionalProperties: false
+      additionalProperties: false
+    ForeignSchemaLimits:
+      description: Bounds that the connector gives the schemas of foreign tools so that they fit the rules of the manifest. The defaults are the values of adapter 2.x, so the same server yields the same schemas and the same hash.
+      type: object
+      properties:
+        stringMaxLength:
+          type: integer
+          minimum: 1
+          maximum: 1048576
+          default: 4096
+        stringMaxLengthByProperty:
+          type: object
+          maxProperties: 64
+          propertyNames:
+            type: string
+            maxLength: 128
+          additionalProperties:
+            type: integer
+            minimum: 1
+            maximum: 1048576
+        arrayMaxItems:
+          type: integer
+          minimum: 1
+          maximum: 10000
+          default: 100
+        numberMinimum:
+          type: integer
+          default: -2147483648
+        numberMaximum:
+          type: integer
+          default: 2147483647
+        descriptionMaxLength:
+          type: integer
+          minimum: 1
+          maximum: 8000
+          default: 2000
+        propertyDescriptionMaxLength:
+          type: integer
+          minimum: 1
+          maximum: 8000
+          default: 1000
+        enumValueMaxLength:
+          type: integer
+          minimum: 1
+          maximum: 4096
+          default: 256
+        schemaMaxNodes:
+          type: integer
+          minimum: 1
+          maximum: 20000
+          default: 2000
+      additionalProperties: false
+    ForeignLimits:
+      description: Limits per foreign server. The product maxConcurrentCalls * maxResponseBytes is checked by the connector against the budget of the process.
+      type: object
+      properties:
+        maxConcurrentCalls:
+          type: integer
+          minimum: 1
+          maximum: 64
+          default: 8
+        requestTimeoutMs:
+          type: integer
+          minimum: 1000
+          maximum: 60000
+          default: 30000
+        maxResponseBytes:
+          type: integer
+          minimum: 65536
+          maximum: 16777216
+          default: 2097152
+        maxResultChars:
+          type: integer
+          minimum: 1000
+          maximum: 1000000
+          default: 100000
+      additionalProperties: false
+    ConnectorServerConfig:
+      type: object
+      required:
+        - configId
+        - revision
+        - serverId
+        - system
+        - foreign
+        - auth
+        - addressPolicy
+        - tools
+        - resources
+        - resourceTemplates
+        - prompts
+        - schemaLimits
+        - limits
+      properties:
+        configId:
+          description: "UUID assigned by the gateway when it creates the row of the server and at adoptServer: a config with another configId replaces the held one whatever its revision."
+          type: string
+          pattern: ^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$
+        revision:
+          description: Rising number, max(previous + 1, epoch in milliseconds) like the revision of the policy data. Equal to prv of the token.
+          $ref: "#/components/schemas/PolicyRevision"
+        serverId:
+          description: Equal to the segment of the path.
+          $ref: "#/components/schemas/ServerId"
+        system:
+          description: serverId is mcp-<system>.
+          $ref: "#/components/schemas/SystemId"
+        foreign:
+          type: object
+          required:
+            - url
+            - allowPlainHttp
+            - tls
+          properties:
+            url:
+              description: The MCP endpoint of the foreign server.
+              type: string
+              pattern: ^https?://
+              maxLength: 255
+            allowPlainHttp:
+              type: boolean
+            tls:
+              type: object
+              required:
+                - approved
+              properties:
+                approved:
+                  oneOf:
+                    - type: "null"
+                    - type: object
+                      required:
+                        - mode
+                        - fingerprint
+                      properties:
+                        mode:
+                          type: string
+                          enum:
+                            - ca
+                            - pinned
+                            - plain
+                        fingerprint:
+                          oneOf:
+                            - $ref: "#/components/schemas/CertificateFingerprint"
+                            - type: "null"
+                      additionalProperties: false
+              additionalProperties: false
+          additionalProperties: false
+        auth:
+          $ref: "#/components/schemas/ConnectorAuth"
+        discovery:
+          type: object
+          required:
+            - headerName
+            - headerValue
+          properties:
+            headerName:
+              $ref: "#/components/schemas/HeaderName"
+            headerValue:
+              type: string
+              pattern: ^[ -~]{1,1024}$
+          additionalProperties: false
+        addressPolicy:
+          type: object
+          required:
+            - refused
+          properties:
+            refused:
+              description: "Networks the connector refuses before every connection: MCP_SERVER_REFUSED_ADDRESSES of the gateway plus the addresses of the gateway and of the connector."
+              type: array
+              maxItems: 256
+              items:
+                type: string
+                maxLength: 64
+          additionalProperties: false
+        tools:
+          $ref: "#/components/schemas/ForeignToolsSelection"
+        resources:
+          $ref: "#/components/schemas/ForeignResourcesSelection"
+        resourceTemplates:
+          $ref: "#/components/schemas/ForeignResourceTemplatesSelection"
+        prompts:
+          $ref: "#/components/schemas/ForeignPromptsSelection"
+        schemaLimits:
+          $ref: "#/components/schemas/ForeignSchemaLimits"
+        limits:
+          $ref: "#/components/schemas/ForeignLimits"
+      additionalProperties: false
+    Timestamp:
+      description: ISO 8601 date-time in UTC (suffix Z).
+      type: string
+      format: date-time
+      pattern: Z$
+    ConnectorConfigAck:
+      description: 200 answer of the connector to a push of the configuration.
+      type: object
+      required:
+        - revision
+        - accepted
+        - configId
+        - trustDigest
+        - foreign
+        - catalog
+        - discovery
+      properties:
+        revision:
+          description: The revision the connector holds after the push.
+          $ref: "#/components/schemas/PolicyRevision"
+        accepted:
+          type: boolean
+        configId:
+          type: string
+          pattern: ^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$
+        trustDigest:
+          description: SHA-256 of the sorted fingerprints of the CAs in MCP_CONNECTOR_TRUSTED_CAS; the gateway compares it with the digest of its MCP_SERVER_TRUSTED_CAS.
+          $ref: "#/components/schemas/DefinitionHash"
+        foreign:
+          type: object
+          required:
+            - status
+            - checkedAt
+            - certificate
+          properties:
+            status:
+              type: string
+              enum:
+                - ok
+                - address_refused
+                - unreachable
+                - tls_handshake_failed
+                - certificate_changed
+            checkedAt:
+              $ref: "#/components/schemas/Timestamp"
+            certificate:
+              oneOf:
+                - type: "null"
+                - type: object
+                  required:
+                    - fingerprint
+                    - subject
+                    - issuer
+                    - sans
+                    - notAfter
+                    - validatesAsCa
+                  properties:
+                    fingerprint:
+                      $ref: "#/components/schemas/CertificateFingerprint"
+                    subject:
+                      type: string
+                      minLength: 1
+                      maxLength: 1024
+                    issuer:
+                      type: string
+                      minLength: 1
+                      maxLength: 1024
+                    sans:
+                      type: array
+                      maxItems: 100
+                      items:
+                        type: string
+                        minLength: 1
+                        maxLength: 255
+                    notAfter:
+                      $ref: "#/components/schemas/Timestamp"
+                    validatesAsCa:
+                      type: boolean
+                  additionalProperties: false
+          additionalProperties: false
+        catalog:
+          type: object
+          required:
+            - status
+            - builtAt
+            - skipped
+          properties:
+            status:
+              type: string
+              enum:
+                - pending
+                - ready
+                - failed
+            builtAt:
+              oneOf:
+                - $ref: "#/components/schemas/Timestamp"
+                - type: "null"
+            skipped:
+              description: Number of foreign entries left out because they would break a rule of the manifest.
+              type: integer
+              minimum: 0
+          additionalProperties: false
+        discovery:
+          type: string
+          enum:
+            - none
+            - sent
+            - withheld_until_approval
+      additionalProperties: false
     ServerManifest:
       title: MCP server manifest (C6)
-      description: "Generated by the starter at build time (target/mcp-manifest.json) or built at startup from the server's tools/list (CC-140), served by every server at GET /.well-known/mcp-manifest (C14, without authentication) and pulled by the gateway when the server is added, on refresh and in its runtime loop (C5, 'Manifest intake'; CC-249). Rules checked in addition to this schema (see README, 'Reguły semantyczne'): serverId == 'mcp-' + system; tool names unique; every resourceRefs[].type and resourceTypes[].parent is declared in resourceTypes; resourceTypes[].type unique, all in one Cedar namespace that equals policies.namespace; each declaration consistent (parent and parentAttribute together, parent in the same namespace, earlyScopeCheck only with a scopePattern, the classification attribute among attributes, idPattern and scopePattern anchored with ^ and $ without a top-level alternation); policies.files names unique; policiesHash recomputed from policies and resourceTypes equals the declared one; definition.name == name; definition.inputSchema has no confirmation_code and is closed and bounded (CC-078, CC-123: type object and additionalProperties false at every object level, no open maps, every string with maxLength unless an enum or const, every array with maxItems and items, every number with minimum and maximum, patterns anchored with ^ and $, every node typed, no allOf/anyOf/oneOf/not/if/then/else); definitionHash recomputed from definition and the entry equals the declared one (CC-005). Since 8.0.0 (CC-258, CC-262): resources, resourceTemplates and prompts with the rules resources-valid, resource-templates-valid, prompts-valid, resource-uri-scheme, resource-names-unique, resource-uri-unambiguous, uri-template-level1, uri-variables-bound, uri-template-entity-variable and prompt-placeholders-declared; the second part of a resource type is not a name of the base schema (resource-type-name-reserved); a valueOnly type is used only in variables[].type and argumentRules[].type, never in resourceRefs; the hash of a resource, a template and a prompt is recomputed like that of a tool (see README, 'Registry and definition pinning')."
+      description: "Generated by the starter at build time (target/mcp-manifest.json) or built at startup from the server's tools/list, served by every server at GET /.well-known/mcp-manifest (C14, without authentication) and pulled by the gateway when the server is added, on refresh and in its runtime loop (C5, 'Manifest intake'). Rules checked in addition to this schema (see README, 'Reguły semantyczne'): serverId == 'mcp-' + system; tool names unique; every resourceRefs[].type and resourceTypes[].parent is declared in resourceTypes; resourceTypes[].type unique, all in one Cedar namespace that equals policies.namespace; each declaration consistent (parent and parentAttribute together, parent in the same namespace, earlyScopeCheck only with a scopePattern, the classification attribute among attributes, idPattern and scopePattern anchored with ^ and $ without a top-level alternation); policies.files names unique; policiesHash recomputed from policies and resourceTypes equals the declared one; definition.name == name; definition.inputSchema has no confirmation_code and is closed and bounded (type object and additionalProperties false at every object level, no open maps, every string with maxLength unless an enum or const, every array with maxItems and items, every number with minimum and maximum, patterns anchored with ^ and $, every node typed, no allOf/anyOf/oneOf/not/if/then/else); definitionHash recomputed from definition and the entry equals the declared one. Since 8.0.0: resources, resourceTemplates and prompts with the rules resources-valid, resource-templates-valid, prompts-valid, resource-uri-scheme, resource-names-unique, resource-uri-unambiguous, uri-template-level1, uri-variables-bound, uri-template-entity-variable and prompt-placeholders-declared; the second part of a resource type is not a name of the base schema (resource-type-name-reserved); a valueOnly type is used only in variables[].type and argumentRules[].type, never in resourceRefs; the hash of a resource, a template and a prompt is recomputed like that of a tool (see README, 'Registry and definition pinning')."
       type: object
       required:
         - serverId
@@ -1303,11 +1970,13 @@ components:
               - $ref: "#/components/schemas/ResourceTemplateEntry"
               - $ref: "#/components/schemas/AdapterResourceTemplateEntry"
         prompts:
-          description: "Prompts of the server (CC-258): a static catalog pinned by definitionHash, messages included. The gateway builds the result of prompts/get from it and never calls the server. An adapter has none."
+          description: "Prompts of the server: a static catalog pinned by definitionHash, messages included, from which the gateway builds the result of prompts/get without calling the server. A manifest with source adapter lists prompts of the foreign server without messages: the gateway fetches their content live through the connector."
           type: array
           maxItems: 100
           items:
-            $ref: "#/components/schemas/PromptEntry"
+            anyOf:
+              - $ref: "#/components/schemas/PromptEntry"
+              - $ref: "#/components/schemas/AdapterPromptEntry"
         source:
           description: "Absent for a server built on the starter. adapter marks the manifest of an adapter, the sidecar of a foreign MCP server (CC-193): its tool entries carry no risk and no action (an administrator classifies them at approval, outside definitionHash) and no resourceRefs, no resourceTypes and no policies (its policies are its own, outside the platform)."
           const: adapter
@@ -1661,10 +2330,10 @@ components:
               minimum: 1
               maximum: 1024
             pattern:
-              description: Anchored regular expression (^...$, no top-level alternation) matched against the whole value.
+              description: Anchored regular expression (^...$, no top-level alternation) matched against the whole value, at most 512 characters (PatternGrammar.MAX_PATTERN_LENGTH). For a template of an adapter the connector writes the default ^[A-Za-z0-9_-][A-Za-z0-9._-]{0,127}$ with maxLength 128 unless the configuration of the foreign server overrides it; the hash of the entry covers the pattern, so approving the hash approves the pattern.
               type: string
               pattern: ^\^.+\$$
-              maxLength: 2048
+              maxLength: 512
           additionalProperties: false
         ResourceTemplateEntry:
           description: Manifest entry of a resource template (CC-258).
@@ -1794,10 +2463,10 @@ components:
                     minimum: 1
                     maximum: 4096
                   pattern:
-                    description: Anchored like a pattern in inputSchema (CC-078, CC-123). TAB, LF and CR are forbidden in values with a pattern (README, 'Text hygiene'), so arguments are one line.
+                    description: Anchored like a pattern in inputSchema and inside the grammar of PatternGrammar (linear time), at most 512 characters. TAB, LF and CR are forbidden in values with a pattern (README, 'Text hygiene'), so arguments are one line.
                     type: string
                     pattern: ^\^.+\$$
-                    maxLength: 2048
+                    maxLength: 512
                   type:
                     description: "Optional resource type: the value must match its idPattern as well. May be a valueOnly type."
                     $ref: "#/components/schemas/ResourceType"
@@ -1831,6 +2500,46 @@ components:
               description: sha256 over the canonical JSON of kind, the members of definition, argumentRules, messages, additionalGroup when present, system and credential (CC-258).
               $ref: "#/components/schemas/DefinitionHash"
           additionalProperties: false
+        AdapterPromptEntry:
+          description: Manifest entry of a prompt of a foreign server, source adapter. Only the definition and the rules of the arguments are pinned by definitionHash; the content is fetched live at every prompts/get, delivered as text only, with the role forced to user and marked as untrusted by the gateway. No messages and no additionalGroup. The hash kind is adapterPrompt, so the same definition of a native prompt and of a foreign one never share a hash.
+          type: object
+          required:
+            - name
+            - definition
+            - argumentRules
+            - definitionHash
+          properties:
+            name:
+              $ref: "#/components/schemas/PromptName"
+            definition:
+              $ref: "#/components/schemas/McpPromptDefinition"
+            argumentRules:
+              description: "One rule per argument of definition.arguments, no more and no fewer (rule prompts-valid). No type: an adapter has no resourceTypes."
+              type: array
+              maxItems: 32
+              items:
+                type: object
+                required:
+                  - name
+                  - maxLength
+                  - pattern
+                properties:
+                  name:
+                    $ref: "#/components/schemas/PromptArgumentName"
+                  maxLength:
+                    type: integer
+                    minimum: 1
+                    maximum: 4096
+                  pattern:
+                    description: Anchored like a pattern in inputSchema and inside the grammar of PatternGrammar (linear time), at most 512 characters. TAB, LF and CR are forbidden in values with a pattern (README, 'Text hygiene'), so arguments are one line.
+                    type: string
+                    pattern: ^\^.+\$$
+                    maxLength: 512
+                additionalProperties: false
+            definitionHash:
+              description: sha256 over the canonical JSON of kind adapterPrompt, the members of definition, argumentRules, system and credential.
+              $ref: "#/components/schemas/DefinitionHash"
+          additionalProperties: false
       allOf:
         - if:
             required:
@@ -1856,9 +2565,8 @@ components:
                   $ref: "#/components/schemas/AdapterResourceTemplateEntry"
               prompts:
                 type: array
-                maxItems: 0
                 items:
-                  $ref: "#/components/schemas/PromptEntry"
+                  $ref: "#/components/schemas/AdapterPromptEntry"
             not:
               anyOf:
                 - required:
@@ -1879,6 +2587,10 @@ components:
                 type: array
                 items:
                   $ref: "#/components/schemas/ResourceTemplateEntry"
+              prompts:
+                type: array
+                items:
+                  $ref: "#/components/schemas/PromptEntry"
             required:
               - policies
               - policiesHash

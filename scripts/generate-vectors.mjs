@@ -3,7 +3,7 @@
 import { mkdirSync, readFileSync, readdirSync, writeFileSync } from 'node:fs';
 import { createHash } from 'node:crypto';
 import canonicalize from 'canonicalize';
-import { definitionHash, manifestEntryHash, manifestPrimitiveHash, policiesHash, primitiveHash } from './lib/definition-hash.mjs';
+import { definitionHash, manifestEntryHash, manifestPrimitiveHash, policiesHash, primitiveHash, promptKind } from './lib/definition-hash.mjs';
 import { ackOutcome, gatewayCall, policyDataGate, pushBodyCheck, pushDecision } from './lib/policy-data-gate.mjs';
 import { path } from './lib/contracts.mjs';
 import { credentialTypeCheck } from './lib/credential-type-check.mjs';
@@ -195,7 +195,7 @@ hashVector('canonicalization-unicode-and-numbers',
 
 const withHash = (manifest) => {
   for (const tool of manifest.tools) tool.definitionHash = manifestEntryHash(manifest, tool);
-  for (const [kind, key] of [['resource', 'resources'], ['resourceTemplate', 'resourceTemplates'], ['prompt', 'prompts']]) {
+  for (const [kind, key] of [['resource', 'resources'], ['resourceTemplate', 'resourceTemplates'], [promptKind(manifest), 'prompts']]) {
     for (const entry of manifest[key] ?? []) entry.definitionHash = manifestPrimitiveHash(manifest, kind, entry);
   }
   return manifest;
@@ -572,7 +572,6 @@ for (const keyword of ['allOf', 'anyOf', 'oneOf', 'not', 'if']) {
   manifest('valid-input-schema-no-arguments', 'A tool without arguments: an empty closed object.', m, true);
 }
 
-
 // ---------- resources, resource templates and prompts (CC-258) ----------
 {
   const kinds = [['resource', 'resources'], ['resourceTemplate', 'resourceTemplates'], ['prompt', 'prompts']];
@@ -708,6 +707,54 @@ for (const keyword of ['allOf', 'anyOf', 'oneOf', 'not', 'if']) {
     const p = sdPrompt();
     m.prompts = [{ ...p, argumentRules: [{ name: 'ticketId', maxLength: 64, pattern: ticketPattern }] }];
   });
+  // foreign servers of the connector
+  const FOREIGN_VERSION = '9.0.0';
+  const adapterTemplate = (variables, uriTemplate = 'wiki+file:///pages/{path}') => ({
+    serverId: 'mcp-wiki', version: '0.1.0', contractsVersion: FOREIGN_VERSION, system: 'wiki', source: 'adapter',
+    internalUrl: 'https://connector.platform.local:8443/s/mcp-wiki/mcp', credential: { required: true, acceptedTypes: ['user-secret'] },
+    resourceTypes: [], tools: [],
+    resourceTemplates: [{ name: 'page', definition: { name: 'page', title: 'Page', description: 'One page of the wiki.', uriTemplate }, variables }],
+  });
+  const DEFAULT_VARIABLE_PATTERN = '^[A-Za-z0-9_-][A-Za-z0-9._-]{0,127}$';
+  const traversal = (name, description, pattern, rule = 'adapter-variable-pattern-traversal', maxLength = 128) => bad(name, description, rule,
+    () => withHash(adapterTemplate([{ name: 'path', maxLength, pattern }])), () => {});
+  manifest('valid-adapter-template-default-pattern', 'The default pattern of the connector for a variable of a foreign template: the first character is not a dot, so . and .. are no values.', withHash(adapterTemplate([{ name: 'path', maxLength: 128, pattern: DEFAULT_VARIABLE_PATTERN }])), true);
+  manifest('valid-adapter-template-file-path-pattern', 'An override that lets a value carry slashes is valid when no probe of the rule matches in full: two segments of letters and digits. The run-time value check still applies.', withHash(adapterTemplate([{ name: 'path', maxLength: 128, pattern: '^[a-z0-9]{1,20}/[a-z0-9]{1,20}$' }])), true);
+  traversal('adapter-template-pattern-allows-dotdot', 'A pattern that matches the whole value .. (and .) is refused when the administrator writes it.', '^[A-Za-z0-9._-]{1,128}$');
+  traversal('adapter-template-pattern-allows-leading-slash', 'A pattern that matches /a.', '^/?[a-z]{1,20}$');
+  traversal('adapter-template-pattern-allows-double-slash', 'A pattern that matches a//b.', '^[a-z]{1,10}//[a-z]{1,10}$');
+  traversal('adapter-template-pattern-allows-backslash', 'A pattern that matches a\\b.', '^[a-z\\\\]{1,20}$');
+  traversal('adapter-template-pattern-allows-percent', 'A pattern that matches a%2Fb and %2e%2e: a decoder behind the connector would read them as a slash and dots.', '^[A-Za-z0-9%]{1,20}$');
+  traversal('adapter-template-pattern-allows-dot-segment', 'A pattern that matches a/./b.', '^[a-z.]{1,10}/[a-z.]{1,10}/[a-z.]{1,10}$');
+  traversal('adapter-template-pattern-too-long', 'A pattern longer than 512 characters (the limit of PatternGrammar).', `^${'a'.repeat(520)}$`, 'schema');
+  bad('adapter-template-variable-in-authority', 'A variable before the first slash after // would let the client choose where the foreign server sends its request.', 'adapter-template-authority-fixed', () => withHash(adapterTemplate([{ name: 'host', maxLength: 64, pattern: DEFAULT_VARIABLE_PATTERN }], 'wiki+https://{host}/x')), () => {});
+  const adapterPromptManifest = () => withHash({
+    serverId: 'mcp-wiki', version: '0.1.0', contractsVersion: FOREIGN_VERSION, system: 'wiki', source: 'adapter',
+    internalUrl: 'https://connector.platform.local:8443/s/mcp-wiki/mcp', credential: { required: true, acceptedTypes: ['user-secret'] },
+    resourceTypes: [], tools: [],
+    prompts: [{
+      name: 'summarize_page',
+      definition: { name: 'summarize_page', title: 'Summarize page', description: 'Asks for a short summary of one page.', arguments: [{ name: 'title', description: 'Title of the page', required: true }] },
+      argumentRules: [{ name: 'title', maxLength: 256, pattern: '^[^<>{}]{1,256}$' }],
+    }],
+  });
+  manifest('valid-adapter-prompt', 'A prompt of a foreign server: the definition and the rules of the arguments, no messages; the content is fetched live. The hash has the kind adapterPrompt.', adapterPromptManifest(), true);
+  bad('adapter-prompt-with-messages', 'An adapter prompt carries no messages: they would pin content that is fetched live.', 'schema', adapterPromptManifest, (m) => { m.prompts[0].messages = [{ role: 'user', text: 'x' }]; });
+  bad('adapter-prompt-additional-group', 'An adapter prompt has no additionalGroup.', 'schema', adapterPromptManifest, (m) => { m.prompts[0].additionalGroup = 'mcp-wiki-ops'; });
+  bad('adapter-prompt-argument-rules-missing', 'argumentRules is required for an adapter prompt too.', 'schema', adapterPromptManifest, (m) => { delete m.prompts[0].argumentRules; });
+  bad('adapter-prompt-argument-rule-with-type', 'An adapter has no resourceTypes, so a rule of an argument has no type.', 'schema', adapterPromptManifest, (m) => { m.prompts[0].argumentRules[0].type = 'Wiki::Page'; });
+  bad('adapter-prompt-hash-of-native-kind', 'The hash of an adapter prompt computed with the kind prompt does not match: the kinds never share a hash.', 'definition-hash-matches', adapterPromptManifest, (m) => {
+    m.prompts[0].definitionHash = primitiveHash({ kind: 'prompt', definition: m.prompts[0].definition, entry: { argumentRules: m.prompts[0].argumentRules, messages: [] }, server: { system: m.system, credential: m.credential } }).hash;
+  }, stale);
+  bad('native-prompt-without-messages', 'A native manifest with a prompt without messages: only an adapter lists prompts whose content is fetched live.', 'schema', sdManifest, (m) => { delete m.prompts[0].messages; });
+  bad('prompt-argument-pattern-outside-grammar', 'A pattern of an argument of a prompt that backtracks (^(a+)+$) is refused: the gateway matches it against a value of the client at every prompts/get.', 'prompts-valid', sdManifest, (m) => {
+    m.prompts[0].argumentRules = [{ name: 'ticketId', maxLength: 64, pattern: '^(a+)+$' }];
+  });
+  bad('prompt-argument-pattern-too-long', 'A pattern of an argument of a prompt over 512 characters.', 'schema', sdManifest, (m) => {
+    m.prompts[0].argumentRules = [{ name: 'ticketId', maxLength: 64, pattern: `^${'a'.repeat(520)}$` }];
+  });
+  bad('adapter-credential-with-type', 'The credential of a manifest has no type (it is a field of the registry of the gateway): acceptedTypes and required only.', 'schema', adapterPromptManifest, (m) => { m.credential.type = 'user-secret'; });
+  manifest('valid-adapter-no-credential', 'A foreign server in the mode none: required false, no accepted types.', withHash({ ...adapterPromptManifest(), credential: { required: false, acceptedTypes: [] } }), true);
   bad('adapter-resource-additional-group', 'An adapter entry has no additionalGroup (the administrator does not set groups at approval).', 'schema', adapterPrimitives, (m) => {
     m.resources[0].additionalGroup = 'mcp-jira-ops';
   });
@@ -743,6 +790,20 @@ for (const keyword of ['allOf', 'anyOf', 'oneOf', 'not', 'if']) {
     { ...sdPrompt(), messages: [{ role: 'user', text: 'Summarize the ticket below in one line.\n<ticket_id>{{ticketId}}</ticket_id>' }] }, { differsFrom: 'prompt-summarize-ticket.json' });
   primitiveVector('prompt-additional-group', 'additionalGroup of a prompt is hashed when present.', 'prompt',
     { ...sdPrompt(), additionalGroup: 'mcp-servicedesk-ops' }, { differsFrom: 'prompt-summarize-ticket.json' });
+  const wikiServer = { system: 'wiki', credential: { required: true, acceptedTypes: ['user-secret'] } };
+  const wikiPrompt = { name: 'summarize_page', definition: { name: 'summarize_page', title: 'Summarize page', description: 'Asks for a short summary of one page.', arguments: [{ name: 'title', description: 'Title of the page', required: true }] }, argumentRules: [{ name: 'title', maxLength: 256, pattern: '^[^<>{}]{1,256}$' }] };
+  const adapterPromptVector = (name, description, kind, entry, { server = wikiServer, ...extra } = {}) => {
+    const input = { kind, definition: entry.definition, entry: { argumentRules: entry.argumentRules, ...(entry.messages && { messages: entry.messages }) }, server };
+    const { canonical, hash } = primitiveHash(input);
+    write('definition-hash', `${name}.json`, { description, input, canonical, expected: hash, ...extra });
+  };
+  adapterPromptVector('adapter-prompt-summarize-page', 'Prompt of a foreign server: the kind adapterPrompt, the definition and argumentRules; there are no messages in the hash.', 'adapterPrompt', wikiPrompt);
+  adapterPromptVector('adapter-prompt-rule-changed', 'The pattern of an argument changed: the entry needs approval again.', 'adapterPrompt',
+    { ...wikiPrompt, argumentRules: [{ name: 'title', maxLength: 256, pattern: '^[^<>{}]{1,128}$' }] }, { differsFrom: 'adapter-prompt-summarize-page.json' });
+  adapterPromptVector('adapter-prompt-credential-changed', 'The credential of the server is part of the hash, so a change of the authentication mode returns the entry to approval.', 'adapterPrompt', wikiPrompt,
+    { server: { system: 'wiki', credential: { required: true, acceptedTypes: ['token-exchange'] } }, differsFrom: 'adapter-prompt-summarize-page.json' });
+  adapterPromptVector('same-definition-native-and-adapter-differ', 'The same definition and rules under the kind prompt and under adapterPrompt hash differently: a native and a foreign prompt never share a hash.', 'prompt',
+    { ...wikiPrompt, messages: [{ role: 'user', text: 'Summarize <title>{{title}}</title>.' }] }, { differsFrom: 'adapter-prompt-summarize-page.json' });
   const sameContent = { name: 'guide', definition: { name: 'guide', title: 'Guide', description: 'Same words.' } };
   primitiveVector('resource-kind-resource', 'The same definition members under the kind resource.', 'resource', sameContent);
   primitiveVector('resource-kind-resource-template', 'The same definition members under the kind resourceTemplate hash differently: kind is part of the hash.', 'resourceTemplate',
@@ -1270,8 +1331,49 @@ audit('valid-resource-id-with-slash-and-space', 'resource.id keeps the system al
   audit('gateway-resource-read-allowed', 'Gateway, allowed read of a resource: the template name and the entity of the first variable, never the URI, plus the size and hash of the content (CC-264).', { ...read, filter: 'systems=jira', ...readOk }, true);
   audit('gateway-resource-read-uri-no-match', 'A URI that matches no approved resource or template: the client gets the same -32602 as for a forbidden one, so errorCode is not_found_or_denied like for an unknown tool name (CC-264, CC-187).', { ...read, ...deny('uri_no_match', 'not_found_or_denied'), latencyMs: 3 }, true);
   audit('gateway-resource-read-result-too-large', 'The answer of the server exceeded the size limit: the call was allowed, the client gets -32603 upstream_unavailable (CC-259, CC-264).', { ...read, resourceTemplate: 'issue', resource: { type: 'Jira::Issue', id: 'ABC-123' }, ...deny('result_too_large', 'upstream_unavailable', 'error'), decision: 'allow', latencyMs: 87 }, true);
-  audit('gateway-resource-read-header-mismatch', 'The headers of the answer do not match the request (CC-264).', { ...read, resourceTemplate: 'issue', resource: { type: 'Jira::Issue', id: 'ABC-123' }, ...deny('header_mismatch', 'internal_error', 'error'), latencyMs: 12 }, true);
+  audit('gateway-resource-read-header-mismatch', 'The Mcp-Name header of the request differs from params.uri (modern era).', { ...read, resourceTemplate: 'issue', resource: { type: 'Jira::Issue', id: 'ABC-123' }, ...deny('header_mismatch', 'internal_error', 'error'), latencyMs: 12 }, true);
   audit('gateway-prompt-get-allowed', 'Gateway built a prompt: argsLength is the only trace of the arguments, definitionHash the approved entry (CC-264).', { ...get, prompt: 'triage_issue', decision: 'allow', policyRevision: 41, outcome: 'ok', errorCode: null, latencyMs: 5, argsLength: 64, definitionHash: 'sha256:' + 'b8'.repeat(32) }, true);
+  // package 3
+  const admin = { ...gw, event: 'admin_change', sub: userSub, username: 'jkowalski' };
+  const wiki = { ...get, server: 'mcp-wiki', prompt: 'summarize_page' };
+  audit('server-authentication-intermediary-invalid', 'A server with the verification of the token of an intermediary: the token in Authorization failed its checks. Closed list of fields of an authentication event; no token, no issuer.', { ...auditBase, component: 'server', componentId: 'mcp-jira', event: 'authentication', reason: 'intermediary_token_invalid', outcome: 'denied' }, true);
+  audit('server-authentication-intermediary-missing', 'The verification is on and there is no token of the intermediary.', { ...auditBase, component: 'server', componentId: 'mcp-jira', event: 'authentication', reason: 'intermediary_token_missing', outcome: 'denied' }, true);
+  audit('server-authentication-prompt-mismatch', 'The connector refuses a prompts/get whose claim prompt is not params.name.', { ...auditBase, component: 'server', componentId: 'mcp-wiki', event: 'authentication', reason: 'prompt_mismatch', outcome: 'denied' }, true);
+  audit('gateway-server-connection-options-updated', 'jwtHeader or intermediary of a server changed: the audit says that a header is set and the name of the file of the secret, never a value.', { ...admin, server: 'mcp-jira', reason: 'server_connection_options_updated', jwtHeaderSet: true, intermediaryRef: 'gateway-proxy', outcome: 'ok' }, true);
+  audit('gateway-server-connection-options-intermediary-removed', 'intermediaryRef is null when the option was removed.', { ...admin, server: 'mcp-jira', reason: 'server_connection_options_updated', jwtHeaderSet: true, intermediaryRef: null, outcome: 'ok' }, true);
+  audit('gateway-foreign-server-created', 'A foreign server was registered; allowPlainHttp is recorded because a credential of a user may go in clear text.', { ...admin, server: 'mcp-wiki', reason: 'foreign_server_created', allowPlainHttp: false, outcome: 'ok' }, true);
+  audit('gateway-foreign-server-updated-without-values', 'foreign_server_updated names the changed fields and never their values.', { ...admin, server: 'mcp-wiki', reason: 'foreign_server_updated', changedFields: ['auth', 'tools', 'limits'], outcome: 'ok' }, true);
+  audit('gateway-foreign-server-adopted', 'A server of adapter 2.x was taken over in place.', { ...admin, server: 'mcp-wiki', reason: 'foreign_server_adopted', outcome: 'ok' }, true);
+  audit('gateway-foreign-config-rejected', 'The connector refused the configuration: outcome denied and the reason of the connector.', { ...admin, server: 'mcp-wiki', reason: 'config_rejected', connectorReason: 'limits_over_budget', outcome: 'denied' }, true);
+  audit('gateway-foreign-none-agents-allowed-enabled', 'noneAgentsAllowed turned on has an event of its own.', { ...admin, server: 'mcp-wiki', reason: 'foreign_none_agents_allowed_enabled', outcome: 'ok' }, true);
+  audit('gateway-adapter-tool-approved-with-hint', 'The approval of a tool of a foreign server records the hint next to the risk the administrator chose.', { ...admin, server: 'mcp-wiki', tool: 'create_page', reason: 'definition_approved', risk: 'UPDATE', action: 'update', riskHint: 'UPDATE', definitionHash: 'sha256:' + 'c9'.repeat(32), outcome: 'ok' }, true);
+  audit('gateway-security-settings-changed', 'An administrator loosened the window of the fresh MFA and tightened the approvals: only the fields that changed, before and after.', { ...admin, reason: 'security_settings_changed', settingsBefore: { adminMfaMaxAge: 300, requireMfaForAllApprovals: false }, settingsAfter: { adminMfaMaxAge: 600, requireMfaForAllApprovals: true }, outcome: 'ok' }, true);
+  audit('gateway-security-settings-unknown-field-rejected', 'The event schema is closed: a setting that does not exist is not a field.', { ...admin, reason: 'security_settings_changed', settingsBefore: { adminMfaMaxAge: 300 }, settingsAfter: { adminMfaMaxAge: 600, trustEveryone: true }, outcome: 'ok' }, false);
+  audit('gateway-security-settings-clamped', 'At start-up the gateway brought a stored window inside narrower bounds and recorded it: no administrator, before and after.', { ...gw, event: 'admin_change', reason: 'security_settings_clamped', settingsBefore: { adminMfaMaxAge: 900 }, settingsAfter: { adminMfaMaxAge: 600 }, outcome: 'ok' }, true);
+  audit('gateway-security-settings-before-without-after-rejected', 'settingsBefore and settingsAfter come together.', { ...admin, reason: 'security_settings_changed', settingsBefore: { adminMfaMaxAge: 300 }, outcome: 'ok' }, false);
+  audit('gateway-security-settings-wrong-reason-rejected', 'The pair belongs to the two settings reasons only.', { ...admin, reason: 'definition_approved', settingsBefore: { adminMfaMaxAge: 300 }, settingsAfter: { adminMfaMaxAge: 600 }, outcome: 'ok' }, false);
+  audit('gateway-security-settings-empty-pair-rejected', 'An event with no changed field is not written.', { ...admin, reason: 'security_settings_changed', settingsBefore: {}, settingsAfter: {}, outcome: 'ok' }, false);
+  audit('gateway-confirmation-level-changed', 'A user raised their confirmation level: the stored choice before and after.', { ...admin, reason: 'confirmation_level_changed', levelBefore: 'destructive', levelAfter: 'writes', outcome: 'ok' }, true);
+  audit('gateway-confirmation-level-cleared', 'Clearing the choice: levelAfter is null, and levelBefore is null when there was no choice.', { ...admin, reason: 'confirmation_level_changed', levelBefore: 'writes', levelAfter: null, outcome: 'ok' }, true);
+  audit('gateway-confirmation-level-before-without-after-rejected', 'levelBefore and levelAfter come together.', { ...admin, reason: 'confirmation_level_changed', levelBefore: null, outcome: 'ok' }, false);
+  audit('gateway-confirmation-level-unknown-level-rejected', 'Only the levels of ConfirmationLevel, or null.', { ...admin, reason: 'confirmation_level_changed', levelBefore: 'destructive', levelAfter: 'all', outcome: 'ok' }, false);
+  audit('gateway-confirmation-level-wrong-reason-rejected', 'The pair belongs to confirmation_level_changed only.', { ...admin, reason: 'security_settings_changed', levelBefore: 'none', levelAfter: 'writes', outcome: 'ok' }, false);
+  audit('gateway-security-settings-step-up-denied', 'A loosening without a fresh MFA is the existing step_up_required denial.', { ...admin, reason: 'step_up_required', outcome: 'denied' }, true);
+  audit('gateway-description-change-auto-approved', 'The gateway approved a pending definition that differed only in its description: no administrator, both hashes.', { ...gw, event: 'admin_change', server: 'mcp-wiki', tool: 'create_page', reason: 'description_change_auto_approved', definitionHashBefore: 'sha256:' + 'c9'.repeat(32), definitionHash: 'sha256:' + 'd1'.repeat(32), outcome: 'ok' }, true);
+  audit('gateway-description-change-auto-approve-limited', 'The first definition of the minute that the per-server cap left pending: admin_change, denied, no administrator.', { ...gw, event: 'admin_change', server: 'mcp-wiki', tool: 'create_page', reason: 'description_change_auto_approve_limited', outcome: 'denied' }, true);
+  audit('gateway-always-confirm-set', 'An administrator marked a tool to always need a code.', { ...admin, server: 'mcp-wiki', tool: 'create_page', reason: 'always_confirm_set', outcome: 'ok' }, true);
+  audit('gateway-always-confirm-removed', 'Removing the mark.', { ...admin, server: 'mcp-wiki', tool: 'create_page', reason: 'always_confirm_removed', outcome: 'ok' }, true);
+  audit('gateway-settings-before-on-tool-call-rejected', 'settingsBefore belongs to admin_change only.', { ...gw, event: 'tool_call', ...user, server: 'mcp-wiki', tool: 'create_page', risk: 'UPDATE', decision: 'allow', policyRevision: 41, outcome: 'ok', errorCode: null, latencyMs: 12, settingsBefore: { adminMfaMaxAge: 300 } }, false);
+  audit('gateway-prompt-get-adapter', 'The gateway fetched the content of a foreign prompt: the size and the hash of the texts before the marking, the hash of the approved definition.', { ...wiki, decision: 'allow', policyRevision: 41, outcome: 'ok', errorCode: null, latencyMs: 40, argsLength: 12, definitionHash: 'sha256:' + 'd1'.repeat(32), contentBytes: 512, contentSha256: 'sha256:' + 'e2'.repeat(32) }, true);
+  audit('server-prompt-get-connector', 'The connector writes prompt_get as well (component server): the one event of a prompt that a server writes.', { ...wiki, component: 'server', componentId: 'mcp-wiki', decision: 'allow', outcome: 'ok', errorCode: null, latencyMs: 31, argsLength: 12 }, true);
+  audit('gateway-prompt-get-content-not-text', 'A foreign prompt answered with an image: the client gets -32603 upstream_unavailable.', { ...wiki, ...deny('prompt_content_not_text', 'upstream_unavailable', 'error'), decision: 'allow', latencyMs: 40 }, true);
+  audit('gateway-resource-read-config-missing', 'The connector had lost its configuration and the retry failed too.', { ...read, server: 'mcp-wiki', resourceTemplate: 'page', ...deny('config_missing', 'upstream_unavailable', 'error'), decision: 'allow', latencyMs: 90 }, true);
+  audit('server-resource-read-variable-invalid', 'The connector checks the value of a variable a second time and refuses it.', { ...auditBase, component: 'server', componentId: 'mcp-wiki', event: 'resource_read', ...user, server: 'mcp-wiki', resourceTemplate: 'page', ...deny('variable_invalid', 'not_found_or_denied'), latencyMs: 2 }, true);
+  audit('server-tool-call-concurrency-limit', 'The budget of the connector has no room: the foreign server is not called.', { ...auditBase, component: 'server', componentId: 'mcp-wiki', event: 'tool_call', ...user, server: 'mcp-wiki', tool: 'search_pages', ...deny('concurrency_limit', 'upstream_unavailable', 'error'), decision: 'allow', latencyMs: 1 }, true);
+  audit('invalid-jwt-header-set-on-tool-call', 'jwtHeaderSet belongs to admin_change only.', { ...gw, event: 'tool_call', ...user, server: 'mcp-wiki', tool: 'search_pages', decision: 'allow', outcome: 'ok', errorCode: null, jwtHeaderSet: true }, false);
+  audit('invalid-content-bytes-on-tool-call', 'contentBytes belongs to resource_read and prompt_get only.', { ...gw, event: 'tool_call', ...user, server: 'mcp-wiki', tool: 'search_pages', decision: 'allow', outcome: 'ok', errorCode: null, contentBytes: 10 }, false);
+  audit('invalid-prompt-get-by-broker', 'prompt_get comes from the gateway and from the connector (component server), never from the broker.', { ...wiki, component: 'broker', componentId: 'mcp-credential-broker', decision: 'allow', outcome: 'ok', errorCode: null }, false);
+  audit('invalid-changed-fields-unknown-value', 'changedFields of foreign_server_updated names only the fields that a PATCH of a foreign server can change.', { ...admin, server: 'mcp-wiki', reason: 'foreign_server_updated', changedFields: ['foreignUrl'], outcome: 'ok' }, false);
   audit('gateway-prompt-get-argument-invalid', 'An argument of the prompt failed its check (CC-264).', { ...get, prompt: 'triage_issue', ...deny('argument_invalid', 'invalid_argument', 'error'), latencyMs: 2, argsLength: 30 }, true);
   audit('gateway-link-scheme-refused', 'A resource link with a scheme the gateway does not follow (CC-264).', { ...read, resourceTemplate: 'issue', resource: { type: 'Jira::Issue', id: 'ABC-123' }, ...deny('link_scheme_refused', 'internal_error', 'error'), latencyMs: 20 }, true);
   audit('server-resource-read-allowed', 'A server records the read of a resource it served (CC-264).', { ...read, component: 'server', componentId: 'mcp-jira', ...readOk }, true);
@@ -2070,7 +2172,6 @@ toolError('invalid-missing-message', 'message is required.', { error: 'not_found
   gate('resources-read-stale', 'resources/read goes through the same gate as tools/call (CC-259): a server that is behind answers 409 policy_data_stale before any work.', { ownHash: OWN, held: data(40, OWN), prv: 41, method: 'resources/read' });
   gate('resources-read-policies-differ', 'resources/read with current data but other policies than the approved ones: upstream_unavailable, final.', { ownHash: OTHER, held: data(41, OWN), prv: 41, method: 'resources/read' });
   gate('resources-read-approved-and-current', 'resources/read with approved policies and current data is evaluated.', { ownHash: OWN, held: data(41, OWN), prv: 41, method: 'resources/read' });
-  gate('prompts-get-no-gate', 'prompts/get never reaches a server (the gateway renders it from the manifest), so the gate does not apply even when the data is behind.', { ownHash: OWN, held: data(40, OWN), prv: 41, method: 'prompts/get' });
   gate('resources-list-no-gate', 'The list methods are not evaluated against policy data by the server.', { ownHash: OWN, held: null, prv: 41, method: 'resources/list' });
 }
 

@@ -1,0 +1,11 @@
+{
+  "description": "A brace that is not a placeholder.",
+  "kind": "template",
+  "input": {
+    "template": "Bearer {credential} }"
+  },
+  "expected": {
+    "valid": false,
+    "reason": "header_template_invalid"
+  }
+}

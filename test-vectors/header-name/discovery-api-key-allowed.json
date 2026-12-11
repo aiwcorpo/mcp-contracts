@@ -1,0 +1,10 @@
+{
+  "description": "The header of discovery follows the same rule.",
+  "input": {
+    "name": "Api-Key",
+    "use": "discovery"
+  },
+  "expected": {
+    "allowed": true
+  }
+}

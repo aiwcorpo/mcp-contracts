@@ -1,0 +1,15 @@
+{
+  "description": "The verification is on and there is no token of the intermediary.",
+  "expected": {
+    "valid": true
+  },
+  "event": {
+    "ts": "2026-10-26T20:00:00.123Z",
+    "requestId": "0192d1b2-7c3a-7d4e-8f10-2a3b4c5d6e7f",
+    "component": "server",
+    "componentId": "mcp-jira",
+    "event": "authentication",
+    "reason": "intermediary_token_missing",
+    "outcome": "denied"
+  }
+}

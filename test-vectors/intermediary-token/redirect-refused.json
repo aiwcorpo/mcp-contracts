@@ -1,0 +1,14 @@
+{
+  "description": "No redirects: the credentials of the client would go to another address.",
+  "kind": "response",
+  "input": {
+    "status": 302,
+    "redirect": true,
+    "bodyBytes": 0,
+    "body": null
+  },
+  "expected": {
+    "accepted": false,
+    "lastTokenError": "intermediary_token_rejected"
+  }
+}

@@ -1,0 +1,39 @@
+{
+  "description": "One type, an allowed audience, resource and scope.",
+  "input": {
+    "config": {
+      "allowedAudiences": [
+        "wiki-api",
+        "docs-api"
+      ],
+      "allowedResources": [
+        "https://wiki.corp.local/api"
+      ],
+      "allowedScopes": [
+        "read",
+        "search"
+      ],
+      "reservedAudiences": [
+        "mcp-gateway"
+      ]
+    },
+    "others": [],
+    "body": {
+      "baseUrl": "https://wiki.corp.local/mcp",
+      "adapter": "mcp-foreign",
+      "defaultType": "token-exchange",
+      "secretScheme": "Bearer",
+      "supportedTypes": [
+        "token-exchange"
+      ],
+      "exchangeAudience": "wiki-api",
+      "exchangeResource": "https://wiki.corp.local/api",
+      "exchangeScope": [
+        "read"
+      ]
+    }
+  },
+  "expected": {
+    "ok": true
+  }
+}

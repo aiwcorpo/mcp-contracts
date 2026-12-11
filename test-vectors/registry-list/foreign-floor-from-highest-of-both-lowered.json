@@ -1,0 +1,19 @@
+{
+  "description": "The floor is the highest of the approved risks and the earlier hints.",
+  "input": {
+    "source": "adapter",
+    "serverKind": "foreign",
+    "riskHint": "UPDATE",
+    "approvedRisks": [
+      "READ_ONLY",
+      "UPDATE"
+    ],
+    "earlierHints": [
+      "DESTRUCTIVE"
+    ]
+  },
+  "expected": {
+    "riskHint": "UPDATE",
+    "riskLowered": true
+  }
+}

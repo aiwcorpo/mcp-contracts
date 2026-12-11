@@ -1,0 +1,10 @@
+{
+  "description": "An ordinary value.",
+  "kind": "adapter-value",
+  "input": {
+    "value": "page-42"
+  },
+  "expected": {
+    "valid": true
+  }
+}

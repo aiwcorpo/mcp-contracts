@@ -1,0 +1,17 @@
+{
+  "description": "A body over 64 KiB.",
+  "kind": "response",
+  "input": {
+    "status": 200,
+    "bodyBytes": 65537,
+    "body": {
+      "access_token": "test-access-token-0001",
+      "token_type": "Bearer",
+      "expires_in": 300
+    }
+  },
+  "expected": {
+    "accepted": false,
+    "lastTokenError": "intermediary_token_rejected"
+  }
+}

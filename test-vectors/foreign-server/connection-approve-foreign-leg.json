@@ -1,0 +1,27 @@
+{
+  "description": "The approval of the connection of a foreign server is the leg from the connector to the foreign server: the mode and the fingerprint go into the configuration, pushed at once.",
+  "kind": "approve",
+  "input": {
+    "pending": {
+      "tlsMode": "ca",
+      "fingerprint": "sha256:aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+      "validatesAsCa": true
+    },
+    "body": {
+      "tlsMode": "ca",
+      "fingerprint": "sha256:aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa"
+    }
+  },
+  "expected": {
+    "status": 200,
+    "connectorConfig": {
+      "tls": {
+        "approved": {
+          "mode": "ca",
+          "fingerprint": "sha256:aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa"
+        }
+      }
+    },
+    "push": true
+  }
+}

@@ -1,0 +1,214 @@
+{
+  "description": "Server: with the grant the issue carries the type scope Jira::Project, so principal in resource.scopes holds for any project.",
+  "covers": [],
+  "policies": {
+    "namespace": "Jira",
+    "schema": "cedar/examples/systems/jira/schema.cedarschema",
+    "policies": [
+      "cedar/examples/systems/jira"
+    ],
+    "platformServer": true
+  },
+  "builder": {
+    "level": "server",
+    "resourceTypes": [
+      "cedar/examples/systems/jira/resource-types.json",
+      "test-vectors/fixtures/notes/resource-types.json"
+    ],
+    "scopeMapping": "test-vectors/fixtures/scope-mapping.json",
+    "scopeTypeGrants": [
+      {
+        "group": "mcp-jira-write",
+        "types": [
+          "Jira::Project"
+        ]
+      }
+    ],
+    "input": {
+      "caller": {
+        "sub": "b1a7c0de-0000-4000-8000-000000000014",
+        "usr": "cloudwriter",
+        "grp": [
+          "mcp-jira-read",
+          "mcp-jira-write"
+        ],
+        "azp": "claude-code"
+      },
+      "tool": {
+        "serverId": "mcp-jira",
+        "system": "jira",
+        "name": "update_issue",
+        "risk": "UPDATE",
+        "action": "update",
+        "resourceRefs": [
+          {
+            "argument": "issueKey",
+            "type": "Jira::Issue"
+          }
+        ]
+      },
+      "arguments": {
+        "issueKey": "DEF-1"
+      },
+      "credentialType": "user-oauth",
+      "resource": {
+        "type": "Jira::Issue",
+        "id": "DEF-1",
+        "attrs": {
+          "key": "DEF-1"
+        },
+        "parent": {
+          "type": "Jira::Project",
+          "id": "DEF",
+          "attrs": {
+            "key": "DEF",
+            "category": "Software"
+          },
+          "scopes": [
+            "Jira::Project/DEF"
+          ]
+        },
+        "scopes": [
+          "Jira::Project/DEF"
+        ]
+      }
+    }
+  },
+  "request": {
+    "principal": {
+      "type": "User",
+      "id": "b1a7c0de-0000-4000-8000-000000000014"
+    },
+    "action": {
+      "type": "Jira::Action",
+      "id": "update"
+    },
+    "resource": {
+      "type": "Jira::Issue",
+      "id": "DEF-1"
+    },
+    "context": {
+      "client": "claude-code",
+      "credentialType": "user-oauth",
+      "principalType": "user",
+      "refs": []
+    }
+  },
+  "entities": [
+    {
+      "uid": {
+        "type": "Jira::Issue",
+        "id": "DEF-1"
+      },
+      "attrs": {
+        "key": "DEF-1",
+        "project": {
+          "__entity": {
+            "type": "Jira::Project",
+            "id": "DEF"
+          }
+        },
+        "scopes": [
+          {
+            "__entity": {
+              "type": "ResourceScope",
+              "id": "Jira::Project"
+            }
+          },
+          {
+            "__entity": {
+              "type": "ResourceScope",
+              "id": "Jira::Project/DEF"
+            }
+          }
+        ]
+      },
+      "parents": [
+        {
+          "type": "Jira::Project",
+          "id": "DEF"
+        }
+      ]
+    },
+    {
+      "uid": {
+        "type": "Jira::Project",
+        "id": "DEF"
+      },
+      "attrs": {
+        "key": "DEF",
+        "category": "software",
+        "scopes": [
+          {
+            "__entity": {
+              "type": "ResourceScope",
+              "id": "Jira::Project"
+            }
+          },
+          {
+            "__entity": {
+              "type": "ResourceScope",
+              "id": "Jira::Project/DEF"
+            }
+          }
+        ]
+      },
+      "parents": []
+    },
+    {
+      "uid": {
+        "type": "User",
+        "id": "b1a7c0de-0000-4000-8000-000000000014"
+      },
+      "attrs": {
+        "username": "cloudwriter",
+        "client": "claude-code",
+        "scopes": [
+          {
+            "__entity": {
+              "type": "ResourceScope",
+              "id": "Jira::Project"
+            }
+          }
+        ]
+      },
+      "parents": [
+        {
+          "type": "UserGroup",
+          "id": "mcp-jira-read"
+        },
+        {
+          "type": "UserGroup",
+          "id": "mcp-jira-write"
+        }
+      ]
+    },
+    {
+      "uid": {
+        "type": "UserGroup",
+        "id": "mcp-jira-read"
+      },
+      "attrs": {},
+      "parents": []
+    },
+    {
+      "uid": {
+        "type": "UserGroup",
+        "id": "mcp-jira-write"
+      },
+      "attrs": {},
+      "parents": [
+        {
+          "type": "ResourceScope",
+          "id": "Jira::Project"
+        }
+      ]
+    }
+  ],
+  "expected": {
+    "decision": "allow",
+    "determiningPolicies": [
+      "jira-update-issue-in-scope"
+    ]
+  }
+}

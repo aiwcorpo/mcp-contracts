@@ -1,0 +1,8 @@
+{
+  "description": "At the default values the new fields are absent, so the view of an existing server is byte for byte the one of 8.0.0 (a BFF of 7.2 validates it as a closed object).",
+  "kind": "connectionOptionsView",
+  "input": {
+    "connectionOptionsView": {}
+  },
+  "expected": {}
+}

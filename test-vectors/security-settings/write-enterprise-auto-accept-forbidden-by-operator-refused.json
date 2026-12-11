@@ -1,0 +1,31 @@
+{
+  "description": "Enterprise where the operator set MCP_DESCRIPTION_AUTO_ACCEPT_ALLOWED=false: the automatic acceptance cannot be enabled.",
+  "kind": "write",
+  "input": {
+    "profile": "enterprise",
+    "operator": {
+      "autoAcceptAllowed": false
+    },
+    "stored": {
+      "adminMfaMaxAge": 300,
+      "confirmationFloor": "writes",
+      "confirmationDefault": "writes",
+      "confirmationUserChoice": false,
+      "requireMfaForAllApprovals": false,
+      "autoAcceptDescriptionChanges": false
+    },
+    "requested": {
+      "adminMfaMaxAge": 300,
+      "confirmationFloor": "writes",
+      "confirmationDefault": "writes",
+      "confirmationUserChoice": false,
+      "requireMfaForAllApprovals": false,
+      "autoAcceptDescriptionChanges": true
+    },
+    "freshMfa": true
+  },
+  "expected": {
+    "status": 422,
+    "error": "auto_accept_not_allowed"
+  }
+}

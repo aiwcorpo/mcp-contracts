@@ -1,5 +1,5 @@
 {
-  "description": "prompts/get never reaches a server (the gateway renders it from the manifest), so the gate does not apply even when the data is behind.",
+  "description": "prompts/get never reaches a native server (the gateway renders it from the manifest), so the gate does not apply even when the data is behind.",
   "input": {
     "ownHash": "sha256:aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
     "held": {
@@ -8,7 +8,8 @@
       "overridesValid": true
     },
     "prv": 41,
-    "method": "prompts/get"
+    "method": "prompts/get",
+    "receiverMode": "native"
   },
   "expected": {
     "decision": "continue"

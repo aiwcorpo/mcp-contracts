@@ -1,0 +1,42 @@
+{
+  "description": "A pattern longer than 512 characters (the limit of PatternGrammar).",
+  "expected": {
+    "valid": false,
+    "rule": "schema"
+  },
+  "manifest": {
+    "serverId": "mcp-wiki",
+    "version": "0.1.0",
+    "contractsVersion": "9.0.0",
+    "system": "wiki",
+    "source": "adapter",
+    "internalUrl": "https://connector.platform.local:8443/s/mcp-wiki/mcp",
+    "credential": {
+      "required": true,
+      "acceptedTypes": [
+        "user-secret"
+      ]
+    },
+    "resourceTypes": [],
+    "tools": [],
+    "resourceTemplates": [
+      {
+        "name": "page",
+        "definition": {
+          "name": "page",
+          "title": "Page",
+          "description": "One page of the wiki.",
+          "uriTemplate": "wiki+file:///pages/{path}"
+        },
+        "variables": [
+          {
+            "name": "path",
+            "maxLength": 128,
+            "pattern": "^aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa$"
+          }
+        ],
+        "definitionHash": "sha256:e2336ba73a2cab8fa2937646e66b52fe1cca50d877fca3df95c5a0529c3caa0c"
+      }
+    ]
+  }
+}

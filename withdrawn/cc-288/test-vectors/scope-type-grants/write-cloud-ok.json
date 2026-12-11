@@ -1,0 +1,29 @@
+{
+  "description": "Cloud: the write group of Jira gets every project. With implicit groups every cloud user is in mcp-jira-write, so this gives every user all projects.",
+  "kind": "write",
+  "input": {
+    "profile": "cloud",
+    "document": {
+      "scopeTypeGrants": [
+        {
+          "group": "mcp-jira-write",
+          "types": [
+            "Jira::Project"
+          ]
+        }
+      ]
+    },
+    "resourceTypes": [
+      {
+        "type": "Jira::Project",
+        "scopePattern": "^Jira::Project/[A-Z][A-Z0-9]{1,9}$"
+      },
+      {
+        "type": "Jira::Issue"
+      }
+    ]
+  },
+  "expected": {
+    "ok": true
+  }
+}

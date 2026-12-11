@@ -1,0 +1,33 @@
+{
+  "description": "An agent (pty agent, also a service account of the IdP registered as an agent) gets no implicit groups, even as a member of the plan group.",
+  "kind": "groups",
+  "input": {
+    "principalType": "agent",
+    "profile": "cloud",
+    "config": {
+      "enabled": true,
+      "whenMemberOf": "plan-free",
+      "risks": [
+        "read",
+        "write",
+        "destructive"
+      ],
+      "excludeSystems": []
+    },
+    "idpGroups": [
+      "plan-free",
+      "mcp-notes-read"
+    ],
+    "systems": [
+      "github",
+      "jira",
+      "notes"
+    ]
+  },
+  "expected": {
+    "groups": [
+      "mcp-notes-read"
+    ],
+    "implicit": []
+  }
+}

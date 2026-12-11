@@ -1,0 +1,643 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "title": "Configuration of one foreign server pushed to the connector",
+  "description": "Body of POST /s/<serverId>/.well-known/mcp-connector-config (C14), also the source of the shared definitions of the foreign server of the gateway admin API. The configuration carries no credential of a user and no secret of the broker; the only secret is discovery.headerValue, which the connector keeps in memory only.",
+  "$ref": "#/$defs/ConnectorServerConfig",
+  "$defs": {
+    "ConnectorServerConfig": {
+      "type": "object",
+      "required": [
+        "configId",
+        "revision",
+        "serverId",
+        "system",
+        "foreign",
+        "auth",
+        "addressPolicy",
+        "tools",
+        "resources",
+        "resourceTemplates",
+        "prompts",
+        "schemaLimits",
+        "limits"
+      ],
+      "properties": {
+        "configId": {
+          "description": "UUID assigned by the gateway when it creates the row of the server and at adoptServer: a config with another configId replaces the held one whatever its revision.",
+          "type": "string",
+          "pattern": "^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$"
+        },
+        "revision": {
+          "description": "Rising number, max(previous + 1, epoch in milliseconds) like the revision of the policy data. Equal to prv of the token.",
+          "$ref": "common.schema.json#/$defs/PolicyRevision"
+        },
+        "serverId": {
+          "description": "Equal to the segment of the path.",
+          "$ref": "common.schema.json#/$defs/ServerId"
+        },
+        "system": {
+          "description": "serverId is mcp-<system>.",
+          "$ref": "common.schema.json#/$defs/SystemId"
+        },
+        "foreign": {
+          "type": "object",
+          "required": [
+            "url",
+            "allowPlainHttp",
+            "tls"
+          ],
+          "properties": {
+            "url": {
+              "description": "The MCP endpoint of the foreign server.",
+              "type": "string",
+              "pattern": "^https?://",
+              "maxLength": 255
+            },
+            "allowPlainHttp": {
+              "type": "boolean"
+            },
+            "tls": {
+              "type": "object",
+              "required": [
+                "approved"
+              ],
+              "properties": {
+                "approved": {
+                  "oneOf": [
+                    {
+                      "type": "null"
+                    },
+                    {
+                      "type": "object",
+                      "required": [
+                        "mode",
+                        "fingerprint"
+                      ],
+                      "properties": {
+                        "mode": {
+                          "type": "string",
+                          "enum": [
+                            "ca",
+                            "pinned",
+                            "plain"
+                          ]
+                        },
+                        "fingerprint": {
+                          "oneOf": [
+                            {
+                              "$ref": "common.schema.json#/$defs/CertificateFingerprint"
+                            },
+                            {
+                              "type": "null"
+                            }
+                          ]
+                        }
+                      },
+                      "additionalProperties": false
+                    }
+                  ]
+                }
+              },
+              "additionalProperties": false
+            }
+          },
+          "additionalProperties": false
+        },
+        "auth": {
+          "$ref": "#/$defs/ConnectorAuth"
+        },
+        "discovery": {
+          "type": "object",
+          "required": [
+            "headerName",
+            "headerValue"
+          ],
+          "properties": {
+            "headerName": {
+              "$ref": "common.schema.json#/$defs/HeaderName"
+            },
+            "headerValue": {
+              "type": "string",
+              "pattern": "^[ -~]{1,1024}$"
+            }
+          },
+          "additionalProperties": false
+        },
+        "addressPolicy": {
+          "type": "object",
+          "required": [
+            "refused"
+          ],
+          "properties": {
+            "refused": {
+              "description": "Networks the connector refuses before every connection: MCP_SERVER_REFUSED_ADDRESSES of the gateway plus the addresses of the gateway and of the connector.",
+              "type": "array",
+              "maxItems": 256,
+              "items": {
+                "type": "string",
+                "maxLength": 64
+              }
+            }
+          },
+          "additionalProperties": false
+        },
+        "tools": {
+          "$ref": "#/$defs/ForeignToolsSelection"
+        },
+        "resources": {
+          "$ref": "#/$defs/ForeignResourcesSelection"
+        },
+        "resourceTemplates": {
+          "$ref": "#/$defs/ForeignResourceTemplatesSelection"
+        },
+        "prompts": {
+          "$ref": "#/$defs/ForeignPromptsSelection"
+        },
+        "schemaLimits": {
+          "$ref": "#/$defs/ForeignSchemaLimits"
+        },
+        "limits": {
+          "$ref": "#/$defs/ForeignLimits"
+        }
+      },
+      "additionalProperties": false
+    },
+    "ConnectorAuth": {
+      "description": "The mode of authentication and the header template, without the confirmations of ForeignAuth.",
+      "type": "object",
+      "required": [
+        "mode"
+      ],
+      "properties": {
+        "mode": {
+          "$ref": "#/$defs/ForeignAuthMode"
+        },
+        "header": {
+          "$ref": "#/$defs/ForeignAuthHeader"
+        }
+      },
+      "additionalProperties": false,
+      "allOf": [
+        {
+          "if": {
+            "properties": {
+              "mode": {
+                "const": "none"
+              }
+            }
+          },
+          "then": {
+            "not": {
+              "required": [
+                "header"
+              ]
+            }
+          },
+          "else": {
+            "required": [
+              "header"
+            ]
+          }
+        }
+      ]
+    },
+    "ForeignAuthMode": {
+      "description": "user-secret, service-account and token-exchange are credential types of the broker (the credential comes from the gateway in X-MCP-Credential); none means no credential.",
+      "type": "string",
+      "enum": [
+        "user-secret",
+        "service-account",
+        "token-exchange",
+        "none"
+      ]
+    },
+    "ForeignAuthHeader": {
+      "description": "The header the connector sends to the foreign server. name by the rules of HeaderName (use foreign-auth: Authorization, an X- name that is not reserved, Api-Key or Private-Token); template has exactly one {credential} (the value after the scheme of X-MCP-Credential) and at most one {scheme}, no other braces.",
+      "type": "object",
+      "required": [
+        "name",
+        "template"
+      ],
+      "properties": {
+        "name": {
+          "$ref": "common.schema.json#/$defs/HeaderName"
+        },
+        "template": {
+          "type": "string",
+          "pattern": "^[ -~]{1,256}$",
+          "maxLength": 256
+        }
+      },
+      "additionalProperties": false
+    },
+    "ForeignAuth": {
+      "description": "How the gateway authenticates to a foreign server. header is required except for mode none and forbidden for it; none needs noneAcknowledged true. noneAgentsAllowed (default false) lets an agent use a server in mode none; turning it on needs a fresh MFA.",
+      "type": "object",
+      "required": [
+        "mode"
+      ],
+      "properties": {
+        "mode": {
+          "$ref": "#/$defs/ForeignAuthMode"
+        },
+        "header": {
+          "$ref": "#/$defs/ForeignAuthHeader"
+        },
+        "noneAcknowledged": {
+          "type": "boolean"
+        },
+        "noneAgentsAllowed": {
+          "type": "boolean",
+          "default": false
+        }
+      },
+      "additionalProperties": false
+    },
+    "ForeignSchemaLimits": {
+      "description": "Bounds that the connector gives the schemas of foreign tools so that they fit the rules of the manifest. The defaults are the values of adapter 2.x, so the same server yields the same schemas and the same hash.",
+      "type": "object",
+      "properties": {
+        "stringMaxLength": {
+          "type": "integer",
+          "minimum": 1,
+          "maximum": 1048576,
+          "default": 4096
+        },
+        "stringMaxLengthByProperty": {
+          "type": "object",
+          "maxProperties": 64,
+          "propertyNames": {
+            "type": "string",
+            "maxLength": 128
+          },
+          "additionalProperties": {
+            "type": "integer",
+            "minimum": 1,
+            "maximum": 1048576
+          }
+        },
+        "arrayMaxItems": {
+          "type": "integer",
+          "minimum": 1,
+          "maximum": 10000,
+          "default": 100
+        },
+        "numberMinimum": {
+          "type": "integer",
+          "default": -2147483648
+        },
+        "numberMaximum": {
+          "type": "integer",
+          "default": 2147483647
+        },
+        "descriptionMaxLength": {
+          "type": "integer",
+          "minimum": 1,
+          "maximum": 8000,
+          "default": 2000
+        },
+        "propertyDescriptionMaxLength": {
+          "type": "integer",
+          "minimum": 1,
+          "maximum": 8000,
+          "default": 1000
+        },
+        "enumValueMaxLength": {
+          "type": "integer",
+          "minimum": 1,
+          "maximum": 4096,
+          "default": 256
+        },
+        "schemaMaxNodes": {
+          "type": "integer",
+          "minimum": 1,
+          "maximum": 20000,
+          "default": 2000
+        }
+      },
+      "additionalProperties": false
+    },
+    "ForeignLimits": {
+      "description": "Limits per foreign server. The product maxConcurrentCalls * maxResponseBytes is checked by the connector against the budget of the process.",
+      "type": "object",
+      "properties": {
+        "maxConcurrentCalls": {
+          "type": "integer",
+          "minimum": 1,
+          "maximum": 64,
+          "default": 8
+        },
+        "requestTimeoutMs": {
+          "type": "integer",
+          "minimum": 1000,
+          "maximum": 60000,
+          "default": 30000
+        },
+        "maxResponseBytes": {
+          "type": "integer",
+          "minimum": 65536,
+          "maximum": 16777216,
+          "default": 2097152
+        },
+        "maxResultChars": {
+          "type": "integer",
+          "minimum": 1000,
+          "maximum": 1000000,
+          "default": 100000
+        }
+      },
+      "additionalProperties": false
+    },
+    "ForeignToolsSelection": {
+      "description": "include lists foreign names; without it everything that can be bounded is published, an empty list publishes nothing. stripPrefix is removed from the foreign name.",
+      "type": "object",
+      "properties": {
+        "include": {
+          "type": "array",
+          "maxItems": 200,
+          "uniqueItems": true,
+          "items": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 128
+          }
+        },
+        "stripPrefix": {
+          "type": "string",
+          "pattern": "^[A-Za-z0-9_-]{0,32}$"
+        }
+      },
+      "additionalProperties": false
+    },
+    "ForeignResourcesSelection": {
+      "type": "object",
+      "properties": {
+        "include": {
+          "type": "array",
+          "maxItems": 200,
+          "uniqueItems": true,
+          "items": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 128
+          }
+        }
+      },
+      "additionalProperties": false
+    },
+    "ForeignResourceTemplatesSelection": {
+      "description": "variables maps a template name to a variable name to its pattern and maxLength.",
+      "type": "object",
+      "properties": {
+        "include": {
+          "type": "array",
+          "maxItems": 200,
+          "uniqueItems": true,
+          "items": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 128
+          }
+        },
+        "variables": {
+          "type": "object",
+          "maxProperties": 100,
+          "propertyNames": {
+            "type": "string",
+            "maxLength": 128
+          },
+          "additionalProperties": {
+            "type": "object",
+            "maxProperties": 100,
+            "propertyNames": {
+              "type": "string",
+              "maxLength": 128
+            },
+            "additionalProperties": {
+              "type": "object",
+              "required": [
+                "pattern",
+                "maxLength"
+              ],
+              "properties": {
+                "pattern": {
+                  "description": "Anchored, inside the grammar of PatternGrammar, at most 512 characters.",
+                  "type": "string",
+                  "pattern": "^\\^.+\\$$",
+                  "maxLength": 512
+                },
+                "maxLength": {
+                  "type": "integer",
+                  "minimum": 1,
+                  "maximum": 4096
+                }
+              },
+              "additionalProperties": false
+            }
+          }
+        }
+      },
+      "additionalProperties": false
+    },
+    "ForeignPromptsSelection": {
+      "description": "arguments maps a prompt name to an argument name to its pattern and maxLength; include [] turns the prompts of this server off.",
+      "type": "object",
+      "properties": {
+        "include": {
+          "type": "array",
+          "maxItems": 200,
+          "uniqueItems": true,
+          "items": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 128
+          }
+        },
+        "arguments": {
+          "type": "object",
+          "maxProperties": 100,
+          "propertyNames": {
+            "type": "string",
+            "maxLength": 128
+          },
+          "additionalProperties": {
+            "type": "object",
+            "maxProperties": 100,
+            "propertyNames": {
+              "type": "string",
+              "maxLength": 128
+            },
+            "additionalProperties": {
+              "type": "object",
+              "required": [
+                "pattern",
+                "maxLength"
+              ],
+              "properties": {
+                "pattern": {
+                  "description": "Anchored, inside the grammar of PatternGrammar, at most 512 characters.",
+                  "type": "string",
+                  "pattern": "^\\^.+\\$$",
+                  "maxLength": 512
+                },
+                "maxLength": {
+                  "type": "integer",
+                  "minimum": 1,
+                  "maximum": 4096
+                }
+              },
+              "additionalProperties": false
+            }
+          }
+        }
+      },
+      "additionalProperties": false
+    },
+    "ConnectorConfigAck": {
+      "description": "200 answer of the connector to a push of the configuration.",
+      "type": "object",
+      "required": [
+        "revision",
+        "accepted",
+        "configId",
+        "trustDigest",
+        "foreign",
+        "catalog",
+        "discovery"
+      ],
+      "properties": {
+        "revision": {
+          "description": "The revision the connector holds after the push.",
+          "$ref": "common.schema.json#/$defs/PolicyRevision"
+        },
+        "accepted": {
+          "type": "boolean"
+        },
+        "configId": {
+          "type": "string",
+          "pattern": "^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$"
+        },
+        "trustDigest": {
+          "description": "SHA-256 of the sorted fingerprints of the CAs in MCP_CONNECTOR_TRUSTED_CAS; the gateway compares it with the digest of its MCP_SERVER_TRUSTED_CAS.",
+          "$ref": "common.schema.json#/$defs/DefinitionHash"
+        },
+        "foreign": {
+          "type": "object",
+          "required": [
+            "status",
+            "checkedAt",
+            "certificate"
+          ],
+          "properties": {
+            "status": {
+              "type": "string",
+              "enum": [
+                "ok",
+                "address_refused",
+                "unreachable",
+                "tls_handshake_failed",
+                "certificate_changed"
+              ]
+            },
+            "checkedAt": {
+              "$ref": "common.schema.json#/$defs/Timestamp"
+            },
+            "certificate": {
+              "oneOf": [
+                {
+                  "type": "null"
+                },
+                {
+                  "type": "object",
+                  "required": [
+                    "fingerprint",
+                    "subject",
+                    "issuer",
+                    "sans",
+                    "notAfter",
+                    "validatesAsCa"
+                  ],
+                  "properties": {
+                    "fingerprint": {
+                      "$ref": "common.schema.json#/$defs/CertificateFingerprint"
+                    },
+                    "subject": {
+                      "type": "string",
+                      "minLength": 1,
+                      "maxLength": 1024
+                    },
+                    "issuer": {
+                      "type": "string",
+                      "minLength": 1,
+                      "maxLength": 1024
+                    },
+                    "sans": {
+                      "type": "array",
+                      "maxItems": 100,
+                      "items": {
+                        "type": "string",
+                        "minLength": 1,
+                        "maxLength": 255
+                      }
+                    },
+                    "notAfter": {
+                      "$ref": "common.schema.json#/$defs/Timestamp"
+                    },
+                    "validatesAsCa": {
+                      "type": "boolean"
+                    }
+                  },
+                  "additionalProperties": false
+                }
+              ]
+            }
+          },
+          "additionalProperties": false
+        },
+        "catalog": {
+          "type": "object",
+          "required": [
+            "status",
+            "builtAt",
+            "skipped"
+          ],
+          "properties": {
+            "status": {
+              "type": "string",
+              "enum": [
+                "pending",
+                "ready",
+                "failed"
+              ]
+            },
+            "builtAt": {
+              "oneOf": [
+                {
+                  "$ref": "common.schema.json#/$defs/Timestamp"
+                },
+                {
+                  "type": "null"
+                }
+              ]
+            },
+            "skipped": {
+              "description": "Number of foreign entries left out because they would break a rule of the manifest.",
+              "type": "integer",
+              "minimum": 0
+            }
+          },
+          "additionalProperties": false
+        },
+        "discovery": {
+          "type": "string",
+          "enum": [
+            "none",
+            "sent",
+            "withheld_until_approval"
+          ]
+        }
+      },
+      "additionalProperties": false
+    }
+  }
+}

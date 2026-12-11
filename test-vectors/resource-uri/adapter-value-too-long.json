@@ -1,0 +1,13 @@
+{
+  "description": "Over maxLength.",
+  "kind": "adapter-value",
+  "input": {
+    "pattern": "^[A-Za-z0-9_-][A-Za-z0-9._-]{0,127}$",
+    "maxLength": 5,
+    "value": "abcdefg"
+  },
+  "expected": {
+    "valid": false,
+    "reason": "too_long"
+  }
+}

@@ -1,0 +1,16 @@
+{
+  "description": "Exactly maxAge seconds old with an amr proof is fresh.",
+  "kind": "fresh",
+  "input": {
+    "now": 10300,
+    "authTime": 10000,
+    "amr": [
+      "pwd",
+      "otp"
+    ],
+    "maxAge": 300
+  },
+  "expected": {
+    "fresh": true
+  }
+}

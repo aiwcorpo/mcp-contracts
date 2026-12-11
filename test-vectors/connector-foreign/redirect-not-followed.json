@@ -1,0 +1,12 @@
+{
+  "description": "A 302 is an error: the header with the credential would go to another address.",
+  "kind": "redirect",
+  "input": {
+    "status": 302
+  },
+  "expected": {
+    "follow": false,
+    "outcome": "error",
+    "reason": "redirect_refused"
+  }
+}

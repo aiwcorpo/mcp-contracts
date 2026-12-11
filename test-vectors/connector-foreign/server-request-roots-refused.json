@@ -1,0 +1,15 @@
+{
+  "description": "roots/list: -32601.",
+  "kind": "serverRequest",
+  "input": {
+    "method": "roots/list"
+  },
+  "expected": {
+    "reply": {
+      "error": {
+        "code": -32601,
+        "message": "Method not found"
+      }
+    }
+  }
+}

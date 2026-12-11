@@ -1,0 +1,36 @@
+{
+  "description": "ca with a certificate that validates: ok, a renewal needs nothing.",
+  "kind": "observation",
+  "input": {
+    "approved": {
+      "mode": "ca",
+      "fingerprint": null
+    },
+    "handshake": {
+      "completed": true,
+      "certificate": {
+        "fingerprint": "sha256:dddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddd",
+        "subject": "CN=wiki.corp.local",
+        "issuer": "CN=Corp Issuing CA 2",
+        "sans": [
+          "wiki.corp.local"
+        ],
+        "notAfter": "2027-03-01T12:00:00Z",
+        "validatesAsCa": true
+      }
+    }
+  },
+  "expected": {
+    "status": "ok",
+    "certificate": {
+      "fingerprint": "sha256:dddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddd",
+      "subject": "CN=wiki.corp.local",
+      "issuer": "CN=Corp Issuing CA 2",
+      "sans": [
+        "wiki.corp.local"
+      ],
+      "notAfter": "2027-03-01T12:00:00Z",
+      "validatesAsCa": true
+    }
+  }
+}

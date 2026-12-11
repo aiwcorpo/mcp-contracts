@@ -1,0 +1,11 @@
+{
+  "description": "Another name that is neither X- nor on the short list.",
+  "input": {
+    "name": "Token",
+    "use": "foreign-auth"
+  },
+  "expected": {
+    "allowed": false,
+    "reason": "header_name_not_allowed"
+  }
+}

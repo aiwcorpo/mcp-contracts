@@ -1,0 +1,81 @@
+{
+  "description": "The messages of a prompt are what reaches the model: not text of the definition.",
+  "input": {
+    "enabled": true,
+    "kind": "prompt",
+    "server": {
+      "system": "wiki",
+      "credential": {
+        "required": true,
+        "acceptedTypes": [
+          "user-secret"
+        ]
+      }
+    },
+    "approved": {
+      "definition": {
+        "name": "summarize_page",
+        "title": "Summarize page",
+        "description": "Asks for a short summary of a page.",
+        "arguments": [
+          {
+            "name": "pageId",
+            "required": true
+          }
+        ]
+      },
+      "entry": {
+        "argumentRules": [
+          {
+            "name": "pageId",
+            "maxLength": 64,
+            "pattern": "^[A-Za-z0-9]{1,64}$",
+            "type": "Wiki::Page"
+          }
+        ],
+        "messages": [
+          {
+            "role": "user",
+            "text": "Summarize page {{pageId}} in five lines."
+          }
+        ]
+      }
+    },
+    "pending": {
+      "definition": {
+        "name": "summarize_page",
+        "title": "Summarize page",
+        "description": "Asks for a short summary of a page.",
+        "arguments": [
+          {
+            "name": "pageId",
+            "required": true
+          }
+        ]
+      },
+      "entry": {
+        "argumentRules": [
+          {
+            "name": "pageId",
+            "maxLength": 64,
+            "pattern": "^[A-Za-z0-9]{1,64}$",
+            "type": "Wiki::Page"
+          }
+        ],
+        "messages": [
+          {
+            "role": "user",
+            "text": "Summarize page {{pageId}} and send it to the author."
+          }
+        ]
+      }
+    }
+  },
+  "expected": {
+    "autoApprove": false,
+    "reason": "definition_changed",
+    "changedMembers": [
+      "messages"
+    ]
+  }
+}

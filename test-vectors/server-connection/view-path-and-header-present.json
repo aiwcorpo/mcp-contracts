@@ -1,0 +1,22 @@
+{
+  "description": "Non-default values are present.",
+  "kind": "connectionOptionsView",
+  "input": {
+    "connectionOptionsView": {
+      "wellKnownLocation": "path",
+      "jwtHeader": "X-Gateway-Token",
+      "intermediary": {
+        "credentialRef": "gateway-proxy",
+        "lastTokenError": null
+      }
+    }
+  },
+  "expected": {
+    "wellKnownLocation": "path",
+    "jwtHeader": "X-Gateway-Token",
+    "intermediary": {
+      "credentialRef": "gateway-proxy",
+      "lastTokenError": null
+    }
+  }
+}

@@ -1,0 +1,26 @@
+{
+  "description": "One retry per request in total: a 409 policy_data_stale after the retry for config_missing is not retried again.",
+  "input": {
+    "server": "foreign",
+    "request": "tools-call",
+    "answers": [
+      "config_missing",
+      "policy_data_stale"
+    ]
+  },
+  "expected": {
+    "actions": [
+      "push-config",
+      "push-policy-data",
+      "drop-sessions",
+      "retry"
+    ],
+    "configPushes": 1,
+    "policyDataPushes": 1,
+    "requestsRetried": 1,
+    "retryNewSession": true,
+    "retryNewJti": true,
+    "result": "upstream_unavailable",
+    "auditReason": "config_missing"
+  }
+}

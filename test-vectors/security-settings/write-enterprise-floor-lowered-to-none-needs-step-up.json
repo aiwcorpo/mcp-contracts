@@ -1,0 +1,31 @@
+{
+  "description": "The same without a fresh MFA: 401.",
+  "kind": "write",
+  "input": {
+    "profile": "enterprise",
+    "stored": {
+      "adminMfaMaxAge": 300,
+      "confirmationFloor": "writes",
+      "confirmationDefault": "writes",
+      "confirmationUserChoice": false,
+      "requireMfaForAllApprovals": false,
+      "autoAcceptDescriptionChanges": false
+    },
+    "requested": {
+      "adminMfaMaxAge": 300,
+      "confirmationFloor": "none",
+      "confirmationDefault": "none",
+      "confirmationUserChoice": false,
+      "requireMfaForAllApprovals": false,
+      "autoAcceptDescriptionChanges": false
+    }
+  },
+  "expected": {
+    "status": 401,
+    "error": "step_up_required",
+    "loosened": [
+      "confirmationFloor",
+      "confirmationDefault"
+    ]
+  }
+}

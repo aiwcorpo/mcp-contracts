@@ -1,0 +1,40 @@
+{
+  "description": "The groups of the IdP stay, also an additional group the IdP gives; the expansion never adds one.",
+  "kind": "groups",
+  "input": {
+    "principalType": "user",
+    "profile": "cloud",
+    "config": {
+      "enabled": true,
+      "whenMemberOf": "plan-free",
+      "risks": [
+        "read",
+        "write",
+        "destructive"
+      ],
+      "excludeSystems": []
+    },
+    "idpGroups": [
+      "plan-free",
+      "mcp-notes-ops",
+      "mcp-platform-admin"
+    ],
+    "systems": [
+      "notes"
+    ]
+  },
+  "expected": {
+    "groups": [
+      "mcp-notes-destructive",
+      "mcp-notes-ops",
+      "mcp-notes-read",
+      "mcp-notes-write",
+      "mcp-platform-admin"
+    ],
+    "implicit": [
+      "mcp-notes-destructive",
+      "mcp-notes-read",
+      "mcp-notes-write"
+    ]
+  }
+}

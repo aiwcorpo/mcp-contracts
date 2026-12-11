@@ -1,0 +1,16 @@
+{
+  "description": "jwtHeader as well.",
+  "kind": "op",
+  "input": {
+    "op": "updateServer",
+    "kind": "foreign",
+    "body": {
+      "jwtHeader": "X-Gateway-Token"
+    }
+  },
+  "expected": {
+    "status": 422,
+    "error": "server_rejected",
+    "reason": "foreign_server_managed"
+  }
+}

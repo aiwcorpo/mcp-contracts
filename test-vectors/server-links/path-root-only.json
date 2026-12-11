@@ -1,0 +1,12 @@
+{
+  "description": "No path at all.",
+  "kind": "well-known",
+  "input": {
+    "internalUrl": "https://gateway.corp.local/",
+    "location": "path",
+    "name": "mcp-manifest"
+  },
+  "expected": {
+    "refused": "internal_url_path_invalid"
+  }
+}

@@ -1,0 +1,82 @@
+{
+  "description": "Dropping the optional title is a change of text.",
+  "input": {
+    "enabled": true,
+    "kind": "tool",
+    "server": {
+      "system": "wiki",
+      "credential": {
+        "required": true,
+        "acceptedTypes": [
+          "user-secret"
+        ]
+      }
+    },
+    "approved": {
+      "definition": {
+        "name": "create_page",
+        "title": "Create page",
+        "description": "Creates a page in the wiki.",
+        "inputSchema": {
+          "type": "object",
+          "properties": {
+            "title": {
+              "type": "string",
+              "maxLength": 200
+            }
+          },
+          "required": [
+            "title"
+          ],
+          "additionalProperties": false
+        },
+        "annotations": {
+          "readOnlyHint": false,
+          "destructiveHint": false
+        }
+      },
+      "entry": {
+        "risk": "UPDATE",
+        "action": "update",
+        "resourceRefs": []
+      }
+    },
+    "pending": {
+      "definition": {
+        "name": "create_page",
+        "description": "Creates a page in the wiki.",
+        "inputSchema": {
+          "type": "object",
+          "properties": {
+            "title": {
+              "type": "string",
+              "maxLength": 200
+            }
+          },
+          "required": [
+            "title"
+          ],
+          "additionalProperties": false
+        },
+        "annotations": {
+          "readOnlyHint": false,
+          "destructiveHint": false
+        }
+      },
+      "entry": {
+        "risk": "UPDATE",
+        "action": "update",
+        "resourceRefs": []
+      }
+    }
+  },
+  "expected": {
+    "autoApprove": true,
+    "auditReason": "description_change_auto_approved",
+    "approvedHash": "sha256:d59edd47fd9b79d0666e5b840e2468ec3f7996d33acb821e8da362462bbffbdd",
+    "pendingHash": "sha256:ff01e4a069faf2ddc3a993ae532a82a341b6b54c86186249c2e04eb73278081d",
+    "changedText": [
+      "title"
+    ]
+  }
+}

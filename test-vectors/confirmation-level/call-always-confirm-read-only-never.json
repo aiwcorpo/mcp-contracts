@@ -1,0 +1,17 @@
+{
+  "description": "The mark does not make a READ_ONLY tool ask for a code.",
+  "kind": "call",
+  "input": {
+    "policy": {
+      "floor": "destructive",
+      "default": "destructive",
+      "userChoice": true
+    },
+    "risk": "READ_ONLY",
+    "alwaysConfirm": true
+  },
+  "expected": {
+    "required": false,
+    "level": "destructive"
+  }
+}

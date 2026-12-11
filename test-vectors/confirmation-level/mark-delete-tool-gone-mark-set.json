@@ -1,0 +1,14 @@
+{
+  "description": "The tool left the registry but its mark is still set: it can be removed.",
+  "kind": "mark",
+  "input": {
+    "operation": "delete",
+    "marked": true,
+    "known": false,
+    "freshMfa": true
+  },
+  "expected": {
+    "status": 204,
+    "auditReason": "always_confirm_removed"
+  }
+}

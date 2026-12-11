@@ -1,0 +1,13 @@
+{
+  "description": "An allowed address.",
+  "kind": "gate",
+  "input": {
+    "fileState": "valid",
+    "resolved": [
+      "10.20.30.40"
+    ]
+  },
+  "expected": {
+    "fetch": true
+  }
+}

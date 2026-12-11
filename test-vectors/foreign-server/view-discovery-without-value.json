@@ -1,0 +1,18 @@
+{
+  "description": "The view shows the header name and the file, never the value.",
+  "kind": "op",
+  "input": {
+    "op": "view",
+    "discovery": {
+      "headerName": "Api-Key",
+      "credentialRef": "wiki-discovery",
+      "headerValue": "test-header-value-0001"
+    }
+  },
+  "expected": {
+    "discovery": {
+      "headerName": "Api-Key",
+      "credentialRef": "wiki-discovery"
+    }
+  }
+}

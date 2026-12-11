@@ -1,0 +1,12 @@
+{
+  "description": "Setting the mark tightens: no step-up.",
+  "kind": "mark",
+  "input": {
+    "operation": "put",
+    "risk": "UPDATE"
+  },
+  "expected": {
+    "status": 204,
+    "auditReason": "always_confirm_set"
+  }
+}

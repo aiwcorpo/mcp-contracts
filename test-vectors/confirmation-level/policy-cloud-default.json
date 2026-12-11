@@ -1,0 +1,15 @@
+{
+  "description": "Cloud: floor and default destructive, the user may raise to writes.",
+  "kind": "policy",
+  "input": {
+    "profile": "cloud"
+  },
+  "expected": {
+    "ok": true,
+    "policy": {
+      "floor": "destructive",
+      "default": "destructive",
+      "userChoice": true
+    }
+  }
+}

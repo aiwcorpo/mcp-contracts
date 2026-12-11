@@ -1,0 +1,17 @@
+{
+  "description": "With the choice off a stored level below the default does not count.",
+  "kind": "call",
+  "input": {
+    "policy": {
+      "floor": "none",
+      "default": "destructive",
+      "userChoice": false
+    },
+    "userLevel": "none",
+    "risk": "DESTRUCTIVE"
+  },
+  "expected": {
+    "required": true,
+    "level": "destructive"
+  }
+}

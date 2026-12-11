@@ -1,0 +1,21 @@
+{
+  "description": "The options of a native server are not part of a foreign one: 400.",
+  "kind": "patch",
+  "input": {
+    "server": {
+      "auth": {
+        "mode": "user-secret"
+      },
+      "tools": {
+        "stripPrefix": "wiki_"
+      }
+    },
+    "body": {
+      "jwtHeader": "X-Gateway-Token"
+    }
+  },
+  "expected": {
+    "status": 400,
+    "error": "invalid_request"
+  }
+}

@@ -1,0 +1,38 @@
+{
+  "description": "The OAuth profile of a provider: comma-separated user_scope, pointers into the token response, an ok flag.",
+  "input": {
+    "body": {
+      "baseUrl": "https://api.tracker.example.test/v2",
+      "adapter": "hub",
+      "supportedTypes": [
+        "user-oauth"
+      ],
+      "defaultType": "user-oauth",
+      "secretScheme": "Bearer",
+      "oauth": {
+        "clientId": "client-0001",
+        "authorizeUrl": "https://auth.tracker.example.test/authorize",
+        "tokenUrl": "https://auth.tracker.example.test/token",
+        "scopes": [
+          "read",
+          "write"
+        ],
+        "scopeParam": "user_scope",
+        "scopeSeparator": ",",
+        "tokenResponse": {
+          "okPointer": "/ok",
+          "accessToken": "/authed_user/access_token"
+        },
+        "refresh": "optional"
+      },
+      "whoami": {
+        "path": "/auth.test",
+        "usernameField": "/user",
+        "okPointer": "/ok"
+      }
+    }
+  },
+  "expected": {
+    "ok": true
+  }
+}

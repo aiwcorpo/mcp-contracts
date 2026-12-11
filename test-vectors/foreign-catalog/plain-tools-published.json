@@ -1,0 +1,51 @@
+{
+  "description": "Tools that break no rule are published as they are.",
+  "input": {
+    "lists": {
+      "tools": [
+        {
+          "name": "search_pages",
+          "inputSchema": {
+            "type": "object",
+            "properties": {
+              "query": {
+                "type": "string"
+              }
+            }
+          }
+        },
+        {
+          "name": "create_page",
+          "inputSchema": {
+            "type": "object",
+            "properties": {
+              "query": {
+                "type": "string"
+              }
+            }
+          }
+        }
+      ]
+    },
+    "config": {
+      "tools": {},
+      "resources": {},
+      "resourceTemplates": {},
+      "prompts": {},
+      "schemaLimits": {}
+    }
+  },
+  "expected": {
+    "entries": {
+      "tools": [
+        "search_pages",
+        "create_page"
+      ],
+      "resources": [],
+      "resourceTemplates": [],
+      "prompts": []
+    },
+    "skipped": 0,
+    "skippedNames": []
+  }
+}

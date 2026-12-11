@@ -1,0 +1,13 @@
+{
+  "description": "a/b as the value a%2Fb does not match: the pattern has no percent sign.",
+  "kind": "adapter-value",
+  "input": {
+    "pattern": "^[A-Za-z0-9_-][A-Za-z0-9._-]{0,127}$",
+    "maxLength": 128,
+    "value": "a%2Fb"
+  },
+  "expected": {
+    "valid": false,
+    "reason": "pattern"
+  }
+}

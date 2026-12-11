@@ -1,0 +1,13 @@
+{
+  "description": "A leading dot does not match: .a.",
+  "kind": "adapter-value",
+  "input": {
+    "pattern": "^[A-Za-z0-9_-][A-Za-z0-9._-]{0,127}$",
+    "maxLength": 128,
+    "value": ".a"
+  },
+  "expected": {
+    "valid": false,
+    "reason": "pattern"
+  }
+}

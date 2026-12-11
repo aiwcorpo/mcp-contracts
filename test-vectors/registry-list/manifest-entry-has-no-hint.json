@@ -1,0 +1,12 @@
+{
+  "description": "An entry of a manifest has no hint here; its risk is judged by the pull rule.",
+  "input": {
+    "source": "manifest",
+    "serverKind": "foreign",
+    "riskHint": "READ_ONLY",
+    "approvedRisks": [
+      "UPDATE"
+    ]
+  },
+  "expected": {}
+}

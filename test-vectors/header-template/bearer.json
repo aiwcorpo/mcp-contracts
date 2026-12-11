@@ -1,0 +1,10 @@
+{
+  "description": "The usual template.",
+  "kind": "template",
+  "input": {
+    "template": "Bearer {credential}"
+  },
+  "expected": {
+    "valid": true
+  }
+}

@@ -1,0 +1,18 @@
+{
+  "description": "The level already asks for a code: the call needs one either way.",
+  "kind": "call",
+  "input": {
+    "policy": {
+      "floor": "writes",
+      "default": "writes",
+      "userChoice": false
+    },
+    "risk": "DESTRUCTIVE",
+    "alwaysConfirm": true
+  },
+  "expected": {
+    "required": true,
+    "level": "writes",
+    "reason": "always_confirm"
+  }
+}

@@ -1,0 +1,20 @@
+{
+  "description": "A host that an inet_aton style resolver reads as 127.0.0.1 (0x7f.0x0.0x1) is refused: the last label does not start with a letter.",
+  "input": {
+    "declared": {
+      "instanceUrl": {
+        "kind": "origin",
+        "pattern": "^[a-z0-9]+\\.0x0\\.0x1$"
+      }
+    },
+    "values": {
+      "instanceUrl": "https://0x7f.0x0.0x1"
+    }
+  },
+  "expected": {
+    "ok": false,
+    "status": 400,
+    "error": "invalid_request",
+    "reason": "connection_values_invalid"
+  }
+}

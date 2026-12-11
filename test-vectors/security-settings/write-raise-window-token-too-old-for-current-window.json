@@ -1,0 +1,37 @@
+{
+  "description": "Raising 300 to 900 with an authentication 800 s old: the window in force before the write is 300, so the token is not fresh.",
+  "kind": "write",
+  "input": {
+    "profile": "cloud",
+    "stored": {
+      "adminMfaMaxAge": 300,
+      "confirmationFloor": "destructive",
+      "confirmationDefault": "destructive",
+      "confirmationUserChoice": true,
+      "requireMfaForAllApprovals": false,
+      "autoAcceptDescriptionChanges": false
+    },
+    "requested": {
+      "adminMfaMaxAge": 900,
+      "confirmationFloor": "destructive",
+      "confirmationDefault": "destructive",
+      "confirmationUserChoice": true,
+      "requireMfaForAllApprovals": false,
+      "autoAcceptDescriptionChanges": false
+    },
+    "token": {
+      "now": 10800,
+      "authTime": 10000,
+      "amr": [
+        "otp"
+      ]
+    }
+  },
+  "expected": {
+    "status": 401,
+    "error": "step_up_required",
+    "loosened": [
+      "adminMfaMaxAge"
+    ]
+  }
+}

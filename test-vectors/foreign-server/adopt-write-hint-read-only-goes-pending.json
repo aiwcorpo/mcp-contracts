@@ -1,0 +1,38 @@
+{
+  "description": "READ_ONLY approved under the READ_ONLY-only rule of adapter 2.x for a tool whose hint is higher: back to pending with the floor at the hint; READ_ONLY again needs acceptRiskLowering.",
+  "kind": "adopt",
+  "input": {
+    "existing": {
+      "adapter": true,
+      "kind": "server"
+    },
+    "entries": [
+      {
+        "name": "update_page",
+        "hashBefore": "sha256:aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+        "hashAfter": "sha256:aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+        "approvedRisk": "READ_ONLY",
+        "riskHint": "UPDATE"
+      }
+    ]
+  },
+  "expected": {
+    "status": 201,
+    "inPlace": true,
+    "kind": "foreign",
+    "newConfigId": true,
+    "wellKnownLocation": "path",
+    "connection": null,
+    "pendingConnection": "from connector",
+    "registryKept": true,
+    "hashPreserved": true,
+    "entries": {
+      "update_page": {
+        "state": "pending_approval",
+        "floor": "UPDATE",
+        "readOnlyNeedsAcceptRiskLowering": true
+      }
+    },
+    "auditReason": "foreign_server_adopted"
+  }
+}

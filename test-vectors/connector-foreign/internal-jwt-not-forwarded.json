@@ -1,0 +1,35 @@
+{
+  "description": "The internal JWT never goes to a foreign server: only the header of the template, rendered from the credential.",
+  "kind": "headers",
+  "input": {
+    "config": {
+      "auth": {
+        "mode": "user-secret",
+        "header": {
+          "name": "Authorization",
+          "template": "Bearer {credential}"
+        }
+      },
+      "discovery": {
+        "headerName": "Api-Key",
+        "headerValue": "test-header-value-0001"
+      }
+    },
+    "incoming": {
+      "Authorization": "Bearer <internal-jwt>",
+      "X-Gateway-Token": "x",
+      "X-MCP-Credential": "Bearer abc123",
+      "X-MCP-Credential-Type": "user-secret",
+      "X-Request-Id": "r1",
+      "Cookie": "a=b"
+    },
+    "kind": "call"
+  },
+  "expected": {
+    "headers": {
+      "Content-Type": "application/json",
+      "Accept": "application/json, text/event-stream",
+      "Authorization": "Bearer abc123"
+    }
+  }
+}

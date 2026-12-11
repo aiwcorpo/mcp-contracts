@@ -1,0 +1,19 @@
+{
+  "description": "The manifest of an adapter with a prompt is stored: the prompt waits for approval and is hidden meanwhile, like any entry (D27); an earlier rule refused it.",
+  "input": {
+    "serverMode": "adapter",
+    "manifestSource": "adapter",
+    "tools": [],
+    "prompts": 1
+  },
+  "expected": {
+    "stored": true,
+    "adapter": true,
+    "approvedByPull": [],
+    "pending": [],
+    "pendingSource": "adapter",
+    "removed": [],
+    "classificationLost": [],
+    "pendingPrompts": 1
+  }
+}

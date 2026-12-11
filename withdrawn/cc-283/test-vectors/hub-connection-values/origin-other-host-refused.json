@@ -1,0 +1,20 @@
+{
+  "description": "A host outside the pattern.",
+  "input": {
+    "declared": {
+      "instanceUrl": {
+        "kind": "origin",
+        "pattern": "^[a-z0-9-]+\\.my\\.crm\\.example\\.test$"
+      }
+    },
+    "values": {
+      "instanceUrl": "https://acme.other.example.test"
+    }
+  },
+  "expected": {
+    "ok": false,
+    "status": 400,
+    "error": "invalid_request",
+    "reason": "connection_values_invalid"
+  }
+}

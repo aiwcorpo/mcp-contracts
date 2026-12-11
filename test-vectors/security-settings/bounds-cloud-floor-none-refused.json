@@ -1,0 +1,16 @@
+{
+  "description": "The operator floor follows the rule of the profile: none is refused in cloud.",
+  "kind": "bounds",
+  "input": {
+    "profile": "cloud",
+    "operator": {
+      "floor": "none"
+    }
+  },
+  "expected": {
+    "ok": false,
+    "status": 422,
+    "reason": "confirmation_floor_below_minimum",
+    "minimum": "destructive"
+  }
+}

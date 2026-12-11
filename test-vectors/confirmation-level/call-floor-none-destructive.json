@@ -1,0 +1,17 @@
+{
+  "description": "Floor and default none (enterprise, the operator chose it): DESTRUCTIVE without a code.",
+  "kind": "call",
+  "input": {
+    "policy": {
+      "floor": "none",
+      "default": "none",
+      "userChoice": true
+    },
+    "risk": "DESTRUCTIVE"
+  },
+  "expected": {
+    "required": false,
+    "level": "none",
+    "auditReason": "confirmation_not_required"
+  }
+}

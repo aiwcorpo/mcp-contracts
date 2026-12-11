@@ -1,0 +1,18 @@
+{
+  "description": "The hint is DESTRUCTIVE (a destructive word in the name): READ_ONLY is below the floor and needs acceptRiskLowering.",
+  "input": {
+    "entry": {
+      "source": "adapter",
+      "serverKind": "foreign",
+      "riskHint": "DESTRUCTIVE"
+    },
+    "body": {
+      "risk": "READ_ONLY",
+      "action": "read"
+    }
+  },
+  "expected": {
+    "status": 422,
+    "reason": "risk_lowered"
+  }
+}

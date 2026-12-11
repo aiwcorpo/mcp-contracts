@@ -1,5 +1,5 @@
 // Rules of C5/C6 that JSON Schema cannot express (README: "Manifest semantic rules", CC-005, CC-018).
-import { manifestEntryHash, manifestPrimitiveHash, policiesHash } from './definition-hash.mjs';
+import { manifestEntryHash, manifestPrimitiveHash, policiesHash, promptKind } from './definition-hash.mjs';
 
 export const RESERVED_SYSTEM_IDS = ['gateway', 'offboarding', 'portal', 'broker', 'prometheus', 'platform', 'admin', 'registry', 'adapter', 'internal', 'ci'];
 
@@ -429,6 +429,21 @@ export function templateMatches(template, uri) {
   return uri.length - last.length >= at + 1 && uri.endsWith(last);
 }
 
+/**
+ * values that a pattern of a variable of an adapter template must not match in full. An early refusal for typical mistakes of an
+ * administrator, not a proof: a finite list cannot show that a pattern is safe, and the guarantee is adapterValueDecision at run time.
+ */
+export const TRAVERSAL_PROBES = ['.', '..', './a', '../a', 'a/.', 'a/..', 'a/./b', 'a/../b', '/a', 'a/', 'a//b', 'a\\b', 'a%2Fb', '%2e%2e', 'ab/../cd', 'x/../y', '0/../9'];
+
+/** a variable of a template of an adapter must not stand in the authority part (between :// and the next /, ? or #). */
+export function authorityHasVariable(template) {
+  const at = template.indexOf('://');
+  if (at < 0) return false;
+  const rest = template.slice(at + 3);
+  const end = rest.search(/[/?#]/);
+  return (end < 0 ? rest : rest.slice(0, end)).includes('{');
+}
+
 const compiles = (pattern) => {
   try {
     new RegExp(pattern, 'u');
@@ -452,7 +467,7 @@ function primitiveViolations(manifest) {
   };
   const names = [...resources, ...templates].map((e) => e.name);
   if (new Set(names).size !== names.length) found.add('resource-names-unique');
-  for (const [kind, entries] of [['resource', resources], ['resourceTemplate', templates], ['prompt', prompts]]) {
+  for (const [kind, entries] of [['resource', resources], ['resourceTemplate', templates], [promptKind(manifest), prompts]]) {
     for (const entry of entries) {
       if (manifestPrimitiveHash(manifest, kind, entry) !== entry.definitionHash) found.add('definition-hash-matches');
       if (entry.additionalGroup !== undefined) {
@@ -484,7 +499,9 @@ function primitiveViolations(manifest) {
     if (adapter) {
       for (const variable of variables) {
         if (!anchoredPattern(variable.pattern) || grammarViolation(variable.pattern) !== null || !compiles(variable.pattern)) found.add('resource-templates-valid');
+        else if (TRAVERSAL_PROBES.some((probe) => new RegExp(variable.pattern, 'u').test(probe))) found.add('adapter-variable-pattern-traversal');
       }
+      if (authorityHasVariable(definition.uriTemplate)) found.add('adapter-template-authority-fixed');
     } else if (!variables.some((v) => declared.has(v.type) && declared.get(v.type).valueOnly !== true)) {
       found.add('uri-template-entity-variable');
     }
@@ -498,9 +515,10 @@ function primitiveViolations(manifest) {
     if (new Set(argumentNames).size !== argumentNames.length || new Set(ruleNames).size !== ruleNames.length
       || argumentNames.length !== ruleNames.length || argumentNames.some((n) => !ruleNames.includes(n))) found.add('prompts-valid');
     for (const rule of prompt.argumentRules) {
-      if (!anchoredPattern(rule.pattern) || !compiles(rule.pattern)) found.add('prompts-valid');
+      // the gateway matches this pattern against a value chosen by the client at every prompts/get, so it needs the linear-time grammar like the other patterns.
+      if (!anchoredPattern(rule.pattern) || grammarViolation(rule.pattern) !== null || !compiles(rule.pattern)) found.add('prompts-valid');
     }
-    for (const message of prompt.messages) {
+    for (const message of adapter ? [] : prompt.messages) {
       const used = [];
       const rest = message.text.replace(PLACEHOLDER, (_, name) => {
         used.push(name);

@@ -1,0 +1,13 @@
+{
+  "description": "The lists are not evaluated.",
+  "input": {
+    "held": null,
+    "prv": 40,
+    "method": "tools/list",
+    "receiverMode": "adapter",
+    "azp": "claude-code"
+  },
+  "expected": {
+    "decision": "continue"
+  }
+}

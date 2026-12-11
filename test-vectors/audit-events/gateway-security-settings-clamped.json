@@ -1,0 +1,21 @@
+{
+  "description": "At start-up the gateway brought a stored window inside narrower bounds and recorded it: no administrator, before and after.",
+  "expected": {
+    "valid": true
+  },
+  "event": {
+    "ts": "2026-10-26T20:00:00.123Z",
+    "requestId": "0192d1b2-7c3a-7d4e-8f10-2a3b4c5d6e7f",
+    "component": "gateway",
+    "componentId": "mcp-gateway",
+    "event": "admin_change",
+    "reason": "security_settings_clamped",
+    "settingsBefore": {
+      "adminMfaMaxAge": 900
+    },
+    "settingsAfter": {
+      "adminMfaMaxAge": 600
+    },
+    "outcome": "ok"
+  }
+}

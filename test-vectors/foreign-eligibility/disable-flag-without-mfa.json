@@ -1,0 +1,11 @@
+{
+  "description": "true to false needs none.",
+  "kind": "change",
+  "input": {
+    "before": true,
+    "after": false
+  },
+  "expected": {
+    "freshMfa": false
+  }
+}

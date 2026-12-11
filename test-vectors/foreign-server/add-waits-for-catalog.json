@@ -1,0 +1,116 @@
+{
+  "description": "The catalog is pending twice, then ready: three GETs.",
+  "kind": "add",
+  "input": {
+    "body": {
+      "system": "wiki",
+      "foreignUrl": "https://wiki.corp.local/mcp",
+      "auth": {
+        "mode": "user-secret",
+        "header": {
+          "name": "Authorization",
+          "template": "Bearer {credential}"
+        }
+      }
+    },
+    "gateway": {
+      "connectorUrl": "https://connector.platform.local:8443",
+      "refusedAddresses": [
+        "10.99.0.0/16"
+      ],
+      "connectorAddresses": [
+        "10.20.0.5"
+      ],
+      "gatewayAddresses": [
+        "10.20.0.4"
+      ],
+      "trustDigest": "sha256:1111111111111111111111111111111111111111111111111111111111111111",
+      "connectorAllowPlainHttp": false
+    },
+    "resolved": [
+      "10.30.0.9"
+    ],
+    "existing": [],
+    "broker": {
+      "systems": [
+        {
+          "system": "wiki",
+          "supportedTypes": [
+            "user-secret"
+          ]
+        }
+      ]
+    },
+    "files": {},
+    "connector": {
+      "config": {
+        "status": 200,
+        "ack": {
+          "foreign": {
+            "status": "ok",
+            "certificate": {
+              "fingerprint": "sha256:aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+              "subject": "CN=wiki.corp.local",
+              "issuer": "CN=Corp Issuing CA 2",
+              "sans": [
+                "wiki.corp.local"
+              ],
+              "notAfter": "2027-03-01T12:00:00Z",
+              "validatesAsCa": true
+            }
+          },
+          "trustDigest": "sha256:1111111111111111111111111111111111111111111111111111111111111111"
+        }
+      },
+      "catalog": [
+        "pending",
+        "pending",
+        "ready"
+      ],
+      "manifest": {
+        "source": "adapter",
+        "system": "wiki"
+      }
+    }
+  },
+  "expected": {
+    "status": 201,
+    "connectorCalls": [
+      "POST config",
+      "GET manifest",
+      "GET manifest",
+      "GET manifest"
+    ],
+    "rowStored": true,
+    "serverConfig": {
+      "serverId": "mcp-wiki",
+      "system": "wiki",
+      "internalUrl": "https://connector.platform.local:8443/s/mcp-wiki/mcp",
+      "allowPlainHttp": false,
+      "credential": {
+        "required": true,
+        "acceptedTypes": [
+          "user-secret"
+        ],
+        "type": "user-secret"
+      },
+      "enabled": true,
+      "adapter": true,
+      "status": "pending_approval",
+      "connection": null,
+      "pendingConnection": {
+        "tlsMode": "ca",
+        "reason": "first_connection"
+      },
+      "wellKnownLocation": "path",
+      "kind": "foreign",
+      "foreign": {
+        "foreignUrl": "https://wiki.corp.local/mcp",
+        "allowPlainHttp": false,
+        "authMode": "user-secret"
+      }
+    },
+    "entries": "all_pending",
+    "newConfigId": true
+  }
+}

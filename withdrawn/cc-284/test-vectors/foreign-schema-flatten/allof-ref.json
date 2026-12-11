@@ -1,0 +1,38 @@
+{
+  "description": "allOf [{$ref}] resolves the local reference and merges it; $defs goes away.",
+  "input": {
+    "schema": {
+      "type": "object",
+      "properties": {
+        "owner": {
+          "allOf": [
+            {
+              "$ref": "#/$defs/Owner"
+            }
+          ],
+          "description": "Owner"
+        }
+      },
+      "$defs": {
+        "Owner": {
+          "type": "string",
+          "maxLength": 64,
+          "description": "From the definition"
+        }
+      }
+    }
+  },
+  "expected": {
+    "ok": true,
+    "schema": {
+      "type": "object",
+      "properties": {
+        "owner": {
+          "description": "Owner",
+          "type": "string",
+          "maxLength": 64
+        }
+      }
+    }
+  }
+}

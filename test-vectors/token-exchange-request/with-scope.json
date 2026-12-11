@@ -1,0 +1,32 @@
+{
+  "description": "The scope values joined with a space.",
+  "input": {
+    "audience": "wiki-api",
+    "scope": [
+      "read",
+      "search"
+    ]
+  },
+  "expected": [
+    [
+      "grant_type",
+      "urn:ietf:params:oauth:grant-type:token-exchange"
+    ],
+    [
+      "subject_token",
+      "<subject-token>"
+    ],
+    [
+      "subject_token_type",
+      "urn:ietf:params:oauth:token-type:access_token"
+    ],
+    [
+      "audience",
+      "wiki-api"
+    ],
+    [
+      "scope",
+      "read search"
+    ]
+  ]
+}

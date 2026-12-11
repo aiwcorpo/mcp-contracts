@@ -1,0 +1,11 @@
+{
+  "description": "Cookie is reserved.",
+  "input": {
+    "name": "Cookie",
+    "use": "jwt-header"
+  },
+  "expected": {
+    "allowed": false,
+    "reason": "jwt_header_not_allowed"
+  }
+}

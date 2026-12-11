@@ -1,0 +1,12 @@
+{
+  "description": "The hint belongs to foreign servers only.",
+  "input": {
+    "source": "adapter",
+    "serverKind": "server",
+    "riskHint": "UPDATE",
+    "approvedRisks": [
+      "DESTRUCTIVE"
+    ]
+  },
+  "expected": {}
+}

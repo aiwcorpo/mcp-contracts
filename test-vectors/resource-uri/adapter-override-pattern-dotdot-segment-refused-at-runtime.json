@@ -1,0 +1,13 @@
+{
+  "description": "A pattern that the early rule would not catch (nested quantifiers are outside the grammar anyway, and a finite list proves nothing): the value ab/../cd matches it and the value check refuses it.",
+  "kind": "adapter-value",
+  "input": {
+    "pattern": "^[a-z]{2,}(/[a-z.]{2,})*$",
+    "maxLength": 64,
+    "value": "ab/../cd"
+  },
+  "expected": {
+    "valid": false,
+    "reason": "dot_segment"
+  }
+}

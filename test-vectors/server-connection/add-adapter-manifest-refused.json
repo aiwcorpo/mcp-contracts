@@ -1,0 +1,19 @@
+{
+  "description": "A manifest with source adapter: a foreign server is registered with createForeignServer; nothing is created.",
+  "kind": "createServer",
+  "input": {
+    "createServer": {
+      "internalUrl": "https://mcp-wiki.corp.local/mcp",
+      "manifest": {
+        "source": "adapter"
+      }
+    }
+  },
+  "expected": {
+    "status": 422,
+    "error": "server_rejected",
+    "reason": "manifest_invalid",
+    "manifestReason": "adapter_requires_foreign_registration",
+    "created": false
+  }
+}

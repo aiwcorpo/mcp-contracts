@@ -1,0 +1,16 @@
+{
+  "description": "A reference that does not resolve: the tool is skipped.",
+  "input": {
+    "schema": {
+      "type": "object",
+      "properties": {
+        "owner": {
+          "$ref": "#/$defs/Missing"
+        }
+      }
+    }
+  },
+  "expected": {
+    "ok": false
+  }
+}

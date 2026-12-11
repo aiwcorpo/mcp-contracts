@@ -1,0 +1,29 @@
+{
+  "description": "The connection parameters of a hub system never reach a foreign server: the connector forwards no X-MCP-* header.",
+  "kind": "headers",
+  "input": {
+    "config": {
+      "auth": {
+        "mode": "user-secret",
+        "header": {
+          "name": "Authorization",
+          "template": "{scheme} {credential}"
+        }
+      }
+    },
+    "incoming": {
+      "Authorization": "Bearer <internal-jwt>",
+      "X-MCP-Credential": "Bearer abc123",
+      "X-MCP-Credential-Type": "user-secret",
+      "X-MCP-Connection-Config": "{\"subdomain\":\"acme\"}"
+    },
+    "kind": "call"
+  },
+  "expected": {
+    "headers": {
+      "Content-Type": "application/json",
+      "Accept": "application/json, text/event-stream",
+      "Authorization": "Bearer abc123"
+    }
+  }
+}

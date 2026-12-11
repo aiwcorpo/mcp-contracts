@@ -36,6 +36,8 @@ const SUB = {
   gitlabWriter: 'b1a7c0de-0000-4000-8000-00000000000c',
   notesOps: 'b1a7c0de-0000-4000-8000-00000000000d',
   notesOpsOnly: 'b1a7c0de-0000-4000-8000-00000000000e',
+  wikiWriter: 'b1a7c0de-0000-4000-8000-000000000012',
+  wikiReader: 'b1a7c0de-0000-4000-8000-000000000013',
 };
 const caller = (name, grp, extra = {}) => ({ sub: SUB[name], usr: name.toLowerCase(), grp, azp: 'claude-code', ...extra });
 const users = {
@@ -53,6 +55,9 @@ const users = {
   gitlabReader: () => caller('gitlabReader', ['mcp-gitlab-read']),
   agentReader: () => caller('agent', ['mcp-jira-read'], { pty: 'agent' }),
   agentDestroyer: (extra) => caller('agent', ['mcp-jira-read', 'mcp-jira-destructive', 'mcp-jira-proj-ABC'], { pty: 'agent', ...extra }),
+  wikiWriter: () => caller('wikiWriter', ['mcp-wiki-read', 'mcp-wiki-write']),
+  wikiReader: () => caller('wikiReader', ['mcp-wiki-read']),
+  agentWikiDestroyer: (extra) => caller('agent', ['mcp-wiki-read', 'mcp-wiki-destructive'], { pty: 'agent', ...extra }),
   agentNotesReader: () => caller('agent', ['mcp-notes-read'], { pty: 'agent' }),
   delegatedDestroyer: (extra) => caller('delegated', ['mcp-jira-read', 'mcp-jira-destructive', 'mcp-jira-proj-ABC'],
     { pty: 'delegated', act: { sub: 'b1a7c0de-0000-4000-8000-000000000012' }, ...extra }),
@@ -71,6 +76,8 @@ const tools = {
     { argument: 'toProject', type: 'Jira::Project' },
   ]),
   listProjects: tool('jira', 'list_projects', 'READ_ONLY', 'read'),
+  wikiCreatePage: tool('wiki', 'create_page', 'UPDATE', 'update'),
+  wikiDeletePage: tool('wiki', 'delete_page', 'DESTRUCTIVE', 'delete'),
   getNote: tool('notes', 'get_note', 'READ_ONLY', 'read', [{ argument: 'noteId', type: 'Notes::Note' }]),
   getFolder: tool('notes', 'get_folder', 'READ_ONLY', 'read', [{ argument: 'folderPath', type: 'Notes::Folder' }]),
   searchNotebooks: tool('notes', 'search_notebooks', 'READ_ONLY', 'read', [{ argument: 'notebook', type: 'Notes::Notebook' }]),
@@ -432,6 +439,12 @@ decision('gw-agent-destructive-denied', 'An agent with the destructive group and
   { caller: users.agentDestroyer({ mfa: 60 }), tool: tools.deleteIssue, arguments: { issueKey: 'ABC-1' } }, deny('platform-call-agent-no-destructive'), { covers: ['forbid_overrides_permit'] });
 decision('gw-agent-read-allowed', 'An agent calls a READ_ONLY tool by its group like a human.', 'gateway',
   { caller: users.agentReader(), tool: tools.getIssue, arguments: { issueKey: 'ABC-1' } }, allow('platform-call-by-group'));
+decision('gw-adapter-update-with-write-group', 'A tool of a foreign server classified UPDATE: the entity Tool carries the risk of the classification, the required group is mcp-wiki-write, context.refs is empty, so the write is bound by the tool and the group only and platform-call-write-without-refs does not refuse.', 'gateway',
+  { caller: users.wikiWriter(), tool: tools.wikiCreatePage, arguments: {} }, allow('platform-call-by-group'));
+decision('gw-adapter-update-without-write-group-denied', 'The same tool for a user with the read group only.', 'gateway',
+  { caller: users.wikiReader(), tool: tools.wikiCreatePage, arguments: {} }, deny(), { covers: ['write_without_write_group'] });
+decision('gw-agent-adapter-destructive-denied', 'An agent cannot call a DESTRUCTIVE tool of a foreign server either.', 'gateway',
+  { caller: users.agentWikiDestroyer({ mfa: 60 }), tool: tools.wikiDeletePage, arguments: {} }, deny('platform-call-agent-no-destructive'), { covers: ['forbid_overrides_permit'] });
 decision('gw-user-destructive-allowed-with-group', 'A human with the destructive group and fresh MFA calls a DESTRUCTIVE tool (principalType user).', 'gateway',
   { caller: users.destroyer({ mfa: 60 }), tool: tools.deleteIssue, arguments: { issueKey: 'ABC-1' } }, allow('platform-call-by-group'));
 decision('gw-delegated-destructive-denied', 'A delegated principal is treated like an agent for DESTRUCTIVE tools until mode 2 is reviewed (CC-263).', 'gateway',

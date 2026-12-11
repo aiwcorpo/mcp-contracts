@@ -1,0 +1,32 @@
+{
+  "description": "A type without scopePattern has no scopes to grant.",
+  "kind": "write",
+  "input": {
+    "profile": "cloud",
+    "document": {
+      "scopeTypeGrants": [
+        {
+          "group": "mcp-jira-write",
+          "types": [
+            "Jira::Issue"
+          ]
+        }
+      ]
+    },
+    "resourceTypes": [
+      {
+        "type": "Jira::Project",
+        "scopePattern": "^Jira::Project/[A-Z][A-Z0-9]{1,9}$"
+      },
+      {
+        "type": "Jira::Issue"
+      }
+    ]
+  },
+  "expected": {
+    "ok": false,
+    "status": 422,
+    "error": "scope_type_grants_rejected",
+    "reason": "scope_not_grantable"
+  }
+}

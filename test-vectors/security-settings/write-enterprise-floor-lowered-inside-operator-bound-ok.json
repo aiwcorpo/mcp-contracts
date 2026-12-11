@@ -1,0 +1,53 @@
+{
+  "description": "The operator set the floor to destructive explicitly: lowering the stored floor to it needs a fresh MFA and is audited.",
+  "kind": "write",
+  "input": {
+    "profile": "enterprise",
+    "operator": {
+      "floor": "destructive",
+      "default": "writes"
+    },
+    "stored": {
+      "adminMfaMaxAge": 300,
+      "confirmationFloor": "writes",
+      "confirmationDefault": "writes",
+      "confirmationUserChoice": false,
+      "requireMfaForAllApprovals": false,
+      "autoAcceptDescriptionChanges": false
+    },
+    "requested": {
+      "adminMfaMaxAge": 300,
+      "confirmationFloor": "destructive",
+      "confirmationDefault": "writes",
+      "confirmationUserChoice": false,
+      "requireMfaForAllApprovals": false,
+      "autoAcceptDescriptionChanges": false
+    },
+    "freshMfa": true
+  },
+  "expected": {
+    "status": 200,
+    "changed": true,
+    "settings": {
+      "adminMfaMaxAge": 300,
+      "confirmationFloor": "destructive",
+      "confirmationDefault": "writes",
+      "confirmationUserChoice": false,
+      "requireMfaForAllApprovals": false,
+      "autoAcceptDescriptionChanges": false
+    },
+    "loosened": [
+      "confirmationFloor"
+    ],
+    "audit": {
+      "event": "admin_change",
+      "reason": "security_settings_changed",
+      "settingsBefore": {
+        "confirmationFloor": "writes"
+      },
+      "settingsAfter": {
+        "confirmationFloor": "destructive"
+      }
+    }
+  }
+}

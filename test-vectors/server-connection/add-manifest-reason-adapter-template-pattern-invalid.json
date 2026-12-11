@@ -1,0 +1,19 @@
+{
+  "description": "The rules of adapter templates map to the same manifestReason.",
+  "kind": "createServer",
+  "input": {
+    "createServer": {
+      "internalUrl": "https://mcp-wiki.corp.local/mcp",
+      "manifest": {
+        "failedRule": "adapter-variable-pattern-traversal"
+      }
+    }
+  },
+  "expected": {
+    "status": 422,
+    "error": "server_rejected",
+    "reason": "manifest_invalid",
+    "manifestReason": "resource_templates_invalid",
+    "created": false
+  }
+}

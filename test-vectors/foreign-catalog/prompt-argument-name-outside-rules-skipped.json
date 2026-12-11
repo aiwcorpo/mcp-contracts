@@ -1,0 +1,37 @@
+{
+  "description": "An argument name that PromptArgumentName does not allow.",
+  "input": {
+    "lists": {
+      "prompts": [
+        {
+          "name": "summarize_page",
+          "description": "x",
+          "arguments": [
+            {
+              "name": "page-title"
+            }
+          ]
+        }
+      ]
+    },
+    "config": {
+      "tools": {},
+      "resources": {},
+      "resourceTemplates": {},
+      "prompts": {},
+      "schemaLimits": {}
+    }
+  },
+  "expected": {
+    "entries": {
+      "tools": [],
+      "resources": [],
+      "resourceTemplates": [],
+      "prompts": []
+    },
+    "skipped": 1,
+    "skippedNames": [
+      "summarize_page"
+    ]
+  }
+}

@@ -1,0 +1,15 @@
+{
+  "description": "An auth_time 60 s ahead of the clock is a skew, still fresh.",
+  "kind": "fresh",
+  "input": {
+    "now": 10000,
+    "authTime": 10060,
+    "amr": [
+      "otp"
+    ],
+    "maxAge": 300
+  },
+  "expected": {
+    "fresh": true
+  }
+}

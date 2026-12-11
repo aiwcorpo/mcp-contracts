@@ -1,0 +1,15 @@
+{
+  "description": "The hint of an earlier version was higher; the floor keeps it.",
+  "input": {
+    "source": "adapter",
+    "serverKind": "foreign",
+    "riskHint": "UPDATE",
+    "earlierHints": [
+      "DESTRUCTIVE"
+    ]
+  },
+  "expected": {
+    "riskHint": "UPDATE",
+    "riskLowered": true
+  }
+}

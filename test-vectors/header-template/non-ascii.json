@@ -1,0 +1,11 @@
+{
+  "description": "A character outside [ -~].",
+  "kind": "template",
+  "input": {
+    "template": "Bearer {credential} é"
+  },
+  "expected": {
+    "valid": false,
+    "reason": "header_template_invalid"
+  }
+}

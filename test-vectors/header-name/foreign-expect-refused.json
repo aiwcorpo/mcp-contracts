@@ -1,0 +1,11 @@
+{
+  "description": "Expect is reserved.",
+  "input": {
+    "name": "Expect",
+    "use": "foreign-auth"
+  },
+  "expected": {
+    "allowed": false,
+    "reason": "header_name_not_allowed"
+  }
+}

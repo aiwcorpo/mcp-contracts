@@ -1,0 +1,32 @@
+{
+  "description": "Enterprise refuses every write.",
+  "kind": "write",
+  "input": {
+    "profile": "enterprise",
+    "document": {
+      "scopeTypeGrants": [
+        {
+          "group": "mcp-jira-write",
+          "types": [
+            "Jira::Project"
+          ]
+        }
+      ]
+    },
+    "resourceTypes": [
+      {
+        "type": "Jira::Project",
+        "scopePattern": "^Jira::Project/[A-Z][A-Z0-9]{1,9}$"
+      },
+      {
+        "type": "Jira::Issue"
+      }
+    ]
+  },
+  "expected": {
+    "ok": false,
+    "status": 422,
+    "error": "scope_type_grants_rejected",
+    "reason": "scope_type_grants_not_allowed"
+  }
+}

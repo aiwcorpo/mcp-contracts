@@ -1,0 +1,11 @@
+{
+  "description": "Names compare without regard to case.",
+  "input": {
+    "name": "x-MCP-gateway-token",
+    "use": "jwt-header"
+  },
+  "expected": {
+    "allowed": false,
+    "reason": "jwt_header_not_allowed"
+  }
+}

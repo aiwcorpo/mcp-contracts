@@ -1,0 +1,26 @@
+{
+  "description": "No message at all: result_invalid.",
+  "input": {
+    "approved": {
+      "definition": {
+        "description": "Asks for a short summary of one page."
+      }
+    },
+    "serverId": "mcp-wiki",
+    "name": "summarize_page",
+    "era": "modern",
+    "foreignResult": {
+      "messages": []
+    }
+  },
+  "expected": {
+    "error": {
+      "code": -32603,
+      "message": "Internal error",
+      "data": {
+        "error": "upstream_unavailable"
+      }
+    },
+    "reason": "result_invalid"
+  }
+}

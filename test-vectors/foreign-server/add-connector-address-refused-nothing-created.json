@@ -1,0 +1,75 @@
+{
+  "description": "The connector refuses the address by its own list.",
+  "kind": "add",
+  "input": {
+    "body": {
+      "system": "wiki",
+      "foreignUrl": "https://wiki.corp.local/mcp",
+      "auth": {
+        "mode": "user-secret",
+        "header": {
+          "name": "Authorization",
+          "template": "Bearer {credential}"
+        }
+      }
+    },
+    "gateway": {
+      "connectorUrl": "https://connector.platform.local:8443",
+      "refusedAddresses": [
+        "10.99.0.0/16"
+      ],
+      "connectorAddresses": [
+        "10.20.0.5"
+      ],
+      "gatewayAddresses": [
+        "10.20.0.4"
+      ],
+      "trustDigest": "sha256:1111111111111111111111111111111111111111111111111111111111111111",
+      "connectorAllowPlainHttp": false
+    },
+    "resolved": [
+      "10.30.0.9"
+    ],
+    "existing": [],
+    "broker": {
+      "systems": [
+        {
+          "system": "wiki",
+          "supportedTypes": [
+            "user-secret"
+          ]
+        }
+      ]
+    },
+    "files": {},
+    "connector": {
+      "config": {
+        "status": 200,
+        "ack": {
+          "foreign": {
+            "status": "address_refused",
+            "certificate": null
+          },
+          "trustDigest": "sha256:1111111111111111111111111111111111111111111111111111111111111111"
+        }
+      },
+      "catalog": [
+        "ready"
+      ],
+      "manifest": {
+        "source": "adapter",
+        "system": "wiki"
+      }
+    }
+  },
+  "expected": {
+    "status": 422,
+    "error": "server_rejected",
+    "reason": "foreign_address_refused",
+    "connectorCalls": [
+      "POST config",
+      "DELETE config"
+    ],
+    "rowStored": false
+  }
+}

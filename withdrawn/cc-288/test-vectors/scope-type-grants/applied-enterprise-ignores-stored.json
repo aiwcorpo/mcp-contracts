@@ -1,0 +1,20 @@
+{
+  "description": "Enterprise ignores a document stored earlier under cloud: nothing reaches the builder or PolicyData.",
+  "kind": "applied",
+  "input": {
+    "profile": "enterprise",
+    "document": {
+      "scopeTypeGrants": [
+        {
+          "group": "mcp-jira-write",
+          "types": [
+            "Jira::Project"
+          ]
+        }
+      ]
+    }
+  },
+  "expected": {
+    "scopeTypeGrants": []
+  }
+}

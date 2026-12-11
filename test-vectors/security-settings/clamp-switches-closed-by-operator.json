@@ -1,0 +1,43 @@
+{
+  "description": "The operator forbade the user choice and the automatic acceptance (variables set to false) after the administrator had turned them on.",
+  "kind": "clamp",
+  "input": {
+    "profile": "enterprise",
+    "operator": {
+      "userChoice": false,
+      "autoAcceptAllowed": false
+    },
+    "stored": {
+      "adminMfaMaxAge": 300,
+      "confirmationFloor": "writes",
+      "confirmationDefault": "writes",
+      "confirmationUserChoice": true,
+      "requireMfaForAllApprovals": false,
+      "autoAcceptDescriptionChanges": true
+    }
+  },
+  "expected": {
+    "ok": true,
+    "changed": true,
+    "settings": {
+      "adminMfaMaxAge": 300,
+      "confirmationFloor": "writes",
+      "confirmationDefault": "writes",
+      "confirmationUserChoice": false,
+      "requireMfaForAllApprovals": false,
+      "autoAcceptDescriptionChanges": false
+    },
+    "audit": {
+      "event": "admin_change",
+      "reason": "security_settings_clamped",
+      "settingsBefore": {
+        "confirmationUserChoice": true,
+        "autoAcceptDescriptionChanges": true
+      },
+      "settingsAfter": {
+        "confirmationUserChoice": false,
+        "autoAcceptDescriptionChanges": false
+      }
+    }
+  }
+}

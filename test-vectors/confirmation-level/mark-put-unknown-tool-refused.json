@@ -1,0 +1,12 @@
+{
+  "description": "A mark is only set on a tool the registry knows.",
+  "kind": "mark",
+  "input": {
+    "operation": "put",
+    "risk": "UPDATE",
+    "known": false
+  },
+  "expected": {
+    "status": 404
+  }
+}

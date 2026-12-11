@@ -1,0 +1,70 @@
+{
+  "description": "The number of skipped entries is what ConnectorConfigAck.catalog.skipped reports; the names stay in the log of the connector.",
+  "input": {
+    "lists": {
+      "tools": [
+        {
+          "name": "search__a",
+          "inputSchema": {
+            "type": "object",
+            "properties": {
+              "query": {
+                "type": "string"
+              }
+            }
+          }
+        },
+        {
+          "name": "search__b",
+          "inputSchema": {
+            "type": "object",
+            "properties": {
+              "query": {
+                "type": "string"
+              }
+            }
+          }
+        },
+        {
+          "name": "ok_tool",
+          "inputSchema": {
+            "type": "object",
+            "properties": {
+              "query": {
+                "type": "string"
+              }
+            }
+          }
+        }
+      ],
+      "prompts": [
+        {
+          "name": "p"
+        }
+      ]
+    },
+    "config": {
+      "tools": {},
+      "resources": {},
+      "resourceTemplates": {},
+      "prompts": {},
+      "schemaLimits": {}
+    }
+  },
+  "expected": {
+    "entries": {
+      "tools": [
+        "ok_tool"
+      ],
+      "resources": [],
+      "resourceTemplates": [],
+      "prompts": []
+    },
+    "skipped": 3,
+    "skippedNames": [
+      "search__a",
+      "search__b",
+      "p"
+    ]
+  }
+}

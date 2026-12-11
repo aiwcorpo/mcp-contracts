@@ -1,0 +1,16 @@
+{
+  "description": "More than 60 s ahead is not fresh.",
+  "kind": "fresh",
+  "input": {
+    "now": 10000,
+    "authTime": 10061,
+    "amr": [
+      "otp"
+    ],
+    "maxAge": 300
+  },
+  "expected": {
+    "fresh": false,
+    "reason": "auth_time_in_future"
+  }
+}

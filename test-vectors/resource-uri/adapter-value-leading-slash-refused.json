@@ -1,0 +1,11 @@
+{
+  "description": "A leading slash.",
+  "kind": "adapter-value",
+  "input": {
+    "value": "/a"
+  },
+  "expected": {
+    "valid": false,
+    "reason": "leading_slash"
+  }
+}

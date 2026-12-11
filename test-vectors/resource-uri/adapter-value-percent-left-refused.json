@@ -1,0 +1,11 @@
+{
+  "description": "A percent that cannot be decoded stays in the fixed point.",
+  "kind": "adapter-value",
+  "input": {
+    "value": "a%zzb"
+  },
+  "expected": {
+    "valid": false,
+    "reason": "percent"
+  }
+}

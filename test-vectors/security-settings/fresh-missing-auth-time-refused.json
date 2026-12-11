@@ -1,0 +1,15 @@
+{
+  "description": "No auth_time: not fresh.",
+  "kind": "fresh",
+  "input": {
+    "now": 10100,
+    "amr": [
+      "otp"
+    ],
+    "maxAge": 300
+  },
+  "expected": {
+    "fresh": false,
+    "reason": "auth_time_too_old"
+  }
+}

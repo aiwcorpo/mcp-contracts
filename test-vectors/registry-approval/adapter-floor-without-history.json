@@ -1,0 +1,8 @@
+{
+  "description": "No history: no floor.",
+  "input": {
+    "approvedRisks": [],
+    "hints": []
+  },
+  "expected": null
+}

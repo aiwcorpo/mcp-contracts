@@ -1,0 +1,25 @@
+{
+  "description": "A server registered with adapter true and kind server (adapter 2.x) keeps the pull and the refresh as before; registration as foreign forces no switch.",
+  "input": {
+    "serverMode": "adapter",
+    "manifestSource": "adapter",
+    "tools": [
+      {
+        "name": "get_issue",
+        "risk": "READ_ONLY",
+        "state": "new"
+      }
+    ]
+  },
+  "expected": {
+    "stored": true,
+    "adapter": true,
+    "approvedByPull": [],
+    "pending": [
+      "get_issue"
+    ],
+    "pendingSource": "adapter",
+    "removed": [],
+    "classificationLost": []
+  }
+}

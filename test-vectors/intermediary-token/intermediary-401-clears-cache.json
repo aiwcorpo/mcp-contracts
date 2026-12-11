@@ -1,0 +1,13 @@
+{
+  "description": "The server says the token of the intermediary is invalid.",
+  "kind": "on401",
+  "input": {
+    "body": {
+      "error": "unauthenticated",
+      "reason": "intermediary_token_invalid"
+    }
+  },
+  "expected": {
+    "clearCache": true
+  }
+}

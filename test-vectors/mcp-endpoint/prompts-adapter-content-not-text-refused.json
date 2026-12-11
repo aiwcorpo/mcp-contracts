@@ -1,0 +1,50 @@
+{
+  "description": "An image in the result: -32603 upstream_unavailable, the audit reason prompt_content_not_text.",
+  "kind": "prompt-get",
+  "input": {
+    "name": "wiki__summarize_page",
+    "render": {
+      "result": {
+        "resultType": "complete",
+        "description": "Asks for a short summary of one page.",
+        "messages": []
+      }
+    },
+    "adapter": {
+      "serverAvailable": true,
+      "serverId": "mcp-wiki",
+      "localName": "summarize_page",
+      "approved": {
+        "definition": {
+          "description": "Asks for a short summary of one page."
+        }
+      },
+      "connector": {
+        "outsideSelection": false
+      },
+      "foreignResult": {
+        "messages": [
+          {
+            "role": "user",
+            "content": {
+              "type": "image",
+              "data": "AAAA",
+              "mimeType": "image/png"
+            }
+          }
+        ]
+      }
+    }
+  },
+  "expected": {
+    "outcome": "error",
+    "error": {
+      "code": -32603,
+      "message": "Internal error",
+      "data": {
+        "error": "upstream_unavailable"
+      }
+    },
+    "auditReason": "prompt_content_not_text"
+  }
+}

@@ -1,0 +1,10 @@
+{
+  "description": "A path with segments, no dot segment: allowed by an override that permits slashes.",
+  "kind": "adapter-value",
+  "input": {
+    "value": "docs/guide/start"
+  },
+  "expected": {
+    "valid": true
+  }
+}

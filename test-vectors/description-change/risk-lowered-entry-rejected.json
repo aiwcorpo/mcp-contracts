@@ -1,0 +1,79 @@
+{
+  "description": "An entry pending below its risk floor stays pending.",
+  "input": {
+    "enabled": true,
+    "kind": "tool",
+    "server": {
+      "system": "wiki",
+      "credential": {
+        "required": true,
+        "acceptedTypes": [
+          "user-secret"
+        ]
+      }
+    },
+    "approved": {
+      "definition": {
+        "name": "create_page",
+        "title": "Create page",
+        "description": "Creates a page in the wiki.",
+        "inputSchema": {
+          "type": "object",
+          "properties": {
+            "title": {
+              "type": "string",
+              "maxLength": 200
+            }
+          },
+          "required": [
+            "title"
+          ],
+          "additionalProperties": false
+        },
+        "annotations": {
+          "readOnlyHint": false,
+          "destructiveHint": false
+        }
+      },
+      "entry": {
+        "risk": "UPDATE",
+        "action": "update",
+        "resourceRefs": []
+      }
+    },
+    "pending": {
+      "definition": {
+        "name": "create_page",
+        "title": "Create page",
+        "description": "Creates a page.",
+        "inputSchema": {
+          "type": "object",
+          "properties": {
+            "title": {
+              "type": "string",
+              "maxLength": 200
+            }
+          },
+          "required": [
+            "title"
+          ],
+          "additionalProperties": false
+        },
+        "annotations": {
+          "readOnlyHint": false,
+          "destructiveHint": false
+        }
+      },
+      "entry": {
+        "risk": "UPDATE",
+        "action": "update",
+        "resourceRefs": []
+      }
+    },
+    "riskLowered": true
+  },
+  "expected": {
+    "autoApprove": false,
+    "reason": "risk_lowered"
+  }
+}

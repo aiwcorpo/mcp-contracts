@@ -1,0 +1,37 @@
+{
+  "description": "A prompt with a description and a valid argument.",
+  "input": {
+    "lists": {
+      "prompts": [
+        {
+          "name": "summarize_page",
+          "description": "x",
+          "arguments": [
+            {
+              "name": "title"
+            }
+          ]
+        }
+      ]
+    },
+    "config": {
+      "tools": {},
+      "resources": {},
+      "resourceTemplates": {},
+      "prompts": {},
+      "schemaLimits": {}
+    }
+  },
+  "expected": {
+    "entries": {
+      "tools": [],
+      "resources": [],
+      "resourceTemplates": [],
+      "prompts": [
+        "summarize_page"
+      ]
+    },
+    "skipped": 0,
+    "skippedNames": []
+  }
+}

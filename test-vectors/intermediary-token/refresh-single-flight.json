@@ -1,0 +1,11 @@
+{
+  "description": "Parallel requests wait for one fetch.",
+  "kind": "plan",
+  "input": {
+    "cached": null,
+    "inFlight": true
+  },
+  "expected": {
+    "action": "wait-for-fetch"
+  }
+}

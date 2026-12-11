@@ -1,0 +1,25 @@
+{
+  "description": "A file of the intermediary named as a discovery file.",
+  "input": {
+    "kind": "discovery",
+    "file": {
+      "kind": "intermediary",
+      "tokenUrl": "https://idp.proxy.corp.local/oauth/token",
+      "clientId": "platform-gateway",
+      "clientSecret": "test-client-secret-0001",
+      "origins": [
+        "https://gateway.corp.local"
+      ],
+      "scope": "mcp",
+      "audience": "mcp-servers"
+    },
+    "request": {
+      "foreignUrl": "https://wiki.corp.local/mcp",
+      "headerName": "Api-Key"
+    }
+  },
+  "expected": {
+    "ok": false,
+    "reason": "discovery_secret_invalid"
+  }
+}

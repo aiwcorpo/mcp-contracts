@@ -1,0 +1,17 @@
+{
+  "description": "No policy data yet: 409 policy_data_stale, as for a native server.",
+  "input": {
+    "held": null,
+    "prv": 40,
+    "method": "tools/call",
+    "receiverMode": "adapter",
+    "azp": "claude-code"
+  },
+  "expected": {
+    "decision": "deny",
+    "errorCode": "policy_data_stale",
+    "reason": "policy_data_stale",
+    "httpStatus": 409,
+    "gatewayAction": "push_and_retry_once"
+  }
+}

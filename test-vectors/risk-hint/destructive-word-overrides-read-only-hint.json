@@ -1,0 +1,16 @@
+{
+  "description": "A foreign server that says readOnlyHint true for a tool named delete_page does not get READ_ONLY.",
+  "input": {
+    "annotations": {
+      "readOnlyHint": true
+    },
+    "name": "delete_page"
+  },
+  "expected": {
+    "riskHint": "DESTRUCTIVE",
+    "annotations": {
+      "readOnlyHint": false,
+      "destructiveHint": true
+    }
+  }
+}

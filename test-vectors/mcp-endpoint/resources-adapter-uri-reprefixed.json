@@ -1,0 +1,43 @@
+{
+  "description": "The client sees wiki+file://...; the connector strips wiki+ for the foreign server and writes it back into contents[0].uri of the answer, so the check of the gateway (uri equal to the requested one) holds.",
+  "kind": "read",
+  "input": {
+    "era": "modern",
+    "header": "wiki+file:///docs/guide.md",
+    "uri": "wiki+file:///docs/guide.md",
+    "entries": {
+      "resources": [
+        {
+          "name": "guide",
+          "uri": "wiki+file:///docs/guide.md"
+        }
+      ],
+      "templates": []
+    },
+    "upstream": {
+      "outcome": "ok",
+      "contents": [
+        {
+          "uri": "wiki+file:///docs/guide.md",
+          "mimeType": "text/plain",
+          "text": "Ticket text"
+        }
+      ],
+      "bytes": 11
+    },
+    "maxBytes": 1048576
+  },
+  "expected": {
+    "outcome": "ok",
+    "result": {
+      "contents": [
+        {
+          "uri": "wiki+file:///docs/guide.md",
+          "mimeType": "text/plain",
+          "text": "Ticket text"
+        }
+      ]
+    },
+    "step": 10
+  }
+}

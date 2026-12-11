@@ -1,0 +1,12 @@
+{
+  "description": "Setting a mark that is set succeeds and is not audited.",
+  "kind": "mark",
+  "input": {
+    "operation": "put",
+    "risk": "UPDATE",
+    "marked": true
+  },
+  "expected": {
+    "status": 204
+  }
+}

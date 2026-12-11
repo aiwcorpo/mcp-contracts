@@ -1,0 +1,36 @@
+{
+  "description": "A token pointer that is not a JSON pointer.",
+  "input": {
+    "body": {
+      "baseUrl": "https://api.tracker.example.test/v2",
+      "adapter": "hub",
+      "supportedTypes": [
+        "user-oauth"
+      ],
+      "defaultType": "user-oauth",
+      "secretScheme": "Bearer",
+      "oauth": {
+        "clientId": "client-0001",
+        "authorizeUrl": "https://auth.tracker.example.test/authorize",
+        "tokenUrl": "https://auth.tracker.example.test/token",
+        "scopes": [
+          "read",
+          "write"
+        ],
+        "tokenResponse": {
+          "accessToken": "access_token"
+        }
+      },
+      "whoami": {
+        "path": "/me",
+        "usernameField": "/user/email"
+      }
+    }
+  },
+  "expected": {
+    "ok": false,
+    "status": 422,
+    "error": "system_rejected",
+    "reason": "oauth_profile_invalid"
+  }
+}

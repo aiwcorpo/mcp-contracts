@@ -1,0 +1,18 @@
+{
+  "description": "DELETE of a held configuration leaves a tombstone for 15 minutes.",
+  "kind": "delete",
+  "input": {
+    "held": {
+      "configId": "3f0c2a9e-4d4b-4c51-9a53-1e0f0c7d2b11",
+      "revision": 100
+    }
+  },
+  "expected": {
+    "status": 204,
+    "tombstone": {
+      "configId": "3f0c2a9e-4d4b-4c51-9a53-1e0f0c7d2b11",
+      "revision": 100,
+      "seconds": 900
+    }
+  }
+}

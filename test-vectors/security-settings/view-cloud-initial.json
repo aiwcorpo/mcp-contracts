@@ -1,0 +1,27 @@
+{
+  "description": "Cloud before the first write: the values of the profile, the whole range of the contract.",
+  "kind": "view",
+  "input": {
+    "profile": "cloud"
+  },
+  "expected": {
+    "ok": true,
+    "view": {
+      "adminMfaMaxAge": 300,
+      "confirmationFloor": "destructive",
+      "confirmationDefault": "destructive",
+      "confirmationUserChoice": true,
+      "requireMfaForAllApprovals": false,
+      "autoAcceptDescriptionChanges": false,
+      "bounds": {
+        "adminMfaMaxAge": {
+          "min": 300,
+          "max": 900
+        },
+        "confirmationFloorMinimum": "destructive",
+        "confirmationUserChoiceAllowed": true,
+        "autoAcceptDescriptionChangesAllowed": true
+      }
+    }
+  }
+}

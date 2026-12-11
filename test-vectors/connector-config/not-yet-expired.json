@@ -1,0 +1,10 @@
+{
+  "description": "At 899 s it is still held.",
+  "kind": "ttl",
+  "input": {
+    "ageSeconds": 899
+  },
+  "expected": {
+    "held": true
+  }
+}

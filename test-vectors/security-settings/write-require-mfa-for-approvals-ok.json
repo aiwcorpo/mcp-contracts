@@ -1,0 +1,46 @@
+{
+  "description": "Requiring a fresh MFA for every approval tightens: no step-up.",
+  "kind": "write",
+  "input": {
+    "profile": "cloud",
+    "stored": {
+      "adminMfaMaxAge": 300,
+      "confirmationFloor": "destructive",
+      "confirmationDefault": "destructive",
+      "confirmationUserChoice": true,
+      "requireMfaForAllApprovals": false,
+      "autoAcceptDescriptionChanges": false
+    },
+    "requested": {
+      "adminMfaMaxAge": 300,
+      "confirmationFloor": "destructive",
+      "confirmationDefault": "destructive",
+      "confirmationUserChoice": true,
+      "requireMfaForAllApprovals": true,
+      "autoAcceptDescriptionChanges": false
+    }
+  },
+  "expected": {
+    "status": 200,
+    "changed": true,
+    "settings": {
+      "adminMfaMaxAge": 300,
+      "confirmationFloor": "destructive",
+      "confirmationDefault": "destructive",
+      "confirmationUserChoice": true,
+      "requireMfaForAllApprovals": true,
+      "autoAcceptDescriptionChanges": false
+    },
+    "loosened": [],
+    "audit": {
+      "event": "admin_change",
+      "reason": "security_settings_changed",
+      "settingsBefore": {
+        "requireMfaForAllApprovals": false
+      },
+      "settingsAfter": {
+        "requireMfaForAllApprovals": true
+      }
+    }
+  }
+}

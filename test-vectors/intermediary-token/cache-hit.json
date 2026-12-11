@@ -1,0 +1,13 @@
+{
+  "description": "A usable token is used.",
+  "kind": "plan",
+  "input": {
+    "cached": {
+      "expiresIn": 300,
+      "ageSeconds": 10
+    }
+  },
+  "expected": {
+    "action": "use-cache"
+  }
+}

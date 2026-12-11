@@ -1,0 +1,54 @@
+{
+  "description": "include is a selection of the administrator, not a skip.",
+  "input": {
+    "lists": {
+      "tools": [
+        {
+          "name": "search_pages",
+          "inputSchema": {
+            "type": "object",
+            "properties": {
+              "query": {
+                "type": "string"
+              }
+            }
+          }
+        },
+        {
+          "name": "create_page",
+          "inputSchema": {
+            "type": "object",
+            "properties": {
+              "query": {
+                "type": "string"
+              }
+            }
+          }
+        }
+      ]
+    },
+    "config": {
+      "tools": {
+        "include": [
+          "search_pages"
+        ]
+      },
+      "resources": {},
+      "resourceTemplates": {},
+      "prompts": {},
+      "schemaLimits": {}
+    }
+  },
+  "expected": {
+    "entries": {
+      "tools": [
+        "search_pages"
+      ],
+      "resources": [],
+      "resourceTemplates": [],
+      "prompts": []
+    },
+    "skipped": 0,
+    "skippedNames": []
+  }
+}

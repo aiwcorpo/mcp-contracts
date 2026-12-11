@@ -1,0 +1,40 @@
+{
+  "description": "Dev mode with the check switched off by the operator: adminMfaOff is present, the stored window stays as it was.",
+  "kind": "view",
+  "input": {
+    "profile": "cloud",
+    "operator": {
+      "adminMfaOff": true
+    },
+    "devMode": true,
+    "stored": {
+      "adminMfaMaxAge": 600,
+      "confirmationFloor": "destructive",
+      "confirmationDefault": "destructive",
+      "confirmationUserChoice": true,
+      "requireMfaForAllApprovals": false,
+      "autoAcceptDescriptionChanges": false
+    }
+  },
+  "expected": {
+    "ok": true,
+    "view": {
+      "adminMfaMaxAge": 600,
+      "confirmationFloor": "destructive",
+      "confirmationDefault": "destructive",
+      "confirmationUserChoice": true,
+      "requireMfaForAllApprovals": false,
+      "autoAcceptDescriptionChanges": false,
+      "bounds": {
+        "adminMfaMaxAge": {
+          "min": 300,
+          "max": 900
+        },
+        "confirmationFloorMinimum": "destructive",
+        "confirmationUserChoiceAllowed": true,
+        "autoAcceptDescriptionChangesAllowed": true
+      },
+      "adminMfaOff": true
+    }
+  }
+}

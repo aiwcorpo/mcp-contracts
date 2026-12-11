@@ -1,0 +1,15 @@
+{
+  "description": "Before the approval a certificate that does not validate as ca gets no header; a foreign server that then refuses the lists gives an empty catalog.",
+  "kind": "discovery",
+  "input": {
+    "hasDiscovery": true,
+    "tlsApproved": false,
+    "validatesAsCa": false,
+    "foreignRefusesWithoutHeader": true
+  },
+  "expected": {
+    "sendHeader": false,
+    "discovery": "withheld_until_approval",
+    "catalog": "empty"
+  }
+}

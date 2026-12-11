@@ -1,0 +1,19 @@
+{
+  "description": "Another fingerprint than the one shown: 409 connection_changed.",
+  "kind": "approve",
+  "input": {
+    "pending": {
+      "tlsMode": "ca",
+      "fingerprint": "sha256:aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+      "validatesAsCa": true
+    },
+    "body": {
+      "tlsMode": "ca",
+      "fingerprint": "sha256:bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb"
+    }
+  },
+  "expected": {
+    "status": 409,
+    "error": "connection_changed"
+  }
+}

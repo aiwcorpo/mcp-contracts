@@ -1,5 +1,6 @@
 // Reference of what an administrator sees and what the gateway serves while a server is being connected (CC-249).
 // Used by the vectors in test-vectors/server-connection.
+import { wellKnownUrl } from './server-links.mjs';
 
 /**
  * The state right after `POST /admin/v1/servers`: the manifest was pulled and nothing is approved. `tools` is [{ name, risk }]. Every tool is
@@ -74,6 +75,7 @@ export function expectedSystemDecision({ expectedSystem = null, manifestSystem }
 }
 
 export const CLAIMS_RELEASE = '8.0.0';
+export const FOREIGN_RELEASE = '9.0.0';
 const SEMVER = /^(0|[1-9]\d*)\.(0|[1-9]\d*)\.(0|[1-9]\d*)(?:-[0-9A-Za-z.-]+)?(?:\+[0-9A-Za-z.-]+)?$/;
 
 /** SemVer precedence without pre-release handling beyond "lower than the release": true when `version` is at least `release`; false for a missing or malformed version. */
@@ -90,8 +92,58 @@ export function atLeast(version, release) {
  * configuration must confirm a broker version of at least 8.0.0. A receiver that does not meet the condition gets no call: the client
  * sees upstream_unavailable and the audit reason is contracts_version_unsupported (before the call, instead of a 401 from the old receiver).
  */
-export function emissionDecision({ receiver, contractsVersion, confirmedBrokerVersion }) {
+export function emissionDecision({ receiver, contractsVersion, confirmedBrokerVersion, claim = 'resource' }) {
   const version = receiver === 'broker' ? confirmedBrokerVersion : contractsVersion;
-  if (atLeast(version, CLAIMS_RELEASE)) return { emit: true };
+  // The claim prompt and the purpose connector-config come with 9.0.0 and only to a foreign server (the connector), never to a native one.
+  const release = claim === 'prompt' || claim === 'connector-config' ? FOREIGN_RELEASE : CLAIMS_RELEASE;
+  if (atLeast(version, release)) return { emit: true };
   return { emit: false, errorCode: 'upstream_unavailable', auditReason: 'contracts_version_unsupported' };
+}
+
+const MANIFEST_REASONS = {
+  'prompts-valid': 'prompts_invalid',
+  'prompt-placeholders-declared': 'prompts_invalid',
+  'resources-valid': 'resources_invalid',
+  'resource-uri-scheme': 'resources_invalid',
+  'resource-templates-valid': 'resource_templates_invalid',
+  'uri-template-level1': 'resource_templates_invalid',
+  'uri-variables-bound': 'resource_templates_invalid',
+  'adapter-variable-pattern-traversal': 'resource_templates_invalid',
+  'adapter-template-authority-fixed': 'resource_templates_invalid',
+};
+
+/** The manifestReason of a rule of the manifest that fails; undefined for the rules that keep the older reasons or none. */
+export const manifestReasonOf = (rule) => MANIFEST_REASONS[rule];
+
+/**
+ * createServer for the options of the address and the manifest it meets. `manifest` is { source?, failedRule? }. The path rule
+ * of wellKnownLocation path comes right after the syntax of the URL, before anything is resolved; a manifest with source adapter is refused (a
+ * foreign server is registered with createForeignServer) and nothing is created.
+ */
+export function createServerDecision({ internalUrl, wellKnownLocation = 'origin', manifest = {} }) {
+  const manifestUrl = wellKnownUrl(internalUrl, wellKnownLocation, 'mcp-manifest');
+  if (manifestUrl.refused !== undefined) return { status: 422, error: 'server_rejected', reason: manifestUrl.refused, created: false };
+  if (manifest.source === 'adapter') return { status: 422, error: 'server_rejected', reason: 'manifest_invalid', manifestReason: 'adapter_requires_foreign_registration', created: false };
+  if (manifest.failedRule !== undefined) {
+    const manifestReason = manifestReasonOf(manifest.failedRule);
+    return { status: 422, error: 'server_rejected', reason: 'manifest_invalid', ...(manifestReason !== undefined && { manifestReason }), created: false };
+  }
+  return { status: 201, manifestPulledFrom: manifestUrl.url, created: true };
+}
+
+/** The credential of the registry derived from the credential of the manifest: type is the first accepted type, and absent when there is none. */
+export function deriveCredentialFromManifest(credential) {
+  return credential.acceptedTypes.length === 0
+    ? { required: credential.required, acceptedTypes: [] }
+    : { required: credential.required, acceptedTypes: credential.acceptedTypes, type: credential.acceptedTypes[0] };
+}
+
+/** The fields of the view of a server that carry the options of the connection: absent at the default value (R1), so the view of an older server is as in 8.0.0. */
+export function connectionOptionsView({ wellKnownLocation = 'origin', jwtHeader = 'Authorization', intermediary, kind = 'server' }) {
+  return {
+    ...(wellKnownLocation !== 'origin' && { wellKnownLocation }),
+    ...(jwtHeader !== 'Authorization' && { jwtHeader }),
+    ...(intermediary !== undefined && { intermediary }),
+    ...(kind !== 'server' && { kind }),
+  };
 }

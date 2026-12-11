@@ -1,0 +1,18 @@
+{
+  "description": "ok after the approval: nothing pending.",
+  "kind": "reaction",
+  "input": {
+    "ack": {
+      "foreign": {
+        "status": "ok"
+      }
+    },
+    "approved": {
+      "mode": "ca"
+    }
+  },
+  "expected": {
+    "lastError": null,
+    "pendingConnection": null
+  }
+}

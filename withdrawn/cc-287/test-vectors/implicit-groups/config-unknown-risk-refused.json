@@ -1,0 +1,20 @@
+{
+  "description": "A suffix other than read, write and destructive (an additional group) is a start-up error.",
+  "kind": "config",
+  "input": {
+    "profile": "cloud",
+    "config": {
+      "enabled": true,
+      "whenMemberOf": "plan-free",
+      "risks": [
+        "read",
+        "ops"
+      ],
+      "excludeSystems": []
+    }
+  },
+  "expected": {
+    "ok": false,
+    "reason": "implicit_groups_invalid"
+  }
+}

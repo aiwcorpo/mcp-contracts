@@ -1,0 +1,11 @@
+{
+  "description": "Proxy-Authorization is reserved.",
+  "input": {
+    "name": "Proxy-Authorization",
+    "use": "foreign-auth"
+  },
+  "expected": {
+    "allowed": false,
+    "reason": "header_name_not_allowed"
+  }
+}

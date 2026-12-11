@@ -1,5 +1,5 @@
 {
-  "description": "The headers of the answer do not match the request (CC-264).",
+  "description": "The Mcp-Name header of the request differs from params.uri (modern era).",
   "expected": {
     "valid": true
   },

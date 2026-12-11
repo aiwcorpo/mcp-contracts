@@ -1,0 +1,13 @@
+{
+  "description": "With a fresh MFA the mark is removed and audited.",
+  "kind": "mark",
+  "input": {
+    "operation": "delete",
+    "marked": true,
+    "freshMfa": true
+  },
+  "expected": {
+    "status": 204,
+    "auditReason": "always_confirm_removed"
+  }
+}

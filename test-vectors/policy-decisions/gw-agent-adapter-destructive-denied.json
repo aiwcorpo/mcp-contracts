@@ -1,0 +1,127 @@
+{
+  "description": "An agent cannot call a DESTRUCTIVE tool of a foreign server either.",
+  "covers": [
+    "forbid_overrides_permit"
+  ],
+  "policies": {
+    "schema": null,
+    "policies": [
+      "cedar/platform",
+      "cedar/examples/overrides"
+    ]
+  },
+  "builder": {
+    "level": "gateway",
+    "resourceTypes": [
+      "cedar/examples/systems/jira/resource-types.json",
+      "test-vectors/fixtures/notes/resource-types.json"
+    ],
+    "scopeMapping": "test-vectors/fixtures/scope-mapping.json",
+    "input": {
+      "caller": {
+        "sub": "b1a7c0de-0000-4000-8000-00000000000f",
+        "usr": "agent",
+        "grp": [
+          "mcp-wiki-read",
+          "mcp-wiki-destructive"
+        ],
+        "azp": "claude-code",
+        "pty": "agent",
+        "mfa": 60
+      },
+      "tool": {
+        "serverId": "mcp-wiki",
+        "system": "wiki",
+        "name": "delete_page",
+        "risk": "DESTRUCTIVE",
+        "action": "delete",
+        "resourceRefs": []
+      },
+      "arguments": {}
+    }
+  },
+  "request": {
+    "principal": {
+      "type": "User",
+      "id": "b1a7c0de-0000-4000-8000-00000000000f"
+    },
+    "action": {
+      "type": "Action",
+      "id": "call"
+    },
+    "resource": {
+      "type": "Tool",
+      "id": "wiki__delete_page"
+    },
+    "context": {
+      "client": "claude-code",
+      "mfaAge": 60,
+      "principalType": "agent",
+      "refs": []
+    }
+  },
+  "entities": [
+    {
+      "uid": {
+        "type": "Tool",
+        "id": "wiki__delete_page"
+      },
+      "attrs": {
+        "server": "mcp-wiki",
+        "name": "delete_page",
+        "risk": "DESTRUCTIVE",
+        "requiredGroup": {
+          "__entity": {
+            "type": "UserGroup",
+            "id": "mcp-wiki-destructive"
+          }
+        }
+      },
+      "parents": []
+    },
+    {
+      "uid": {
+        "type": "User",
+        "id": "b1a7c0de-0000-4000-8000-00000000000f"
+      },
+      "attrs": {
+        "username": "agent",
+        "client": "claude-code",
+        "scopes": [],
+        "mfaAge": 60
+      },
+      "parents": [
+        {
+          "type": "UserGroup",
+          "id": "mcp-wiki-destructive"
+        },
+        {
+          "type": "UserGroup",
+          "id": "mcp-wiki-read"
+        }
+      ]
+    },
+    {
+      "uid": {
+        "type": "UserGroup",
+        "id": "mcp-wiki-destructive"
+      },
+      "attrs": {},
+      "parents": []
+    },
+    {
+      "uid": {
+        "type": "UserGroup",
+        "id": "mcp-wiki-read"
+      },
+      "attrs": {},
+      "parents": []
+    }
+  ],
+  "expected": {
+    "decision": "deny",
+    "determiningPolicies": [
+      "platform-call-agent-no-destructive"
+    ]
+  }
+}

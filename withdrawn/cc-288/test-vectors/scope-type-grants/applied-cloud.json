@@ -1,0 +1,27 @@
+{
+  "description": "Cloud: the stored document goes to the builder and to PolicyData.",
+  "kind": "applied",
+  "input": {
+    "profile": "cloud",
+    "document": {
+      "scopeTypeGrants": [
+        {
+          "group": "mcp-jira-write",
+          "types": [
+            "Jira::Project"
+          ]
+        }
+      ]
+    }
+  },
+  "expected": {
+    "scopeTypeGrants": [
+      {
+        "group": "mcp-jira-write",
+        "types": [
+          "Jira::Project"
+        ]
+      }
+    ]
+  }
+}

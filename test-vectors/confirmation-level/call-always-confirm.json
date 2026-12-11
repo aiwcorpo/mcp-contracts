@@ -1,0 +1,18 @@
+{
+  "description": "The administrator marked the tool always confirm: a code at the level none.",
+  "kind": "call",
+  "input": {
+    "policy": {
+      "floor": "none",
+      "default": "none",
+      "userChoice": true
+    },
+    "risk": "UPDATE",
+    "alwaysConfirm": true
+  },
+  "expected": {
+    "required": true,
+    "level": "none",
+    "reason": "always_confirm"
+  }
+}

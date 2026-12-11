@@ -1,0 +1,21 @@
+{
+  "description": "And DESTRUCTIVE with delete.",
+  "input": {
+    "entry": {
+      "source": "adapter",
+      "serverKind": "foreign"
+    },
+    "body": {
+      "risk": "DESTRUCTIVE",
+      "action": "delete"
+    }
+  },
+  "expected": {
+    "status": 204,
+    "classification": {
+      "risk": "DESTRUCTIVE",
+      "action": "delete"
+    },
+    "auditReason": "definition_approved"
+  }
+}

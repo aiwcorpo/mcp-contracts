@@ -1,0 +1,41 @@
+{
+  "description": "stripPrefix is removed from the foreign name.",
+  "input": {
+    "lists": {
+      "tools": [
+        {
+          "name": "wiki_search_pages",
+          "inputSchema": {
+            "type": "object",
+            "properties": {
+              "query": {
+                "type": "string"
+              }
+            }
+          }
+        }
+      ]
+    },
+    "config": {
+      "tools": {
+        "stripPrefix": "wiki_"
+      },
+      "resources": {},
+      "resourceTemplates": {},
+      "prompts": {},
+      "schemaLimits": {}
+    }
+  },
+  "expected": {
+    "entries": {
+      "tools": [
+        "search_pages"
+      ],
+      "resources": [],
+      "resourceTemplates": [],
+      "prompts": []
+    },
+    "skipped": 0,
+    "skippedNames": []
+  }
+}

@@ -1,0 +1,15 @@
+{
+  "description": "A certificate that passes the ca validation gets the header at the first build.",
+  "kind": "discovery",
+  "input": {
+    "hasDiscovery": true,
+    "tlsApproved": false,
+    "validatesAsCa": true,
+    "foreignRefusesWithoutHeader": true
+  },
+  "expected": {
+    "sendHeader": true,
+    "discovery": "sent",
+    "catalog": "built"
+  }
+}

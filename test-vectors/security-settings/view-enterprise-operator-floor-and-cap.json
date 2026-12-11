@@ -1,0 +1,32 @@
+{
+  "description": "The operator widens the window cap to 600 and sets the floor and default to destructive explicitly: the floor is a hard minimum, the switches stay open to the administrator.",
+  "kind": "view",
+  "input": {
+    "profile": "enterprise",
+    "operator": {
+      "floor": "destructive",
+      "default": "destructive",
+      "adminMfaMaxAgeCap": 600
+    }
+  },
+  "expected": {
+    "ok": true,
+    "view": {
+      "adminMfaMaxAge": 300,
+      "confirmationFloor": "destructive",
+      "confirmationDefault": "destructive",
+      "confirmationUserChoice": false,
+      "requireMfaForAllApprovals": false,
+      "autoAcceptDescriptionChanges": false,
+      "bounds": {
+        "adminMfaMaxAge": {
+          "min": 300,
+          "max": 600
+        },
+        "confirmationFloorMinimum": "destructive",
+        "confirmationUserChoiceAllowed": true,
+        "autoAcceptDescriptionChangesAllowed": true
+      }
+    }
+  }
+}

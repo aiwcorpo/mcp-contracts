@@ -1,0 +1,45 @@
+{
+  "description": "A static resource whose only change is the description.",
+  "input": {
+    "enabled": true,
+    "kind": "resource",
+    "server": {
+      "system": "wiki",
+      "credential": {
+        "required": true,
+        "acceptedTypes": [
+          "user-secret"
+        ]
+      }
+    },
+    "approved": {
+      "definition": {
+        "name": "howto",
+        "title": "How to",
+        "description": "Runbook.",
+        "uri": "wiki://howto",
+        "mimeType": "text/markdown"
+      },
+      "entry": {}
+    },
+    "pending": {
+      "definition": {
+        "name": "howto",
+        "title": "How to",
+        "description": "Runbook for the on-call.",
+        "uri": "wiki://howto",
+        "mimeType": "text/markdown"
+      },
+      "entry": {}
+    }
+  },
+  "expected": {
+    "autoApprove": true,
+    "auditReason": "description_change_auto_approved",
+    "approvedHash": "sha256:9c12876cdbaace1871284ed472d72f0f2f166fa760c14a8b2c47e416d4e83505",
+    "pendingHash": "sha256:fa3df61d5b27b789f0c5afc512d2eeab1e3f9a81689c01e2214176f4561a2d27",
+    "changedText": [
+      "description"
+    ]
+  }
+}

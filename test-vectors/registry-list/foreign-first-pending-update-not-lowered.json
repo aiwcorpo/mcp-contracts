@@ -1,0 +1,11 @@
+{
+  "description": "A first pending foreign entry has no risk yet: the hint is shown and nothing is lowered.",
+  "input": {
+    "source": "adapter",
+    "serverKind": "foreign",
+    "riskHint": "UPDATE"
+  },
+  "expected": {
+    "riskHint": "UPDATE"
+  }
+}

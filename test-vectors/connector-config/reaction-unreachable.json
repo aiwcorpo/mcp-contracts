@@ -1,0 +1,17 @@
+{
+  "description": "unreachable gives lastError foreign_unreachable.",
+  "kind": "reaction",
+  "input": {
+    "ack": {
+      "foreign": {
+        "status": "unreachable"
+      }
+    },
+    "approved": {
+      "mode": "ca"
+    }
+  },
+  "expected": {
+    "lastError": "foreign_unreachable"
+  }
+}

@@ -1,0 +1,12 @@
+{
+  "description": "The tool has no approved entry, so its risk is not known.",
+  "kind": "mark",
+  "input": {
+    "operation": "put",
+    "risk": null
+  },
+  "expected": {
+    "status": 422,
+    "error": "tool_not_approved"
+  }
+}

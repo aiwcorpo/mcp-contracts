@@ -1,0 +1,12 @@
+{
+  "description": "The default pattern lets a.b through.",
+  "kind": "adapter-value",
+  "input": {
+    "pattern": "^[A-Za-z0-9_-][A-Za-z0-9._-]{0,127}$",
+    "maxLength": 128,
+    "value": "a.b"
+  },
+  "expected": {
+    "valid": true
+  }
+}

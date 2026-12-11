@@ -1,0 +1,20 @@
+{
+  "description": "Exactly the budget is room.",
+  "kind": "admit",
+  "input": {
+    "inFlightForServer": 0,
+    "inFlightTotal": 10,
+    "reservedBytes": 266338304,
+    "limits": {
+      "maxConcurrentCalls": 8,
+      "maxResponseBytes": 2097152
+    },
+    "budget": {
+      "maxInFlight": 64,
+      "maxInFlightBytes": 268435456
+    }
+  },
+  "expected": {
+    "admitted": true
+  }
+}

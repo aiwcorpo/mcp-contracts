@@ -1,0 +1,18 @@
+{
+  "description": "Without userChoice: 409.",
+  "kind": "choice",
+  "input": {
+    "policy": {
+      "floor": "writes",
+      "default": "writes",
+      "userChoice": false
+    },
+    "currentLevel": null,
+    "requested": "writes"
+  },
+  "expected": {
+    "ok": false,
+    "status": 409,
+    "error": "confirmation_level_fixed"
+  }
+}

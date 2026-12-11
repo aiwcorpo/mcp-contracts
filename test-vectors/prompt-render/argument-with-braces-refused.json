@@ -55,14 +55,15 @@
       "ticketId": "SD-1042",
       "note": "a { b"
     },
-    "era": "modern"
+    "era": "modern",
+    "requestedName": "servicedesk__summarize_ticket"
   },
   "expected": {
     "error": {
       "code": -32602,
       "message": "Prompt not found",
       "data": {
-        "name": "summarize_ticket"
+        "name": "servicedesk__summarize_ticket"
       }
     },
     "reason": "argument_invalid"

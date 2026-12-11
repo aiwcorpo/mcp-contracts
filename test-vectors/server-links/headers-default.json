@@ -1,0 +1,13 @@
+{
+  "description": "No option: the internal JWT in Authorization: Bearer, as before.",
+  "kind": "headers",
+  "input": {
+    "request": "mcp"
+  },
+  "expected": {
+    "headers": {
+      "Authorization": "Bearer <internal-jwt>"
+    },
+    "intermediaryToken": "none"
+  }
+}

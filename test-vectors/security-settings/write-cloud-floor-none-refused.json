@@ -1,0 +1,29 @@
+{
+  "description": "Cloud floor none: the body of ConfirmationFloorBelowMinimum with the minimum in force.",
+  "kind": "write",
+  "input": {
+    "profile": "cloud",
+    "stored": {
+      "adminMfaMaxAge": 300,
+      "confirmationFloor": "destructive",
+      "confirmationDefault": "destructive",
+      "confirmationUserChoice": true,
+      "requireMfaForAllApprovals": false,
+      "autoAcceptDescriptionChanges": false
+    },
+    "requested": {
+      "adminMfaMaxAge": 300,
+      "confirmationFloor": "none",
+      "confirmationDefault": "none",
+      "confirmationUserChoice": true,
+      "requireMfaForAllApprovals": false,
+      "autoAcceptDescriptionChanges": false
+    },
+    "freshMfa": true
+  },
+  "expected": {
+    "status": 422,
+    "error": "confirmation_floor_below_minimum",
+    "minimum": "destructive"
+  }
+}

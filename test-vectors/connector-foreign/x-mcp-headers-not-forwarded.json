@@ -1,0 +1,35 @@
+{
+  "description": "No X-MCP-* header and no other header of the gateway request is forwarded.",
+  "kind": "headers",
+  "input": {
+    "config": {
+      "auth": {
+        "mode": "service-account",
+        "header": {
+          "name": "X-Wiki-Token",
+          "template": "{credential}"
+        }
+      },
+      "discovery": {
+        "headerName": "Api-Key",
+        "headerValue": "test-header-value-0001"
+      }
+    },
+    "incoming": {
+      "Authorization": "Bearer <internal-jwt>",
+      "X-Gateway-Token": "x",
+      "X-MCP-Credential": "Bearer abc123",
+      "X-MCP-Credential-Type": "user-secret",
+      "X-Request-Id": "r1",
+      "Cookie": "a=b"
+    },
+    "kind": "call"
+  },
+  "expected": {
+    "headers": {
+      "Content-Type": "application/json",
+      "Accept": "application/json, text/event-stream",
+      "X-Wiki-Token": "abc123"
+    }
+  }
+}

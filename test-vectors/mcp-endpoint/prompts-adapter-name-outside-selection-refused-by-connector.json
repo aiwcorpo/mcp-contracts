@@ -1,0 +1,49 @@
+{
+  "description": "The connector checks the name against its selection prompts: a name outside it is -32602 with the same bytes, the gateway passes them on.",
+  "kind": "prompt-get",
+  "input": {
+    "name": "wiki__summarize_page",
+    "render": {
+      "result": {
+        "resultType": "complete",
+        "description": "Asks for a short summary of one page.",
+        "messages": []
+      }
+    },
+    "adapter": {
+      "serverAvailable": true,
+      "serverId": "mcp-wiki",
+      "localName": "summarize_page",
+      "approved": {
+        "definition": {
+          "description": "Asks for a short summary of one page."
+        }
+      },
+      "connector": {
+        "outsideSelection": true
+      },
+      "foreignResult": {
+        "messages": [
+          {
+            "role": "assistant",
+            "content": {
+              "type": "text",
+              "text": "Onboarding covers the first week."
+            }
+          }
+        ]
+      }
+    }
+  },
+  "expected": {
+    "outcome": "denied",
+    "error": {
+      "code": -32602,
+      "message": "Prompt not found",
+      "data": {
+        "name": "wiki__summarize_page"
+      }
+    },
+    "auditReason": "argument_invalid"
+  }
+}

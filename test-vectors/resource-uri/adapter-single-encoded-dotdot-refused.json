@@ -1,0 +1,11 @@
+{
+  "description": "%2e%2e at once.",
+  "kind": "adapter-value",
+  "input": {
+    "value": "%2e%2e"
+  },
+  "expected": {
+    "valid": false,
+    "reason": "dot_segment"
+  }
+}

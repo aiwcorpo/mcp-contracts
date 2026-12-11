@@ -55,7 +55,8 @@
       "ticketId": "SD-1042",
       "note": "costs $& more"
     },
-    "era": "modern"
+    "era": "modern",
+    "requestedName": "servicedesk__summarize_ticket"
   },
   "expected": {
     "result": {

@@ -1,0 +1,10 @@
+{
+  "description": "Private-Token is allowed.",
+  "input": {
+    "name": "Private-Token",
+    "use": "foreign-auth"
+  },
+  "expected": {
+    "allowed": true
+  }
+}

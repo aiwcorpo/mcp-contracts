@@ -51,7 +51,7 @@
           "$ref": "common.schema.json#/$defs/RequestId"
         },
         "prv": {
-          "description": "Revision of the policy data of the gateway (C7): a server that sees a revision newer than the one it holds refreshes its policy data at once. 0 means a gateway without policy data; receivers must not infer anything about policy from it (CC-068).",
+          "description": "Revision of the policy data of the gateway (C7): a server that sees a revision newer than the one it holds refreshes its policy data at once. 0 means a gateway without policy data; receivers must not infer anything about policy from it. With use connector-config the meaning depends on the purpose: the revision of the server configuration that the push carries, equal to the revision in its body.",
           "$ref": "common.schema.json#/$defs/PolicyRevision"
         },
         "iat": {
@@ -68,11 +68,12 @@
           "maxLength": 128
         },
         "use": {
-          "description": "Purpose of the token (CC-249). call: a request of the MCP endpoint of a server or of the credential broker (user variant, or the service variant for initialize, server/discover, tools/list, resources/list, resources/templates/list, ping and the broker GET /v1/systems). policy-data: the push of policy data to a server, POST /.well-known/mcp-policy-data (C14). A receiver refuses a token whose purpose is not the one of the endpoint, whatever else is valid, so that a token minted for one purpose cannot be used for another.",
+          "description": "Purpose of the token. call: a request of the MCP endpoint of a server or of the credential broker (user variant, or the service variant for initialize, server/discover, tools/list, resources/list, resources/templates/list, ping and the broker GET /v1/systems; the service variant of the list requests only outside a session). policy-data: the push of policy data to a server, POST /.well-known/mcp-policy-data (C14). connector-config: the push or the removal of the configuration of a foreign server at the connector, POST and DELETE /s/<serverId>/.well-known/mcp-connector-config, the service variant only. A receiver refuses a token whose purpose is not the one of the endpoint, whatever else is valid, so that a token minted for one purpose cannot be used for another.",
           "type": "string",
           "enum": [
             "call",
-            "policy-data"
+            "policy-data",
+            "connector-config"
           ]
         }
       }
@@ -91,7 +92,7 @@
       "unevaluatedProperties": false
     },
     "ServiceClaims": {
-      "description": "Gateway call without a user and without a session. Accepted only for initialize, server/discover, tools/list, resources/list, resources/templates/list, ping (use call) and POST /.well-known/mcp-policy-data (use policy-data) of a server, and GET /v1/systems of the broker (use call) (CC-069, CC-070, CC-249).",
+      "description": "Gateway call without a user and without a session. Accepted only for initialize, server/discover, tools/list, resources/list, resources/templates/list, ping (use call, outside a session) and POST /.well-known/mcp-policy-data (use policy-data) of a server, GET /v1/systems of the broker (use call) and POST and DELETE /s/<serverId>/.well-known/mcp-connector-config of the connector (use connector-config).",
       "allOf": [
         {
           "$ref": "#/$defs/Common"
@@ -172,8 +173,12 @@
           "$ref": "common.schema.json#/$defs/ToolName"
         },
         "resource": {
-          "description": "URI of the resource being read (CC-260). Present exactly for resources/read (and for the broker resolve that serves it) and equal to params.uri; absent for every other request. At most one of tool and resource. Prompts have no claim: the gateway renders them itself (CC-259).",
+          "description": "URI of the resource being read. Present exactly for resources/read (and for the broker resolve that serves it) and equal to params.uri; absent for every other request. At most one of tool, resource and prompt.",
           "$ref": "common.schema.json#/$defs/ResourceUri"
+        },
+        "prompt": {
+          "description": "Server-side name of the prompt being fetched, like tool. Present exactly for prompts/get to a receiver in connector mode and for the broker resolve that serves it, and equal to params.name there; absent for every other request. At most one of tool, resource and prompt. A native server rejects a token that carries prompt as invalid_claims: it never serves prompts/get (the gateway renders native prompts itself).",
+          "$ref": "common.schema.json#/$defs/PromptName"
         },
         "mfa": {
           "description": "Seconds since the last authentication at an MFA acr level. Absent means unknown.",
@@ -216,12 +221,33 @@
       },
       "allOf": [
         {
-          "not": {
-            "required": [
-              "tool",
-              "resource"
-            ]
-          }
+          "description": "At most one of tool, resource and prompt.",
+          "allOf": [
+            {
+              "not": {
+                "required": [
+                  "tool",
+                  "resource"
+                ]
+              }
+            },
+            {
+              "not": {
+                "required": [
+                  "tool",
+                  "prompt"
+                ]
+              }
+            },
+            {
+              "not": {
+                "required": [
+                  "resource",
+                  "prompt"
+                ]
+              }
+            }
+          ]
         },
         {
           "if": {

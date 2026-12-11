@@ -1,0 +1,11 @@
+{
+  "description": "A line break would split the header.",
+  "kind": "template",
+  "input": {
+    "template": "Bearer {credential}\r\nX: y"
+  },
+  "expected": {
+    "valid": false,
+    "reason": "header_template_invalid"
+  }
+}

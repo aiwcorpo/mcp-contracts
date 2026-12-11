@@ -1,0 +1,19 @@
+{
+  "description": "The file binds the value to the foreignUrl and the headerName of the request.",
+  "input": {
+    "kind": "discovery",
+    "file": {
+      "kind": "discovery",
+      "foreignUrl": "https://wiki.corp.local/mcp",
+      "headerName": "Api-Key",
+      "headerValue": "test-header-value-0001"
+    },
+    "request": {
+      "foreignUrl": "https://wiki.corp.local/mcp",
+      "headerName": "Api-Key"
+    }
+  },
+  "expected": {
+    "ok": true
+  }
+}

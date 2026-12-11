@@ -1,0 +1,14 @@
+{
+  "description": "refreshServer pushes the configuration (the connector rebuilds the catalog) and then pulls the manifest.",
+  "kind": "op",
+  "input": {
+    "op": "refresh",
+    "kind": "foreign"
+  },
+  "expected": {
+    "calls": [
+      "push config",
+      "pull manifest"
+    ]
+  }
+}

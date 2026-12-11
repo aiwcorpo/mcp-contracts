@@ -1,0 +1,21 @@
+{
+  "description": "A read is refused with the same -32602 bytes as every other refusal.",
+  "kind": "decision",
+  "input": {
+    "pty": "agent",
+    "mode": "none",
+    "event": "resources/read",
+    "uri": "wiki+file:///pages/1"
+  },
+  "expected": {
+    "allowed": false,
+    "error": {
+      "code": -32602,
+      "message": "Resource not found",
+      "data": {
+        "uri": "wiki+file:///pages/1"
+      }
+    },
+    "auditReason": "principal_not_eligible"
+  }
+}

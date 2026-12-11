@@ -1,0 +1,11 @@
+{
+  "description": "A normal address fits.",
+  "kind": "startup",
+  "input": {
+    "connectorUrl": "https://connector.platform.local:8443"
+  },
+  "expected": {
+    "start": true,
+    "length": null
+  }
+}

@@ -1,0 +1,29 @@
+{
+  "description": "resource (RFC 8707) next to audience.",
+  "input": {
+    "audience": "wiki-api",
+    "resource": "https://wiki.corp.local/api"
+  },
+  "expected": [
+    [
+      "grant_type",
+      "urn:ietf:params:oauth:grant-type:token-exchange"
+    ],
+    [
+      "subject_token",
+      "<subject-token>"
+    ],
+    [
+      "subject_token_type",
+      "urn:ietf:params:oauth:token-type:access_token"
+    ],
+    [
+      "audience",
+      "wiki-api"
+    ],
+    [
+      "resource",
+      "https://wiki.corp.local/api"
+    ]
+  ]
+}

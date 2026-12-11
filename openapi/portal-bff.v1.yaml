@@ -1120,6 +1120,110 @@ paths:
                     error: not_requestable
         '503':
           $ref: '#/components/responses/UpstreamUnavailable'
+  /api/v1/me/confirmation-level:
+    get:
+      tags: [me]
+      operationId: getMyConfirmationLevel
+      summary: The confirmation policy of the installation and the level of the current user (C5 getConfirmationLevel).
+      description: |
+        Since 9.0.0. The BFF passes the answer of the gateway on; the portal shows the switch only when `userChoice` is true and
+        offers only levels from `floor` up.
+      security:
+        - session: []
+      responses:
+        '200':
+          description: The policy and the level of the user.
+          headers:
+            X-Request-Id:
+              $ref: '#/components/headers/RequestId'
+          content:
+            application/json:
+              schema:
+                $ref: 'gateway-admin.v1.yaml#/components/schemas/ConfirmationLevelView'
+              examples:
+                cloud:
+                  value:
+                    floor: destructive
+                    default: destructive
+                    userChoice: true
+                    userLevel: null
+                    effectiveLevel: destructive
+        '401':
+          $ref: '#/components/responses/Unauthenticated'
+        "503":
+          $ref: "#/components/responses/UpstreamUnavailable"
+    put:
+      tags: [me]
+      operationId: putMyConfirmationLevel
+      summary: Set the level of the current user (C5 putConfirmationLevel).
+      description: |
+        Raising needs nothing. Lowering without a fresh MFA answers `401 step_up_required` with `stepUpUrl`; the portal then runs
+        the step-up login and sends the request again; the gateway checks it too. `409` and `422` are passed on from the gateway.
+      security:
+        - session: []
+          csrf: []
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: 'gateway-admin.v1.yaml#/components/schemas/ConfirmationLevelRequest'
+            examples:
+              raise:
+                value:
+                  level: writes
+      responses:
+        '200':
+          description: Stored.
+          headers:
+            X-Request-Id:
+              $ref: '#/components/headers/RequestId'
+          content:
+            application/json:
+              schema:
+                $ref: 'gateway-admin.v1.yaml#/components/schemas/ConfirmationLevelView'
+              examples:
+                raised:
+                  value:
+                    floor: destructive
+                    default: destructive
+                    userChoice: true
+                    userLevel: writes
+                    effectiveLevel: writes
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '401':
+          $ref: '#/components/responses/StepUpOrUnauthenticated'
+        '403':
+          $ref: '#/components/responses/CsrfInvalid'
+        '409':
+          description: The installation does not let users choose.
+          headers:
+            X-Request-Id:
+              $ref: '#/components/headers/RequestId'
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+              examples:
+                fixed:
+                  value:
+                    error: confirmation_level_fixed
+        '422':
+          description: Below the floor.
+          headers:
+            X-Request-Id:
+              $ref: '#/components/headers/RequestId'
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+              examples:
+                below:
+                  value:
+                    error: confirmation_level_below_floor
+        "503":
+          $ref: "#/components/responses/UpstreamUnavailable"
   /api/v1/me/mcp-endpoint:
     get:
       tags: [mcp-endpoint]
@@ -1655,7 +1759,7 @@ paths:
           headers:
             X-Request-Id:
               $ref: '#/components/headers/RequestId'
-          description: No valid session, or acceptRiskLowering true without a fresh MFA (step_up_required with stepUpUrl, the return path is the admin page, CC-167).
+          description: 'No valid session, or a fresh MFA is missing (step_up_required with stepUpUrl, the return path is the admin page): acceptRiskLowering true, the classification of a tool of a foreign server, or any approval while requireMfaForAllApprovals is on.'
           content:
             application/json:
               schema:
@@ -1777,7 +1881,7 @@ paths:
       operationId: createAdminServer
       summary: "Add a server by its address (proxy to C5): the gateway probes it and pulls its manifest; no tools until connection, policies and tools are approved."
       description: |
-        The body is the address (`internalUrl`) and, optionally, `allowPlainHttp`, `credential` and `expectedSystem`; nothing else, because the gateway reads the rest from the server (CC-249). Needs a fresh MFA
+        The body is the address (`internalUrl`) and, optionally, `allowPlainHttp`, `credential`, `expectedSystem` and, since package 3, `wellKnownLocation`, `jwtHeader` and `intermediary` (the portal warns that the credentials of users pass the intermediary when the server needs a credential); nothing else, because the gateway reads the rest from the server. A manifest with `source: adapter` is refused (`manifestReason: adapter_requires_foreign_registration`): see `createAdminForeignServer`. Needs a fresh MFA
         (`step_up_required` otherwise); the gateway checks it too. The answer is the server in `status: pending_approval` with a `pendingConnection` that the portal shows on the card (tls mode proposed,
         fingerprint, subject, issuer, SANs, expiry; a warning for `plain`). The refusals are `422` with the reasons `address_refused`, `plain_http_not_allowed`, `tls_handshake_failed`,
         `manifest_unreachable`, `manifest_invalid`, `system_mismatch`, `system_reserved` and `namespace_conflict`, and `409 server_exists`. `expectedSystem` is the system the administrator expects; when the manifest claims another one the gateway refuses with `system_mismatch`.
@@ -1968,7 +2072,7 @@ paths:
       summary: "Change the connection settings of a server (proxy to C5; enabled false takes it out of service)."
       description: |
         Every change needs a fresh MFA (`auth_time` within 300 s and `acr` or `amr` proving MFA; `step_up_required` otherwise) except a body that only sets `enabled: false`; the gateway checks it too.
-        `internalUrl`, `allowPlainHttp` and `adapter` cannot be changed; a new certificate at the same address is approved with `approveAdminServerConnection`.
+        `internalUrl`, `allowPlainHttp`, `adapter` and `wellKnownLocation` cannot be changed; a new certificate at the same address is approved with `approveAdminServerConnection`. `jwtHeader` and `intermediary` can be changed (`null` removes `intermediary`) and need the fresh MFA. For a server of kind `foreign` only `enabled` is accepted here (`422`, reason `foreign_server_managed`); use `updateAdminForeignServer`.
       security:
         - session: []
           csrf: []
@@ -2074,6 +2178,270 @@ paths:
           $ref: '#/components/responses/Forbidden'
         '404':
           $ref: '#/components/responses/NotFound'
+        "503":
+          $ref: "#/components/responses/UpstreamUnavailable"
+  /api/v1/admin/foreign-servers:
+    post:
+      tags: [admin]
+      operationId: createAdminForeignServer
+      summary: "Add a foreign server that the connector serves (proxy to C5): the only place where a foreign server is registered."
+      description: |
+        Mirror of `createForeignServer` of C5, the same body, the same refusals and the same order of checks; the BFF adds `503`. Needs a fresh MFA (`401 step_up_required` otherwise, as `createAdminServer`).
+        The portal says on the approval screen that the permissions for a foreign server are at the level of the tool and the group, not of a resource (D25), and warns that with the mode `service-account` one account serves everyone who passes Cedar and the foreign server cannot tell users apart, and that `http` with a mode that carries a credential sends it in clear text.
+      security:
+        - session: []
+          csrf: []
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: 'gateway-admin.v1.yaml#/components/schemas/ForeignServerAddRequest'
+            examples:
+              wiki:
+                value:
+                    system: wiki
+                    foreignUrl: https://wiki.corp.local/mcp
+                    auth:
+                      mode: user-secret
+                      header:
+                        name: Authorization
+                        template: 'Bearer {credential}'
+      responses:
+        '201':
+          headers:
+            X-Request-Id:
+              $ref: '#/components/headers/RequestId'
+            ETag:
+              $ref: '#/components/headers/DocumentETag'
+          description: Added, waiting for the approval of the connection, the entries and their classification.
+          content:
+            application/json:
+              schema:
+                $ref: 'gateway-admin.v1.yaml#/components/schemas/ServerConfig'
+              examples:
+                wiki:
+                  value:
+                      serverId: mcp-wiki
+                      system: wiki
+                      internalUrl: https://connector.platform.local:8443/s/mcp-wiki/mcp
+                      allowPlainHttp: false
+                      credential:
+                        required: true
+                        acceptedTypes: [user-secret]
+                        type: user-secret
+                      enabled: true
+                      adapter: true
+                      status: pending_approval
+                      lastCheckedAt: '2026-11-27T09:30:00Z'
+                      lastError: null
+                      connection: null
+                      pendingConnection:
+                        tlsMode: ca
+                        fingerprint: sha256:3b556e5421d66b7508742a96b309dc4c404075d02797d8fe5b38d76d1c870d14
+                        subject: CN=wiki.corp.local
+                        issuer: CN=Corp Issuing CA 2
+                        sans: [wiki.corp.local]
+                        notAfter: '2027-03-01T12:00:00Z'
+                        validatesAsCa: true
+                        reason: first_connection
+                        detectedAt: '2026-11-27T09:30:00Z'
+                      wellKnownLocation: path
+                      kind: foreign
+                      foreign:
+                        foreignUrl: https://wiki.corp.local/mcp
+                        allowPlainHttp: false
+                        authMode: user-secret
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '401':
+          $ref: '#/components/responses/StepUpOrUnauthenticated'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '409':
+          headers:
+            X-Request-Id:
+              $ref: '#/components/headers/RequestId'
+          description: A server with this serverId exists.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+              examples:
+                exists:
+                  value:
+                      error: server_exists
+        '422':
+          headers:
+            X-Request-Id:
+              $ref: '#/components/headers/RequestId'
+          description: Rejected; the body says why.
+          content:
+            application/json:
+              schema:
+                $ref: 'gateway-admin.v1.yaml#/components/schemas/ServerRejected'
+              examples:
+                connector_not_configured:
+                  value:
+                      error: server_rejected
+                      reason: connector_not_configured
+                      message: the gateway has no MCP_CONNECTOR_URL
+                config_rejected:
+                  value:
+                      error: server_rejected
+                      reason: config_rejected
+                      connectorReason: limits_over_budget
+                credential_mode_not_configured:
+                  value:
+                      error: server_rejected
+                      reason: credential_mode_not_configured
+                      message: the system wiki does not support user-secret in the broker
+        "503":
+          $ref: "#/components/responses/UpstreamUnavailable"
+  /api/v1/admin/foreign-servers/{serverId}:
+    parameters:
+      - $ref: '#/components/parameters/ServerId'
+    get:
+      tags: [admin]
+      operationId: getAdminForeignServer
+      summary: "One foreign server (proxy to C5); 404 for a server of another kind."
+      security:
+        - session: []
+      responses:
+        '200':
+          headers:
+            X-Request-Id:
+              $ref: '#/components/headers/RequestId'
+            ETag:
+              $ref: '#/components/headers/DocumentETag'
+          description: The foreign server; the value of `discovery` is never shown.
+          content:
+            application/json:
+              schema:
+                $ref: 'gateway-admin.v1.yaml#/components/schemas/ForeignServerView'
+              examples:
+                wiki:
+                  value:
+                      serverId: mcp-wiki
+                      system: wiki
+                      foreignUrl: https://wiki.corp.local/mcp
+                      allowPlainHttp: false
+                      enabled: true
+                      auth:
+                        mode: user-secret
+                        header:
+                          name: Authorization
+                          template: 'Bearer {credential}'
+                      tools:
+                        stripPrefix: wiki_
+                      resources: {}
+                      resourceTemplates: {}
+                      prompts: {}
+                      schemaLimits: {}
+                      limits: {}
+                      configId: 3f0c2a9e-4d4b-4c51-9a53-1e0f0c7d2b11
+                      configRevision: 1795771800000
+                      lastPushAt: '2026-11-27T09:30:00Z'
+                      foreign: null
+                      catalog: null
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '401':
+          $ref: '#/components/responses/Unauthenticated'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '404':
+          $ref: '#/components/responses/NotFound'
+        "503":
+          $ref: "#/components/responses/UpstreamUnavailable"
+    patch:
+      tags: [admin]
+      operationId: updateAdminForeignServer
+      summary: "Change a foreign server (proxy to C5)."
+      description: |
+        Mirror of `updateForeignServer` of C5: fresh MFA and `If-Match`; `system`, `foreignUrl` and `allowPlainHttp` cannot be changed; turning `noneAgentsAllowed` on needs a fresh MFA whatever else the body holds.
+      security:
+        - session: []
+          csrf: []
+      parameters:
+        - $ref: '#/components/parameters/IfMatch'
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: 'gateway-admin.v1.yaml#/components/schemas/ForeignServerPatch'
+            examples:
+              include:
+                value:
+                    tools:
+                      include: [search_pages]
+                      stripPrefix: wiki_
+      responses:
+        '200':
+          headers:
+            X-Request-Id:
+              $ref: '#/components/headers/RequestId'
+            ETag:
+              $ref: '#/components/headers/DocumentETag'
+          description: The foreign server after the change.
+          content:
+            application/json:
+              schema:
+                $ref: 'gateway-admin.v1.yaml#/components/schemas/ForeignServerView'
+              examples:
+                wiki:
+                  value:
+                      serverId: mcp-wiki
+                      system: wiki
+                      foreignUrl: https://wiki.corp.local/mcp
+                      allowPlainHttp: false
+                      enabled: true
+                      auth:
+                        mode: user-secret
+                        header:
+                          name: Authorization
+                          template: 'Bearer {credential}'
+                      tools:
+                        include: [search_pages]
+                        stripPrefix: wiki_
+                      resources: {}
+                      resourceTemplates: {}
+                      prompts: {}
+                      schemaLimits: {}
+                      limits: {}
+                      configId: 3f0c2a9e-4d4b-4c51-9a53-1e0f0c7d2b11
+                      configRevision: 1795771800001
+                      lastPushAt: '2026-11-27T09:31:00Z'
+                      foreign: null
+                      catalog: null
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '401':
+          $ref: '#/components/responses/StepUpOrUnauthenticated'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '404':
+          $ref: '#/components/responses/NotFound'
+        '412':
+          $ref: '#/components/responses/PreconditionFailed'
+        '422':
+          headers:
+            X-Request-Id:
+              $ref: '#/components/headers/RequestId'
+          description: Rejected; the body says why.
+          content:
+            application/json:
+              schema:
+                $ref: 'gateway-admin.v1.yaml#/components/schemas/ServerRejected'
+              examples:
+                variable_pattern_refused:
+                  value:
+                      error: server_rejected
+                      reason: variable_pattern_refused
+                      message: the pattern of the variable path matches ..
+        '428':
+          $ref: '#/components/responses/PreconditionRequired'
         "503":
           $ref: "#/components/responses/UpstreamUnavailable"
   /api/v1/admin/servers/{serverId}/connection/approve:
@@ -2379,6 +2747,256 @@ paths:
                 required:
                   value:
                       error: precondition_required
+        "503":
+          $ref: "#/components/responses/UpstreamUnavailable"
+  /api/v1/admin/settings/security:
+    get:
+      tags: [admin]
+      operationId: getAdminSecuritySettings
+      summary: Security settings of the installation and their bounds (proxy to C5 getSecuritySettings).
+      description: |
+        Since 9.0.0. The portal builds its form from `bounds` (the range of the window of the fresh MFA, the lowest floor, whether the choice of the user and the
+        automatic acceptance may be turned on) and hard-codes none of them; a setting the bounds close is shown read only. With `adminMfaOff` present the portal says that
+        the freshness check is off on this installation. Group `mcp-platform-admin`.
+      security:
+        - session: []
+      responses:
+        '200':
+          description: The document and its bounds; the ETag goes to the next write as `If-Match`.
+          headers:
+            X-Request-Id:
+              $ref: '#/components/headers/RequestId'
+            ETag:
+              $ref: '#/components/headers/DocumentETag'
+            Cache-Control:
+              $ref: '#/components/headers/NoStore'
+          content:
+            application/json:
+              schema:
+                $ref: 'gateway-admin.v1.yaml#/components/schemas/SecuritySettingsView'
+              examples:
+                cloud:
+                  value:
+                    adminMfaMaxAge: 300
+                    confirmationFloor: destructive
+                    confirmationDefault: destructive
+                    confirmationUserChoice: true
+                    requireMfaForAllApprovals: false
+                    autoAcceptDescriptionChanges: false
+                    bounds:
+                      adminMfaMaxAge:
+                        min: 300
+                        max: 900
+                      confirmationFloorMinimum: destructive
+                      confirmationUserChoiceAllowed: true
+                      autoAcceptDescriptionChangesAllowed: true
+        '401':
+          $ref: '#/components/responses/Unauthenticated'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        "503":
+          $ref: "#/components/responses/UpstreamUnavailable"
+    put:
+      tags: [admin]
+      operationId: putAdminSecuritySettings
+      summary: Replace the security settings (proxy to C5 putSecuritySettings; If-Match is the ETag of the document that was edited).
+      description: |
+        A document that loosens anything (a larger window, a lower floor or default, the choice of the user or the automatic acceptance turned on, the fresh MFA for all
+        approvals turned off) needs a fresh MFA: without it `401 step_up_required` with `stepUpUrl`, the portal runs the step-up login and sends the request again; the gateway checks it too.
+        Tightening needs none. `422` is passed on from the gateway with its body. The portal warns before it turns the automatic acceptance on: tool descriptions are read by the model.
+      security:
+        - session: []
+          csrf: []
+      parameters:
+        - $ref: '#/components/parameters/IfMatch'
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: 'gateway-admin.v1.yaml#/components/schemas/SecuritySettings'
+            examples:
+              require_mfa:
+                value:
+                  adminMfaMaxAge: 300
+                  confirmationFloor: destructive
+                  confirmationDefault: destructive
+                  confirmationUserChoice: true
+                  requireMfaForAllApprovals: true
+                  autoAcceptDescriptionChanges: false
+      responses:
+        '200':
+          description: Stored (or unchanged); the body is the document as `getAdminSecuritySettings` shows it.
+          headers:
+            X-Request-Id:
+              $ref: '#/components/headers/RequestId'
+            ETag:
+              $ref: '#/components/headers/DocumentETag'
+            Cache-Control:
+              $ref: '#/components/headers/NoStore'
+          content:
+            application/json:
+              schema:
+                $ref: 'gateway-admin.v1.yaml#/components/schemas/SecuritySettingsView'
+              examples:
+                require_mfa:
+                  value:
+                    adminMfaMaxAge: 300
+                    confirmationFloor: destructive
+                    confirmationDefault: destructive
+                    confirmationUserChoice: true
+                    requireMfaForAllApprovals: true
+                    autoAcceptDescriptionChanges: false
+                    bounds:
+                      adminMfaMaxAge:
+                        min: 300
+                        max: 900
+                      confirmationFloorMinimum: destructive
+                      confirmationUserChoiceAllowed: true
+                      autoAcceptDescriptionChangesAllowed: true
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '401':
+          $ref: '#/components/responses/StepUpOrUnauthenticated'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '412':
+          headers:
+            X-Request-Id:
+              $ref: '#/components/headers/RequestId'
+          description: If-Match is not the ETag of the stored document; read it again.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+              examples:
+                stale:
+                  value:
+                    error: precondition_failed
+        '422':
+          headers:
+            X-Request-Id:
+              $ref: '#/components/headers/RequestId'
+          description: A value is outside the bounds that apply now.
+          content:
+            application/json:
+              schema:
+                oneOf:
+                  - $ref: '../schemas/common.schema.json#/$defs/ConfirmationFloorBelowMinimum'
+                  - $ref: 'gateway-admin.v1.yaml#/components/schemas/SecuritySettingsRejected'
+              examples:
+                window:
+                  value:
+                    error: admin_mfa_max_age_out_of_range
+                    min: 300
+                    max: 900
+        '428':
+          headers:
+            X-Request-Id:
+              $ref: '#/components/headers/RequestId'
+          description: If-Match is missing.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+              examples:
+                required:
+                  value:
+                    error: precondition_required
+        "503":
+          $ref: "#/components/responses/UpstreamUnavailable"
+  /api/v1/admin/registry/servers/{serverId}/tools/{tool}/always-confirm:
+    parameters:
+      - $ref: '#/components/parameters/ServerId'
+      - $ref: '#/components/parameters/Tool'
+    put:
+      tags: [admin]
+      operationId: putAdminToolAlwaysConfirm
+      summary: Mark a tool to always need a confirmation code (proxy to C5 putToolAlwaysConfirm).
+      description: Only for a tool whose approved risk is UPDATE or DESTRUCTIVE (`422 always_confirm_not_applicable` or `tool_not_approved` otherwise); no fresh MFA, because it tightens.
+      security:
+        - session: []
+          csrf: []
+      responses:
+        '204':
+          headers:
+            X-Request-Id:
+              $ref: '#/components/headers/RequestId'
+          description: The mark is set.
+        '401':
+          $ref: '#/components/responses/Unauthenticated'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '404':
+          $ref: '#/components/responses/NotFound'
+        '422':
+          headers:
+            X-Request-Id:
+              $ref: '#/components/headers/RequestId'
+          description: The tool is READ_ONLY or has no approved entry.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+              examples:
+                read_only:
+                  value:
+                    error: always_confirm_not_applicable
+        "503":
+          $ref: "#/components/responses/UpstreamUnavailable"
+    delete:
+      tags: [admin]
+      operationId: deleteAdminToolAlwaysConfirm
+      summary: Remove the mark of a tool (proxy to C5 deleteToolAlwaysConfirm).
+      description: Needs a fresh MFA of the administrator because it loosens (`401 step_up_required` with `stepUpUrl`). Idempotent; works also for a tool that left the registry when its mark is still set (`404` only without a mark and without a tool).
+      security:
+        - session: []
+          csrf: []
+      responses:
+        '204':
+          headers:
+            X-Request-Id:
+              $ref: '#/components/headers/RequestId'
+          description: The mark is gone.
+        '401':
+          $ref: '#/components/responses/StepUpOrUnauthenticated'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '404':
+          $ref: '#/components/responses/NotFound'
+        "503":
+          $ref: "#/components/responses/UpstreamUnavailable"
+  /api/v1/admin/always-confirm:
+    get:
+      tags: [admin]
+      operationId: listAdminAlwaysConfirm
+      summary: Every tool marked to always need a confirmation code (proxy to C5 listAlwaysConfirm).
+      description: 'Includes the marks of tools that left the registry, so that the portal can offer to remove them (`registered: false`).'
+      security:
+        - session: []
+      responses:
+        '200':
+          headers:
+            X-Request-Id:
+              $ref: '#/components/headers/RequestId'
+          description: The marks, in server and tool order.
+          content:
+            application/json:
+              schema:
+                $ref: 'gateway-admin.v1.yaml#/components/schemas/AlwaysConfirmList'
+              examples:
+                one_gone:
+                  value:
+                    marks:
+                      - serverId: mcp-jira
+                        tool: update_issue
+                      - serverId: mcp-wiki
+                        tool: create_page
+                        registered: false
+        '401':
+          $ref: '#/components/responses/Unauthenticated'
+        '403':
+          $ref: '#/components/responses/Forbidden'
         "503":
           $ref: "#/components/responses/UpstreamUnavailable"
   /api/v1/admin/policy/overrides:
@@ -3277,7 +3895,7 @@ paths:
       tags: [admin]
       operationId: approveAdminResource
       summary: Approve a pending resource definition (proxy to C5, CC-265).
-      description: The body is `definitionHash` only; `risk`, `action` and `acceptRiskLowering` are `422 classification_not_allowed`. No fresh MFA, as for a plain approval of a tool.
+      description: The body is `definitionHash` only; `risk`, `action` and `acceptRiskLowering` are `422 classification_not_allowed`. No fresh MFA, as for a plain approval of a tool, unless `requireMfaForAllApprovals` is on (`401 step_up_required` with `stepUpUrl`).
       security:
         - session: []
           csrf: []
@@ -3300,7 +3918,7 @@ paths:
         '400':
           $ref: '#/components/responses/BadRequest'
         '401':
-          $ref: '#/components/responses/Unauthenticated'
+          $ref: '#/components/responses/StepUpOrUnauthenticated'
         '403':
           $ref: '#/components/responses/Forbidden'
         '404':
@@ -3387,7 +4005,7 @@ paths:
       tags: [admin]
       operationId: approveAdminResourceTemplate
       summary: Approve a pending resource template definition (proxy to C5, CC-265).
-      description: The body is `definitionHash` only; `risk`, `action` and `acceptRiskLowering` are `422 classification_not_allowed`. No fresh MFA, as for a plain approval of a tool.
+      description: The body is `definitionHash` only; `risk`, `action` and `acceptRiskLowering` are `422 classification_not_allowed`. No fresh MFA, as for a plain approval of a tool, unless `requireMfaForAllApprovals` is on (`401 step_up_required` with `stepUpUrl`).
       security:
         - session: []
           csrf: []
@@ -3410,7 +4028,7 @@ paths:
         '400':
           $ref: '#/components/responses/BadRequest'
         '401':
-          $ref: '#/components/responses/Unauthenticated'
+          $ref: '#/components/responses/StepUpOrUnauthenticated'
         '403':
           $ref: '#/components/responses/Forbidden'
         '404':
@@ -3502,7 +4120,7 @@ paths:
       tags: [admin]
       operationId: approveAdminPrompt
       summary: Approve a pending prompt definition (proxy to C5, CC-265).
-      description: The body is `definitionHash` only; `risk`, `action` and `acceptRiskLowering` are `422 classification_not_allowed`. No fresh MFA, as for a plain approval of a tool.
+      description: The body is `definitionHash` only; `risk`, `action` and `acceptRiskLowering` are `422 classification_not_allowed`. No fresh MFA, as for a plain approval of a tool, unless `requireMfaForAllApprovals` is on (`401 step_up_required` with `stepUpUrl`).
       security:
         - session: []
           csrf: []
@@ -3525,7 +4143,7 @@ paths:
         '400':
           $ref: '#/components/responses/BadRequest'
         '401':
-          $ref: '#/components/responses/Unauthenticated'
+          $ref: '#/components/responses/StepUpOrUnauthenticated'
         '403':
           $ref: '#/components/responses/Forbidden'
         '404':

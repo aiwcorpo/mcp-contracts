@@ -1,0 +1,53 @@
+{
+  "description": "Two names equal after stripPrefix: both are left out, whatever the order (adapter 2.x left out only the second).",
+  "input": {
+    "lists": {
+      "tools": [
+        {
+          "name": "wiki_search",
+          "inputSchema": {
+            "type": "object",
+            "properties": {
+              "query": {
+                "type": "string"
+              }
+            }
+          }
+        },
+        {
+          "name": "search",
+          "inputSchema": {
+            "type": "object",
+            "properties": {
+              "query": {
+                "type": "string"
+              }
+            }
+          }
+        }
+      ]
+    },
+    "config": {
+      "tools": {
+        "stripPrefix": "wiki_"
+      },
+      "resources": {},
+      "resourceTemplates": {},
+      "prompts": {},
+      "schemaLimits": {}
+    }
+  },
+  "expected": {
+    "entries": {
+      "tools": [],
+      "resources": [],
+      "resourceTemplates": [],
+      "prompts": []
+    },
+    "skipped": 2,
+    "skippedNames": [
+      "wiki_search",
+      "search"
+    ]
+  }
+}

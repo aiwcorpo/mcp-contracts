@@ -1,0 +1,11 @@
+{
+  "description": "After 10 s a fetch is allowed.",
+  "kind": "plan",
+  "input": {
+    "cached": null,
+    "secondsSinceFailure": 10
+  },
+  "expected": {
+    "action": "fetch"
+  }
+}

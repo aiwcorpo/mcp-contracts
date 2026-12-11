@@ -1,0 +1,12 @@
+{
+  "description": "DESTRUCTIVE may be marked.",
+  "kind": "mark",
+  "input": {
+    "operation": "put",
+    "risk": "DESTRUCTIVE"
+  },
+  "expected": {
+    "status": 204,
+    "auditReason": "always_confirm_set"
+  }
+}

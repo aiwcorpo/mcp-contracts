@@ -1,0 +1,38 @@
+{
+  "description": "Prompt of a foreign server: the kind adapterPrompt, the definition and argumentRules; there are no messages in the hash.",
+  "input": {
+    "kind": "adapterPrompt",
+    "definition": {
+      "name": "summarize_page",
+      "title": "Summarize page",
+      "description": "Asks for a short summary of one page.",
+      "arguments": [
+        {
+          "name": "title",
+          "description": "Title of the page",
+          "required": true
+        }
+      ]
+    },
+    "entry": {
+      "argumentRules": [
+        {
+          "name": "title",
+          "maxLength": 256,
+          "pattern": "^[^<>{}]{1,256}$"
+        }
+      ]
+    },
+    "server": {
+      "system": "wiki",
+      "credential": {
+        "required": true,
+        "acceptedTypes": [
+          "user-secret"
+        ]
+      }
+    }
+  },
+  "canonical": "{\"argumentRules\":[{\"maxLength\":256,\"name\":\"title\",\"pattern\":\"^[^<>{}]{1,256}$\"}],\"arguments\":[{\"description\":\"Title of the page\",\"name\":\"title\",\"required\":true}],\"credential\":{\"acceptedTypes\":[\"user-secret\"],\"required\":true},\"description\":\"Asks for a short summary of one page.\",\"kind\":\"adapterPrompt\",\"name\":\"summarize_page\",\"system\":\"wiki\",\"title\":\"Summarize page\"}",
+  "expected": "sha256:fa200d5ab250703a5942c4d8da6ec4fa0f1c98a511a6ec54ec09a75bbb484f95"
+}

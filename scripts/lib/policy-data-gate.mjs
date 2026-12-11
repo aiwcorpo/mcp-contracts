@@ -6,8 +6,9 @@
 // A server that is behind answers 409 policy_data_stale before it does anything else with the request, which tells the gateway to push
 // and repeat the call once. Every other refusal is the unavailable error of the server (C10 upstream_unavailable), never access_denied,
 // and never an evaluation with older data.
-export function policyDataGate({ ownHash, held, prv, method = 'tools/call' }) {
-  // CC-259: the gate covers tools/call and resources/read. prompts/get never reaches a server (the gateway renders it), and the lists
+export function policyDataGate({ ownHash, held, prv, method = 'tools/call', receiverMode = 'native', configHeld = true, azp, pty = null }) {
+  if (receiverMode === 'connector' || receiverMode === 'adapter') return multiServerGate({ held, prv, method, receiverMode, configHeld, azp, pty });
+  // The gate covers tools/call and resources/read. prompts/get never reaches a native server (the gateway renders it), and the lists
   // are not evaluated against policy data by the server.
   if (method !== 'tools/call' && method !== 'resources/read') return { decision: 'continue' };
   if (held === null || (prv !== null && prv > held.revision)) {
@@ -63,4 +64,28 @@ export function pushBodyCheck({ prv, bodyRevision }) {
 export function ackOutcome({ pushed, ack }) {
   if (ack.accepted) return { outcome: 'in_sync' };
   return ack.revision > pushed ? { outcome: 'failed', reason: 'server_holds_newer_revision' } : { outcome: 'in_sync' };
+}
+
+/**
+ * The gate of a receiver that has no policies of its own: the connector, and the sidecar of an adapter on the starter of 9.0.0. The connector covers tools/call,
+ * resources/read and prompts/get (it serves the prompts of the foreign server it fronts), the sidecar tools/call. Order: (1) a configuration is held, otherwise
+ * 409 config_missing (connector only); (2) the policy data is held and prv is not above its revision, otherwise 409 policy_data_stale; there is no approved hash, so the policy
+ * steps (policies_not_approved, policies_differ, overrides_invalid) do not apply and the overrides are ignored; (3) the check of the client before any work: azp of a token
+ * without pty only from allowedClients, with pty agent or delegated only from allowedAgentClients. The refusal of (3) looks like the one of a native server:
+ * access_denied for a tool, -32602 with the bytes of a native server for a read and a prompt, audit reason policy_forbid. Every receiver of C2 that serves these methods does (3).
+ */
+function multiServerGate({ held, prv, method, receiverMode, configHeld, azp, pty }) {
+  const covered = receiverMode === 'connector' ? ['tools/call', 'resources/read', 'prompts/get'] : ['tools/call'];
+  if (!covered.includes(method)) return { decision: 'continue' };
+  if (receiverMode === 'connector' && !configHeld) return { decision: 'deny', errorCode: 'config_missing', reason: 'config_missing', httpStatus: 409, gatewayAction: 'push_config_and_retry_once' };
+  if (held === null || (prv !== null && prv > held.revision)) {
+    return { decision: 'deny', errorCode: 'policy_data_stale', reason: 'policy_data_stale', httpStatus: 409, gatewayAction: 'push_and_retry_once' };
+  }
+  const list = pty === null ? held.allowedClients : held.allowedAgentClients ?? [];
+  if (!list.includes(azp)) {
+    return method === 'tools/call'
+      ? { decision: 'deny', errorCode: 'access_denied', reason: 'policy_forbid', gatewayAction: 'none' }
+      : { decision: 'deny', jsonRpcCode: -32602, reason: 'policy_forbid', gatewayAction: 'none' };
+  }
+  return { decision: 'continue' };
 }

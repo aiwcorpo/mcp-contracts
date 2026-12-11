@@ -1,0 +1,25 @@
+{
+  "description": "A read from a client outside the list: -32602 with the bytes of a native server (the answer of a native server).",
+  "input": {
+    "held": {
+      "revision": 40,
+      "allowedClients": [
+        "claude-code"
+      ],
+      "allowedAgentClients": [
+        "agent-reports"
+      ],
+      "overridesValid": false
+    },
+    "prv": 40,
+    "method": "resources/read",
+    "receiverMode": "connector",
+    "azp": "other-client"
+  },
+  "expected": {
+    "decision": "deny",
+    "jsonRpcCode": -32602,
+    "reason": "policy_forbid",
+    "gatewayAction": "none"
+  }
+}

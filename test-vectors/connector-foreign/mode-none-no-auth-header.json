@@ -1,0 +1,21 @@
+{
+  "description": "No credential header in the mode none.",
+  "kind": "headers",
+  "input": {
+    "config": {
+      "auth": {
+        "mode": "none"
+      }
+    },
+    "incoming": {
+      "Authorization": "Bearer <internal-jwt>"
+    },
+    "kind": "call"
+  },
+  "expected": {
+    "headers": {
+      "Content-Type": "application/json",
+      "Accept": "application/json, text/event-stream"
+    }
+  }
+}

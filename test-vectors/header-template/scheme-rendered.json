@@ -1,0 +1,12 @@
+{
+  "description": "The scheme of the credential is used.",
+  "kind": "render",
+  "input": {
+    "template": "{scheme} {credential}",
+    "credential": "abc123",
+    "scheme": "Basic"
+  },
+  "expected": {
+    "value": "Basic abc123"
+  }
+}

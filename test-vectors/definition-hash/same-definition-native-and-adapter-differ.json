@@ -1,0 +1,45 @@
+{
+  "description": "The same definition and rules under the kind prompt and under adapterPrompt hash differently: a native and a foreign prompt never share a hash.",
+  "input": {
+    "kind": "prompt",
+    "definition": {
+      "name": "summarize_page",
+      "title": "Summarize page",
+      "description": "Asks for a short summary of one page.",
+      "arguments": [
+        {
+          "name": "title",
+          "description": "Title of the page",
+          "required": true
+        }
+      ]
+    },
+    "entry": {
+      "argumentRules": [
+        {
+          "name": "title",
+          "maxLength": 256,
+          "pattern": "^[^<>{}]{1,256}$"
+        }
+      ],
+      "messages": [
+        {
+          "role": "user",
+          "text": "Summarize <title>{{title}}</title>."
+        }
+      ]
+    },
+    "server": {
+      "system": "wiki",
+      "credential": {
+        "required": true,
+        "acceptedTypes": [
+          "user-secret"
+        ]
+      }
+    }
+  },
+  "canonical": "{\"argumentRules\":[{\"maxLength\":256,\"name\":\"title\",\"pattern\":\"^[^<>{}]{1,256}$\"}],\"arguments\":[{\"description\":\"Title of the page\",\"name\":\"title\",\"required\":true}],\"credential\":{\"acceptedTypes\":[\"user-secret\"],\"required\":true},\"description\":\"Asks for a short summary of one page.\",\"kind\":\"prompt\",\"messages\":[{\"role\":\"user\",\"text\":\"Summarize <title>{{title}}</title>.\"}],\"name\":\"summarize_page\",\"system\":\"wiki\",\"title\":\"Summarize page\"}",
+  "expected": "sha256:b5fa115cd9ed9aed16e031b2c8cd466befd80f9982e0b1d40232999b205edc2d",
+  "differsFrom": "adapter-prompt-summarize-page.json"
+}

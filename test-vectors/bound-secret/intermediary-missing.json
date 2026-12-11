@@ -1,0 +1,16 @@
+{
+  "description": "No file of that name.",
+  "input": {
+    "kind": "intermediary",
+    "file": null,
+    "request": {
+      "internalUrl": "https://gateway.corp.local/jira/mcp",
+      "allowPlainHttp": false,
+      "jwtHeader": "X-Gateway-Token"
+    }
+  },
+  "expected": {
+    "ok": false,
+    "reason": "intermediary_secret_missing"
+  }
+}

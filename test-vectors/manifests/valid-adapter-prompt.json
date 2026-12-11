@@ -1,0 +1,47 @@
+{
+  "description": "A prompt of a foreign server: the definition and the rules of the arguments, no messages; the content is fetched live. The hash has the kind adapterPrompt.",
+  "expected": {
+    "valid": true
+  },
+  "manifest": {
+    "serverId": "mcp-wiki",
+    "version": "0.1.0",
+    "contractsVersion": "9.0.0",
+    "system": "wiki",
+    "source": "adapter",
+    "internalUrl": "https://connector.platform.local:8443/s/mcp-wiki/mcp",
+    "credential": {
+      "required": true,
+      "acceptedTypes": [
+        "user-secret"
+      ]
+    },
+    "resourceTypes": [],
+    "tools": [],
+    "prompts": [
+      {
+        "name": "summarize_page",
+        "definition": {
+          "name": "summarize_page",
+          "title": "Summarize page",
+          "description": "Asks for a short summary of one page.",
+          "arguments": [
+            {
+              "name": "title",
+              "description": "Title of the page",
+              "required": true
+            }
+          ]
+        },
+        "argumentRules": [
+          {
+            "name": "title",
+            "maxLength": 256,
+            "pattern": "^[^<>{}]{1,256}$"
+          }
+        ],
+        "definitionHash": "sha256:fa200d5ab250703a5942c4d8da6ec4fa0f1c98a511a6ec54ec09a75bbb484f95"
+      }
+    ]
+  }
+}

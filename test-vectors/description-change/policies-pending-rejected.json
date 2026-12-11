@@ -1,0 +1,79 @@
+{
+  "description": "The policies of the server wait for approval: its tools are blocked and nothing is approved on the side.",
+  "input": {
+    "enabled": true,
+    "kind": "tool",
+    "server": {
+      "system": "wiki",
+      "credential": {
+        "required": true,
+        "acceptedTypes": [
+          "user-secret"
+        ]
+      }
+    },
+    "approved": {
+      "definition": {
+        "name": "create_page",
+        "title": "Create page",
+        "description": "Creates a page in the wiki.",
+        "inputSchema": {
+          "type": "object",
+          "properties": {
+            "title": {
+              "type": "string",
+              "maxLength": 200
+            }
+          },
+          "required": [
+            "title"
+          ],
+          "additionalProperties": false
+        },
+        "annotations": {
+          "readOnlyHint": false,
+          "destructiveHint": false
+        }
+      },
+      "entry": {
+        "risk": "UPDATE",
+        "action": "update",
+        "resourceRefs": []
+      }
+    },
+    "pending": {
+      "definition": {
+        "name": "create_page",
+        "title": "Create page",
+        "description": "Creates a page.",
+        "inputSchema": {
+          "type": "object",
+          "properties": {
+            "title": {
+              "type": "string",
+              "maxLength": 200
+            }
+          },
+          "required": [
+            "title"
+          ],
+          "additionalProperties": false
+        },
+        "annotations": {
+          "readOnlyHint": false,
+          "destructiveHint": false
+        }
+      },
+      "entry": {
+        "risk": "UPDATE",
+        "action": "update",
+        "resourceRefs": []
+      }
+    },
+    "policiesPending": true
+  },
+  "expected": {
+    "autoApprove": false,
+    "reason": "policies_pending"
+  }
+}

@@ -1,0 +1,11 @@
+{
+  "description": "A trailing slash.",
+  "kind": "adapter-value",
+  "input": {
+    "value": "a/"
+  },
+  "expected": {
+    "valid": false,
+    "reason": "trailing_slash"
+  }
+}

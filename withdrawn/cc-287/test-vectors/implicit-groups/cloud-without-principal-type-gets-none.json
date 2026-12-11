@@ -1,0 +1,30 @@
+{
+  "description": "Without principalType the caller is not taken for a human (fail closed): no implicit groups.",
+  "kind": "groups",
+  "input": {
+    "principalType": null,
+    "profile": "cloud",
+    "config": {
+      "enabled": true,
+      "whenMemberOf": "plan-free",
+      "risks": [
+        "read",
+        "write",
+        "destructive"
+      ],
+      "excludeSystems": []
+    },
+    "idpGroups": [
+      "plan-free"
+    ],
+    "systems": [
+      "github",
+      "jira",
+      "notes"
+    ]
+  },
+  "expected": {
+    "groups": [],
+    "implicit": []
+  }
+}

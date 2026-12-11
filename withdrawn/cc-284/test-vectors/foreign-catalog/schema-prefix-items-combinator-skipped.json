@@ -1,0 +1,49 @@
+{
+  "description": "prefixItems are checked like items: a forbidden combinator in one skips the tool, so the manifest stays valid.",
+  "input": {
+    "lists": {
+      "tools": [
+        {
+          "name": "update_record",
+          "inputSchema": {
+            "type": "object",
+            "properties": {
+              "pair": {
+                "type": "array",
+                "items": {
+                  "type": "string"
+                },
+                "prefixItems": [
+                  {
+                    "not": {
+                      "type": "string"
+                    }
+                  }
+                ]
+              }
+            }
+          }
+        }
+      ]
+    },
+    "config": {
+      "tools": {},
+      "resources": {},
+      "resourceTemplates": {},
+      "prompts": {},
+      "schemaLimits": {}
+    }
+  },
+  "expected": {
+    "entries": {
+      "tools": [],
+      "resources": [],
+      "resourceTemplates": [],
+      "prompts": []
+    },
+    "skipped": 1,
+    "skippedNames": [
+      "update_record"
+    ]
+  }
+}

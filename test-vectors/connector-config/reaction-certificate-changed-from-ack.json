@@ -1,0 +1,21 @@
+{
+  "description": "certificate_changed in the ack gives the status certificate_changed and a pending connection with that reason.",
+  "kind": "reaction",
+  "input": {
+    "ack": {
+      "foreign": {
+        "status": "certificate_changed"
+      }
+    },
+    "approved": {
+      "mode": "pinned"
+    }
+  },
+  "expected": {
+    "status": "certificate_changed",
+    "lastError": "certificate_changed",
+    "pendingConnection": {
+      "reason": "certificate_changed"
+    }
+  }
+}

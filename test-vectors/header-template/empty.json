@@ -1,0 +1,11 @@
+{
+  "description": "Empty.",
+  "kind": "template",
+  "input": {
+    "template": ""
+  },
+  "expected": {
+    "valid": false,
+    "reason": "header_template_invalid"
+  }
+}

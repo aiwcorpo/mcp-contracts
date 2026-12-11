@@ -1,0 +1,37 @@
+{
+  "description": "A classification that 6.3.2 invalidated is approved at its threshold without acceptRiskLowering.",
+  "kind": "adopt",
+  "input": {
+    "existing": {
+      "adapter": true,
+      "kind": "server"
+    },
+    "entries": [
+      {
+        "name": "update_page",
+        "hashBefore": "sha256:aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+        "hashAfter": "sha256:aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+        "invalidatedThreshold": "UPDATE"
+      }
+    ]
+  },
+  "expected": {
+    "status": 201,
+    "inPlace": true,
+    "kind": "foreign",
+    "newConfigId": true,
+    "wellKnownLocation": "path",
+    "connection": null,
+    "pendingConnection": "from connector",
+    "registryKept": true,
+    "hashPreserved": true,
+    "entries": {
+      "update_page": {
+        "state": "pending_approval",
+        "floor": "UPDATE",
+        "lowersFloor": false
+      }
+    },
+    "auditReason": "foreign_server_adopted"
+  }
+}

@@ -1,0 +1,14 @@
+{
+  "description": "The hint equals the approved risk.",
+  "input": {
+    "source": "adapter",
+    "serverKind": "foreign",
+    "riskHint": "UPDATE",
+    "approvedRisks": [
+      "UPDATE"
+    ]
+  },
+  "expected": {
+    "riskHint": "UPDATE"
+  }
+}

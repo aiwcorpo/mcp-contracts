@@ -1,0 +1,15 @@
+{
+  "description": "No file.",
+  "input": {
+    "kind": "discovery",
+    "file": null,
+    "request": {
+      "foreignUrl": "https://wiki.corp.local/mcp",
+      "headerName": "Api-Key"
+    }
+  },
+  "expected": {
+    "ok": false,
+    "reason": "discovery_secret_missing"
+  }
+}

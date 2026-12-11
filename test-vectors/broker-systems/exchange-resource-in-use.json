@@ -1,0 +1,44 @@
+{
+  "description": "The same for the resource.",
+  "input": {
+    "config": {
+      "allowedAudiences": [
+        "wiki-api",
+        "docs-api"
+      ],
+      "allowedResources": [
+        "https://wiki.corp.local/api"
+      ],
+      "allowedScopes": [
+        "read",
+        "search"
+      ],
+      "reservedAudiences": [
+        "mcp-gateway"
+      ]
+    },
+    "others": [
+      {
+        "exchangeAudience": "docs-api",
+        "exchangeResource": "https://wiki.corp.local/api"
+      }
+    ],
+    "body": {
+      "baseUrl": "https://wiki.corp.local/mcp",
+      "adapter": "mcp-foreign",
+      "defaultType": "token-exchange",
+      "secretScheme": "Bearer",
+      "supportedTypes": [
+        "token-exchange"
+      ],
+      "exchangeAudience": "wiki-api",
+      "exchangeResource": "https://wiki.corp.local/api"
+    }
+  },
+  "expected": {
+    "ok": false,
+    "status": 422,
+    "error": "system_rejected",
+    "reason": "exchange_target_in_use"
+  }
+}

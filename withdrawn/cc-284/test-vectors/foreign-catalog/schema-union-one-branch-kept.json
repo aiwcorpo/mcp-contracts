@@ -1,0 +1,43 @@
+{
+  "description": "A union of one branch is merged into that branch, as adapter 2.x did.",
+  "input": {
+    "lists": {
+      "tools": [
+        {
+          "name": "update_record",
+          "inputSchema": {
+            "type": "object",
+            "properties": {
+              "owner": {
+                "anyOf": [
+                  {
+                    "type": "string"
+                  }
+                ]
+              }
+            }
+          }
+        }
+      ]
+    },
+    "config": {
+      "tools": {},
+      "resources": {},
+      "resourceTemplates": {},
+      "prompts": {},
+      "schemaLimits": {}
+    }
+  },
+  "expected": {
+    "entries": {
+      "tools": [
+        "update_record"
+      ],
+      "resources": [],
+      "resourceTemplates": [],
+      "prompts": []
+    },
+    "skipped": 0,
+    "skippedNames": []
+  }
+}

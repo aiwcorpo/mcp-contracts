@@ -1,0 +1,38 @@
+{
+  "description": "A group is listed once.",
+  "kind": "write",
+  "input": {
+    "profile": "cloud",
+    "document": {
+      "scopeTypeGrants": [
+        {
+          "group": "mcp-jira-write",
+          "types": [
+            "Jira::Project"
+          ]
+        },
+        {
+          "group": "mcp-jira-write",
+          "types": [
+            "Jira::Project"
+          ]
+        }
+      ]
+    },
+    "resourceTypes": [
+      {
+        "type": "Jira::Project",
+        "scopePattern": "^Jira::Project/[A-Z][A-Z0-9]{1,9}$"
+      },
+      {
+        "type": "Jira::Issue"
+      }
+    ]
+  },
+  "expected": {
+    "ok": false,
+    "status": 422,
+    "error": "scope_type_grants_rejected",
+    "reason": "group_duplicate"
+  }
+}

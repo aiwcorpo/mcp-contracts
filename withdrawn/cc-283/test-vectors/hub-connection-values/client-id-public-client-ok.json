@@ -1,0 +1,17 @@
+{
+  "description": "A public client (tokenEndpointAuth none) takes no secret.",
+  "input": {
+    "declared": {
+      "clientId": {
+        "kind": "client-id"
+      }
+    },
+    "values": {
+      "clientId": "app-12345"
+    },
+    "tokenEndpointAuth": "none"
+  },
+  "expected": {
+    "ok": true
+  }
+}

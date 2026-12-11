@@ -1,0 +1,27 @@
+{
+  "description": "Enterprise before the first write: the values of 8.x (window fixed at 300, floor writes, no user choice, no automatic acceptance); the administrator may lower the floor to none and turn both switches on.",
+  "kind": "view",
+  "input": {
+    "profile": "enterprise"
+  },
+  "expected": {
+    "ok": true,
+    "view": {
+      "adminMfaMaxAge": 300,
+      "confirmationFloor": "writes",
+      "confirmationDefault": "writes",
+      "confirmationUserChoice": false,
+      "requireMfaForAllApprovals": false,
+      "autoAcceptDescriptionChanges": false,
+      "bounds": {
+        "adminMfaMaxAge": {
+          "min": 300,
+          "max": 300
+        },
+        "confirmationFloorMinimum": "none",
+        "confirmationUserChoiceAllowed": true,
+        "autoAcceptDescriptionChangesAllowed": true
+      }
+    }
+  }
+}

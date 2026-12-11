@@ -1,0 +1,16 @@
+{
+  "description": "Enterprise: UPDATE needs a code, as before.",
+  "kind": "call",
+  "input": {
+    "policy": {
+      "floor": "writes",
+      "default": "writes",
+      "userChoice": false
+    },
+    "risk": "UPDATE"
+  },
+  "expected": {
+    "required": true,
+    "level": "writes"
+  }
+}

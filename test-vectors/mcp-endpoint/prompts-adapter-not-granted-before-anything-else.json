@@ -1,0 +1,50 @@
+{
+  "description": "A user without a grant gets the same -32602 before the server or the broker is looked at.",
+  "kind": "prompt-get",
+  "input": {
+    "name": "wiki__summarize_page",
+    "render": {
+      "result": {
+        "resultType": "complete",
+        "description": "Asks for a short summary of one page.",
+        "messages": []
+      }
+    },
+    "adapter": {
+      "serverAvailable": false,
+      "serverId": "mcp-wiki",
+      "localName": "summarize_page",
+      "approved": {
+        "definition": {
+          "description": "Asks for a short summary of one page."
+        }
+      },
+      "connector": {
+        "outsideSelection": false
+      },
+      "foreignResult": {
+        "messages": [
+          {
+            "role": "assistant",
+            "content": {
+              "type": "text",
+              "text": "Onboarding covers the first week."
+            }
+          }
+        ]
+      }
+    },
+    "access": "not_granted"
+  },
+  "expected": {
+    "outcome": "denied",
+    "error": {
+      "code": -32602,
+      "message": "Prompt not found",
+      "data": {
+        "name": "wiki__summarize_page"
+      }
+    },
+    "auditReason": "not_granted"
+  }
+}

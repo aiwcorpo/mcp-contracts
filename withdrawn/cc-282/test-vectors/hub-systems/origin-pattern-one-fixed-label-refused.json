@@ -1,0 +1,39 @@
+{
+  "description": "One literal label on the right is not enough.",
+  "input": {
+    "body": {
+      "baseUrl": "https://api.tracker.example.test/v2",
+      "adapter": "hub",
+      "supportedTypes": [
+        "user-oauth"
+      ],
+      "defaultType": "user-oauth",
+      "secretScheme": "Bearer",
+      "oauth": {
+        "clientId": "client-0001",
+        "authorizeUrl": "https://auth.tracker.example.test/authorize",
+        "tokenUrl": "https://auth.tracker.example.test/token",
+        "scopes": [
+          "read",
+          "write"
+        ]
+      },
+      "whoami": {
+        "path": "/me",
+        "usernameField": "/user/email"
+      },
+      "connection": {
+        "instanceUrl": {
+          "kind": "origin",
+          "pattern": "^[a-z0-9-]+\\.[a-z]+\\.test$"
+        }
+      }
+    }
+  },
+  "expected": {
+    "ok": false,
+    "status": 422,
+    "error": "system_rejected",
+    "reason": "connection_param_invalid"
+  }
+}

@@ -1,0 +1,43 @@
+{
+  "description": "A changed uri.",
+  "input": {
+    "enabled": true,
+    "kind": "resource",
+    "server": {
+      "system": "wiki",
+      "credential": {
+        "required": true,
+        "acceptedTypes": [
+          "user-secret"
+        ]
+      }
+    },
+    "approved": {
+      "definition": {
+        "name": "howto",
+        "title": "How to",
+        "description": "Runbook.",
+        "uri": "wiki://howto",
+        "mimeType": "text/markdown"
+      },
+      "entry": {}
+    },
+    "pending": {
+      "definition": {
+        "name": "howto",
+        "title": "How to",
+        "description": "Runbook.",
+        "uri": "wiki://howto-new",
+        "mimeType": "text/markdown"
+      },
+      "entry": {}
+    }
+  },
+  "expected": {
+    "autoApprove": false,
+    "reason": "definition_changed",
+    "changedMembers": [
+      "uri"
+    ]
+  }
+}

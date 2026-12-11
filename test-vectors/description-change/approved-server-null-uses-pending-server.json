@@ -1,0 +1,84 @@
+{
+  "description": "An explicit null server of the approved side falls back to the server of the pending one.",
+  "input": {
+    "enabled": true,
+    "kind": "tool",
+    "server": {
+      "system": "wiki",
+      "credential": {
+        "required": true,
+        "acceptedTypes": [
+          "user-secret"
+        ]
+      }
+    },
+    "approved": {
+      "definition": {
+        "name": "create_page",
+        "title": "Create page",
+        "description": "Creates a page in the wiki.",
+        "inputSchema": {
+          "type": "object",
+          "properties": {
+            "title": {
+              "type": "string",
+              "maxLength": 200
+            }
+          },
+          "required": [
+            "title"
+          ],
+          "additionalProperties": false
+        },
+        "annotations": {
+          "readOnlyHint": false,
+          "destructiveHint": false
+        }
+      },
+      "entry": {
+        "risk": "UPDATE",
+        "action": "update",
+        "resourceRefs": []
+      },
+      "server": null
+    },
+    "pending": {
+      "definition": {
+        "name": "create_page",
+        "title": "Create page",
+        "description": "Creates a page.",
+        "inputSchema": {
+          "type": "object",
+          "properties": {
+            "title": {
+              "type": "string",
+              "maxLength": 200
+            }
+          },
+          "required": [
+            "title"
+          ],
+          "additionalProperties": false
+        },
+        "annotations": {
+          "readOnlyHint": false,
+          "destructiveHint": false
+        }
+      },
+      "entry": {
+        "risk": "UPDATE",
+        "action": "update",
+        "resourceRefs": []
+      }
+    }
+  },
+  "expected": {
+    "autoApprove": true,
+    "auditReason": "description_change_auto_approved",
+    "approvedHash": "sha256:d59edd47fd9b79d0666e5b840e2468ec3f7996d33acb821e8da362462bbffbdd",
+    "pendingHash": "sha256:ac238082c29800d5a4c42cc7db3e8d1068d3ff177729ee75d89052ad05b7f3d6",
+    "changedText": [
+      "description"
+    ]
+  }
+}

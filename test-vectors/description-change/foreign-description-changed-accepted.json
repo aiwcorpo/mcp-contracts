@@ -1,0 +1,81 @@
+{
+  "description": "A tool of a foreign server, classified UPDATE at the hint: the classification is kept.",
+  "input": {
+    "enabled": true,
+    "kind": "tool",
+    "server": {
+      "system": "wiki",
+      "credential": {
+        "required": true,
+        "acceptedTypes": [
+          "user-secret"
+        ]
+      }
+    },
+    "approved": {
+      "definition": {
+        "name": "create_page",
+        "title": "Create page",
+        "description": "Creates a page in the wiki.",
+        "inputSchema": {
+          "type": "object",
+          "properties": {
+            "title": {
+              "type": "string",
+              "maxLength": 200
+            }
+          },
+          "required": [
+            "title"
+          ],
+          "additionalProperties": false
+        },
+        "annotations": {
+          "readOnlyHint": false,
+          "destructiveHint": false
+        }
+      },
+      "entry": {
+        "resourceRefs": []
+      }
+    },
+    "pending": {
+      "definition": {
+        "name": "create_page",
+        "title": "Create page",
+        "description": "Creates a page.",
+        "inputSchema": {
+          "type": "object",
+          "properties": {
+            "title": {
+              "type": "string",
+              "maxLength": 200
+            }
+          },
+          "required": [
+            "title"
+          ],
+          "additionalProperties": false
+        },
+        "annotations": {
+          "readOnlyHint": false,
+          "destructiveHint": false
+        }
+      },
+      "entry": {
+        "resourceRefs": []
+      }
+    },
+    "approvedRisk": "UPDATE",
+    "pendingHint": "UPDATE"
+  },
+  "expected": {
+    "autoApprove": true,
+    "auditReason": "description_change_auto_approved",
+    "approvedHash": "sha256:739a89816455506d6785377c3e0524d061e79609b75b142f015a17ac50a13ef2",
+    "pendingHash": "sha256:ab3f3f25ae1ae9e304225aa50608f8fbec8aa8f4690edff3db81b4379b31423f",
+    "changedText": [
+      "description"
+    ]
+  }
+}

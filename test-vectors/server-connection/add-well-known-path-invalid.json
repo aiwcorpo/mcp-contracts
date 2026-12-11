@@ -1,0 +1,16 @@
+{
+  "description": "A path of one segment is 422 internal_url_path_invalid, before anything is resolved.",
+  "kind": "createServer",
+  "input": {
+    "createServer": {
+      "internalUrl": "https://gateway.corp.local/mcp",
+      "wellKnownLocation": "path"
+    }
+  },
+  "expected": {
+    "status": 422,
+    "error": "server_rejected",
+    "reason": "internal_url_path_invalid",
+    "created": false
+  }
+}

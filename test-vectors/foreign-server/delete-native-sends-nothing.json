@@ -1,0 +1,13 @@
+{
+  "description": "A native server: nothing to the connector.",
+  "kind": "op",
+  "input": {
+    "op": "delete",
+    "kind": "server"
+  },
+  "expected": {
+    "status": 204,
+    "connectorCalls": [],
+    "affectsResult": false
+  }
+}

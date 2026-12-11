@@ -1,0 +1,46 @@
+{
+  "description": "An excluded system gets nothing.",
+  "kind": "groups",
+  "input": {
+    "principalType": "user",
+    "profile": "cloud",
+    "config": {
+      "enabled": true,
+      "whenMemberOf": "plan-free",
+      "risks": [
+        "read",
+        "write",
+        "destructive"
+      ],
+      "excludeSystems": [
+        "jira"
+      ]
+    },
+    "idpGroups": [
+      "plan-free"
+    ],
+    "systems": [
+      "github",
+      "jira",
+      "notes"
+    ]
+  },
+  "expected": {
+    "groups": [
+      "mcp-github-destructive",
+      "mcp-github-read",
+      "mcp-github-write",
+      "mcp-notes-destructive",
+      "mcp-notes-read",
+      "mcp-notes-write"
+    ],
+    "implicit": [
+      "mcp-github-destructive",
+      "mcp-github-read",
+      "mcp-github-write",
+      "mcp-notes-destructive",
+      "mcp-notes-read",
+      "mcp-notes-write"
+    ]
+  }
+}

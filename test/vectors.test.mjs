@@ -4,7 +4,7 @@ import { readFileSync } from 'node:fs';
 import { createHash, X509Certificate } from 'node:crypto';
 import canonicalize from 'canonicalize';
 import { createAjv, dereferenceOpenApi, formatErrors, listJson, path, readJson, schemaValidator } from '../scripts/lib/contracts.mjs';
-import { definitionHash, manifestEntryHash, manifestPrimitiveHash, policiesHash, primitiveHash } from '../scripts/lib/definition-hash.mjs';
+import { definitionHash, manifestEntryHash, manifestPrimitiveHash, policiesHash, primitiveHash, promptKind } from '../scripts/lib/definition-hash.mjs';
 import { grammarViolation, manifestRuleViolations } from '../scripts/lib/manifest-rules.mjs';
 import { acceptRevision, ackOutcome, gatewayCall, policyDataGate, pushBodyCheck, pushDecision } from '../scripts/lib/policy-data-gate.mjs';
 import { catalogActions, catalogActionsOfEntries, catalogStatus } from '../scripts/lib/catalog-actions.mjs';
@@ -100,7 +100,7 @@ test('definitionHash recomputed from each valid manifest equals the declared one
     for (const tool of data.manifest.tools) {
       assert.equal(manifestEntryHash(data.manifest, tool), tool.definitionHash, `${name}: ${tool.name}`);
     }
-    for (const [kind, key] of [['resource', 'resources'], ['resourceTemplate', 'resourceTemplates'], ['prompt', 'prompts']]) {
+    for (const [kind, key] of [['resource', 'resources'], ['resourceTemplate', 'resourceTemplates'], [promptKind(data.manifest), 'prompts']]) {
       for (const entry of data.manifest[key] ?? []) {
         assert.equal(manifestPrimitiveHash(data.manifest, kind, entry), entry.definitionHash, `${name}: ${entry.name}`);
       }
@@ -136,7 +136,8 @@ test('policy data gate vectors: a server evaluates only approved policies with d
     if ('previous' in data.input) { assert.deepEqual(revisionAfterChange(data.input), data.expected, name); assert.ok(data.expected.revision > data.input.previous, name); continue; }
     if ('allowedAgentClients' in data.input) { assert.deepEqual(serverAzpDecision(data.input), data.expected, name); continue; }
     assert.deepEqual(policyDataGate(data.input), data.expected, name);
-    if (data.expected.decision === 'deny') {
+    // the connector and the sidecar of an adapter have refusals of their own (config_missing, policy_forbid), covered by their expected values.
+    if (data.expected.decision === 'deny' && data.input.receiverMode !== 'connector' && data.input.receiverMode !== 'adapter') {
       // Only a server that is behind asks the gateway to push; every other refusal is final.
       const stale = data.expected.reason === 'policy_data_stale';
       assert.equal(data.expected.errorCode, stale ? 'policy_data_stale' : 'upstream_unavailable', name);
@@ -185,7 +186,7 @@ test('address refusal vectors: loopback, link-local, unspecified and multicast a
 test('connection vectors: first connection, trust modes, approval (CC-249)', () => {
   const vectors = listJson('test-vectors', 'server-connection');
   assert.ok(vectors.length >= 20 && vectors.some((v) => v.data.kind === 'emission'));
-  for (const { name, data } of vectors) {
+  for (const { name, data } of vectors.filter((v) => !['createServer', 'deriveCredential', 'connectionOptionsView'].includes(v.data.kind) && !v.name.startsWith('emission-prompt') && !v.name.startsWith('emission-connector-config'))) {
     const input = data.input[data.kind];
     const actual = { firstConnection, availability: toolAvailability, check: connectionCheck, approve: approveConnectionDecision, addSystem: expectedSystemDecision, emission: emissionDecision }[data.kind](input);
     assert.deepEqual(actual, data.expected, name);
@@ -698,9 +699,10 @@ test('pulled manifests: mode, source and what stays pending, nothing approved by
 
 test('approval with a classification of an adapter tool (CC-193, CC-206)', () => {
   const vectors = listJson('test-vectors', 'registry-approval');
-  const reasons = new Set(vectors.map((v) => v.data.expected.reason).filter(Boolean));
+  const reasons = new Set(vectors.map((v) => v.data.expected?.reason).filter(Boolean));
   assert.deepEqual([...reasons].sort(), ['classification_inconsistent', 'classification_not_allowed', 'classification_required', 'risk_lowered']);
-  for (const { name, data } of vectors) {
+  // The vectors of foreign tools (serverKind, freshMfa, the floor) are run by test/connector-vectors.test.mjs.
+  for (const { name, data } of vectors.filter((v) => v.data.input.entry?.serverKind === undefined && v.data.input.freshMfa === undefined && v.data.input.approvedRisks === undefined && v.data.input.serverKind === undefined)) {
     if (data.input.entry?.hashMatches !== undefined) { assert.deepEqual(approvePrimitiveDecision(data.input), data.expected, name); continue; }
     if (typeof data.input.submitted === 'string' || data.input.submitted === null) { assert.deepEqual(pullPrimitiveDecision(data.input), data.expected, name); continue; }
     assert.deepEqual('entry' in data.input ? approveDecision(data.input) : 'submitted' in data.input ? pullDecision(data.input) : adapterToolState(data.input), data.expected, name);
@@ -717,7 +719,7 @@ test('the hash of an adapter entry never covers risk and action, also when the e
 });
 
 test('resource-uri vectors: RFC 6570 level 1 matching with one decoding and byte equality of the expansion (CC-259)', () => {
-  const vectors = listJson('test-vectors', 'resource-uri');
+  const vectors = listJson('test-vectors', 'resource-uri').filter((v) => v.data.kind !== 'adapter-value');
   assert.ok(vectors.length >= 20 && vectors.some((v) => v.data.expected.match === true) && vectors.some((v) => v.data.expected.match === false));
   for (const { name, data } of vectors) {
     if (data.kind === 'template') {
@@ -738,7 +740,8 @@ test('prompt-render vectors: the gateway renders prompts/get from the manifest (
   assert.ok(vectors.length >= 15);
   const errors = new Set();
   for (const { name, data } of vectors) {
-    const actual = renderPrompt({ prompt: data.input.prompt, typePatterns: data.input.typePatterns, args: data.input.arguments, era: data.input.era });
+    const actual = renderPrompt({ prompt: data.input.prompt, typePatterns: data.input.typePatterns, args: data.input.arguments, era: data.input.era, requestedName: data.input.requestedName });
+    if (data.expected.error) assert.equal(data.expected.error.data.name, data.input.requestedName, `${name}: data.name is the requested name`);
     assert.deepEqual(JSON.parse(JSON.stringify(actual)), data.expected, name);
     if (data.expected.error) errors.add(JSON.stringify(data.expected.error));
     else assert.ok(!JSON.stringify(data.expected.result).includes('{{'), `${name}: no placeholder is left`);

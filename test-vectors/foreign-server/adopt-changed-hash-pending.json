@@ -1,0 +1,37 @@
+{
+  "description": "A changed hash is pending.",
+  "kind": "adopt",
+  "input": {
+    "existing": {
+      "adapter": true,
+      "kind": "server"
+    },
+    "entries": [
+      {
+        "name": "search_pages",
+        "hashBefore": "sha256:aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+        "hashAfter": "sha256:bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb",
+        "approvedRisk": "READ_ONLY",
+        "riskHint": "READ_ONLY"
+      }
+    ]
+  },
+  "expected": {
+    "status": 201,
+    "inPlace": true,
+    "kind": "foreign",
+    "newConfigId": true,
+    "wellKnownLocation": "path",
+    "connection": null,
+    "pendingConnection": "from connector",
+    "registryKept": true,
+    "hashPreserved": true,
+    "entries": {
+      "search_pages": {
+        "state": "pending_approval",
+        "change": "changed"
+      }
+    },
+    "auditReason": "foreign_server_adopted"
+  }
+}

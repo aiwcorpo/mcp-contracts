@@ -1,0 +1,17 @@
+{
+  "description": "Without userChoice a stored level is ignored.",
+  "kind": "call",
+  "input": {
+    "policy": {
+      "floor": "writes",
+      "default": "writes",
+      "userChoice": false
+    },
+    "userLevel": "none",
+    "risk": "UPDATE"
+  },
+  "expected": {
+    "required": true,
+    "level": "writes"
+  }
+}

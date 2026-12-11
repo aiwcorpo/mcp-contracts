@@ -1,0 +1,30 @@
+{
+  "description": "A larger window loosens: 401 without a fresh MFA.",
+  "kind": "write",
+  "input": {
+    "profile": "cloud",
+    "stored": {
+      "adminMfaMaxAge": 300,
+      "confirmationFloor": "destructive",
+      "confirmationDefault": "destructive",
+      "confirmationUserChoice": true,
+      "requireMfaForAllApprovals": false,
+      "autoAcceptDescriptionChanges": false
+    },
+    "requested": {
+      "adminMfaMaxAge": 600,
+      "confirmationFloor": "destructive",
+      "confirmationDefault": "destructive",
+      "confirmationUserChoice": true,
+      "requireMfaForAllApprovals": false,
+      "autoAcceptDescriptionChanges": false
+    }
+  },
+  "expected": {
+    "status": 401,
+    "error": "step_up_required",
+    "loosened": [
+      "adminMfaMaxAge"
+    ]
+  }
+}

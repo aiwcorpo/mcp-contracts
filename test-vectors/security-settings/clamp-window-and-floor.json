@@ -1,0 +1,46 @@
+{
+  "description": "The operator narrowed the bounds: the stored values are rewritten to the clamped ones and audited, so they do not return when the bounds widen.",
+  "kind": "clamp",
+  "input": {
+    "profile": "cloud",
+    "operator": {
+      "floor": "writes",
+      "default": "writes",
+      "adminMfaMaxAgeCap": 600
+    },
+    "stored": {
+      "adminMfaMaxAge": 900,
+      "confirmationFloor": "destructive",
+      "confirmationDefault": "destructive",
+      "confirmationUserChoice": true,
+      "requireMfaForAllApprovals": false,
+      "autoAcceptDescriptionChanges": false
+    }
+  },
+  "expected": {
+    "ok": true,
+    "changed": true,
+    "settings": {
+      "adminMfaMaxAge": 600,
+      "confirmationFloor": "writes",
+      "confirmationDefault": "writes",
+      "confirmationUserChoice": true,
+      "requireMfaForAllApprovals": false,
+      "autoAcceptDescriptionChanges": false
+    },
+    "audit": {
+      "event": "admin_change",
+      "reason": "security_settings_clamped",
+      "settingsBefore": {
+        "adminMfaMaxAge": 900,
+        "confirmationFloor": "destructive",
+        "confirmationDefault": "destructive"
+      },
+      "settingsAfter": {
+        "adminMfaMaxAge": 600,
+        "confirmationFloor": "writes",
+        "confirmationDefault": "writes"
+      }
+    }
+  }
+}

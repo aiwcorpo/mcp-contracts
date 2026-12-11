@@ -1,0 +1,14 @@
+{
+  "description": "The connector writes readOnlyHint false and destructiveHint true for a DESTRUCTIVE hint; the manifest check of the starter agrees.",
+  "input": {
+    "annotations": {},
+    "name": "wipe_space"
+  },
+  "expected": {
+    "riskHint": "DESTRUCTIVE",
+    "annotations": {
+      "readOnlyHint": false,
+      "destructiveHint": true
+    }
+  }
+}

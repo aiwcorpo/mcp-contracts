@@ -1,0 +1,16 @@
+{
+  "description": "Only whole words: undeleted is not delete.",
+  "input": {
+    "annotations": {
+      "readOnlyHint": true
+    },
+    "name": "undeleted_pages"
+  },
+  "expected": {
+    "riskHint": "READ_ONLY",
+    "annotations": {
+      "readOnlyHint": true,
+      "destructiveHint": false
+    }
+  }
+}

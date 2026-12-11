@@ -1,0 +1,47 @@
+{
+  "description": "A schema with more nodes than schemaMaxNodes cannot be bounded.",
+  "input": {
+    "lists": {
+      "tools": [
+        {
+          "name": "search_pages",
+          "inputSchema": {
+            "type": "object",
+            "properties": {
+              "a": {
+                "type": "string"
+              },
+              "b": {
+                "type": "string"
+              },
+              "c": {
+                "type": "string"
+              }
+            }
+          }
+        }
+      ]
+    },
+    "config": {
+      "tools": {},
+      "resources": {},
+      "resourceTemplates": {},
+      "prompts": {},
+      "schemaLimits": {
+        "schemaMaxNodes": 3
+      }
+    }
+  },
+  "expected": {
+    "entries": {
+      "tools": [],
+      "resources": [],
+      "resourceTemplates": [],
+      "prompts": []
+    },
+    "skipped": 1,
+    "skippedNames": [
+      "search_pages"
+    ]
+  }
+}

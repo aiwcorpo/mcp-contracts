@@ -1,0 +1,11 @@
+{
+  "description": "From absent (default false) to true as well.",
+  "kind": "change",
+  "input": {
+    "after": true
+  },
+  "expected": {
+    "freshMfa": true,
+    "auditReason": "foreign_none_agents_allowed_enabled"
+  }
+}

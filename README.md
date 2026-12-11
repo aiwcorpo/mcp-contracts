@@ -332,12 +332,12 @@ Each IGA adapter chooses the requester identifier from configuration (for exampl
 `preferred_username`); a missing claim in `Requester` is an adapter error and a refusal (fail-closed). The shapes of
 `AccessRequest` and `RequestResult`: CC-024.
 
-## Frozen Cedar schema (8.0 line)
+## Frozen Cedar schema (8.x and 9.x lines)
 
 `cedar/mcp.cedarschema` is the base schema, in the empty namespace. Every server's fragment is appended to its text and validated
 against the result, so the file is frozen byte for byte within a major line, including the header comment and LF line endings:
 a change of one byte could make a fragment that validated yesterday fail today. The tests (Node and Java) compare the SHA-256 of
-the file (`.gitattributes` enforces LF). SHA-256 of the 8.0.0 schema: `a9adfc9d55519c7d8da31a5666a7e4d56f07724f41b31f84eec3285ea1917ed8`.
+the file (`.gitattributes` enforces LF). SHA-256 of the 8.0.0 schema: `a9adfc9d55519c7d8da31a5666a7e4d56f07724f41b31f84eec3285ea1917ed8` (9.0.0 has the same bytes).
 It names no system, server or resource type; it has `ResourceScope`, `UserGroup`, `User` (with one flat `scopes` set), `Tool`
 (with `requiredGroup`), `McpResource` and `McpPrompt` (CC-262: `server`, `name`, `requiredGroup`, `additionalGroup?`, and
 `uriTemplate` for a resource), `RequestContext` (`refs` is a set of `ResourceScope`; CC-263 adds the optional `principalType`,
@@ -375,12 +375,14 @@ Rules for the JWT variants (CC-030, CC-033, CC-038, CC-069, CC-070):
 | --- | --- | --- |
 | `tools/call` (also a retry with `inputResponses` after an `InputRequiredResult`, MRTR) | user | required, `== params.name`, a new JWT for every retry |
 | `resources/read` (CC-260) | user | forbidden; `resource` required, `== params.uri` |
-| `initialize`, `server/discover`, `tools/list`, `ping` | user or service | forbidden |
+| `initialize`, `server/discover`, `tools/list`, `ping` | user, or service outside a session | forbidden |
 | `resources/list`, `resources/templates/list` (CC-260) | user, or service outside a session | forbidden; no `resource` either |
 | server `GET /.well-known/mcp-manifest` (the gateway pulls the manifest, C14) | none: served without a token | none |
 | server `POST /.well-known/mcp-policy-data` (the gateway pushes policy data, C14) | service only, `use: policy-data` | forbidden |
+| connector `POST` and `DELETE /s/<serverId>/.well-known/mcp-connector-config` (the gateway pushes the configuration of a foreign server) | service only, `use: connector-config` | forbidden |
+| connector `prompts/get` (a prompt of a foreign server) | user | forbidden; `prompt` required, `== params.name` |
 | `subscriptions/listen`, `notifications/*`, JSON-RPC responses, `GET`/`DELETE` on the MCP endpoint | user only | forbidden |
-| broker `POST /v1/credentials/resolve` | user only | exactly one of `tool` and `resource` (`resource` for the resolve that serves `resources/read`, CC-260) |
+| broker `POST /v1/credentials/resolve` | user only | exactly one of `tool`, `resource` and `prompt` (`resource` for the resolve that serves `resources/read`; `prompt` for the one that serves `prompts/get` of a foreign server) |
 | broker `GET /v1/authenticator`, `POST /v1/authenticator/verify`, `POST /v1/authenticator/invalidate-codes` (from the gateway, CC-092, CC-128) | user only | required (the tool being confirmed; for `invalidate-codes`, the tool of the operation that causes the burn) |
 | broker `GET /v1/systems` | user or service | forbidden |
 
@@ -388,10 +390,10 @@ The service variant is used only without a session (statelessly): all requests w
 `notifications/initialized` and `notifications/cancelled`, use the user variant (CC-070).
 
 **Claims `resource`, `pty` and `act` (CC-260, 8.0.0).** All three are optional claims of the user variant (`UserBase`); the service variant stays
-closed and carries none of them, and `use` stays `call | policy-data`.
+closed and carries none of them, and `use` is `call | policy-data` (and, since 9.0.0, `connector-config`, below).
 - `resource` is a `ResourceUri` (`common.schema.json`), the URI itself and not the name of a template. It is present exactly at
   `resources/read` (and at the broker `resolve` that serves it) and the receiver requires `resource == params.uri`, as it does for
-  `tool` and `params.name`: a server does not accept a token issued for another URI. At most one of `tool` and `resource` (a schema rule),
+  `tool` and `params.name`: a server does not accept a token issued for another URI. At most one of `tool`, `resource` and `prompt` (a schema rule),
   and the broker `resolve` carries exactly one. `initialize`, `server/discover`, `ping`, the lists and the streams carry neither. There is no
   claim for prompts: the gateway renders them itself and calls no server (see "Resources and prompts"). The sidecar of an adapter gets
   `resource` for `resources/read` without a classification (`mcp_risk` and `mcp_action` belong to `tools/call`).
@@ -408,21 +410,31 @@ Vectors: `jwt/valid-resource-read`, `valid-list-resources-user`, `valid-list-res
 The reasons of the reference receiver for the three checks that are not in the schema are `resource_missing`, `resource_not_allowed` and
 `resource_mismatch` (HTTP 401 like every claims failure).
 
-**Purpose of a token, `use` (CC-249).** Every internal JWT carries `use`: `call` or `policy-data`, and a receiver refuses a token whose
+**Claim `prompt` (9.0.0).** A `PromptName` (the local name, like `tool`), present exactly at `prompts/get` to a receiver in connector mode and at the
+broker `resolve` that serves it, and equal to `params.name`. A native server rejects a token that carries it (`invalid_claims`): it never serves `prompts/get`, the
+gateway renders native prompts itself. The reference reasons of the receiver are `prompt_missing`, `prompt_not_allowed` and `prompt_mismatch` (401). The
+gateway sends it only to a foreign server whose approved manifest has `contractsVersion` 9.0.0 or higher, and to the broker only when its configuration
+confirms a broker of 9.0.0 or higher (`MCP_BROKER_CONTRACTS_VERSION`); otherwise `upstream_unavailable` with `contracts_version_unsupported`.
+Vectors: `jwt/valid-prompt-get-connector`, `prompt-*`, `valid-broker-resolve-prompt`, `broker-resolve-tool-and-prompt`, `server-connection/emission-prompt-*`.
+
+**Purpose of a token, `use`.** Every internal JWT carries `use`: `call`, `policy-data` or (since 9.0.0) `connector-config`, and a receiver refuses a token whose
 purpose is not the one of the endpoint, with `401` and the reason `wrong_purpose`, whatever else is valid (signature, `aud`, `exp`, `jti`):
 
 | Endpoint | `use` required |
 | --- | --- |
 | `POST /.well-known/mcp-policy-data` of a server | `policy-data` |
+| `POST` and `DELETE /s/<serverId>/.well-known/mcp-connector-config` of the connector | `connector-config`, service variant only |
 | everything else: the MCP endpoint of a server (`initialize`, `server/discover`, `tools/list`, `ping`, `tools/call`, streams, notifications) and every endpoint of the credential broker | `call` |
 
-The user variant has `use: call` only. `GET /.well-known/mcp-manifest` is outside this table: a server serves it without authentication (no token required, none sent, a header that arrives is ignored). The policy-data endpoint accepts the service variant only (no user, no tool). The check of the purpose
+The user variant has `use: call` only. `GET /.well-known/mcp-manifest` is outside this table: a server serves it without authentication (no token required, no internal JWT sent; behind an intermediary a token of the intermediary may arrive in `Authorization`, and a header that arrives is ignored). The policy-data endpoint accepts the service variant only (no user, no tool). The check of the purpose
 comes before the checks of the variant and of `tool`, so a policy-data token used for `tools/call` is `wrong_purpose`. `jti` is one-time for every
 purpose, `aud` is the `serverId` of the receiver, `exp - iat` is at most 60 s. A token without `use`, or with another value, is `invalid_claims`
-(the schema is closed). Vectors: `test-vectors/jwt/purpose-*`.
+(the schema is closed). `connector-config` is accepted on its path only and refused everywhere else as `wrong_purpose`, a native server included; the user variant with it is
+`invalid_claims`; there `prv` is the revision of the configuration in the body. Vectors: `test-vectors/jwt/purpose-*`, `valid-connector-config-*`.
 
 There is no purpose `manifest` and no exception to `aud`: a token with `use: manifest` is `invalid_claims`, and every token that is checked needs `aud` equal to the `serverId` of the receiver.
-The manifest holds nothing secret (tool descriptions and policies, which are in the source of the server) and the port of a server is reachable only from the platform host.
+The manifest holds nothing secret (tool descriptions and policies, which are in the source of the server) and the port of a server is reachable only from the platform host; behind an
+intermediary (below) anyone who passes the intermediary reaches it, so the manifest holds nothing beyond what is in the source of the server (the rule is unchanged, the reason is not).
 Vector: `jwt/valid-manifest-without-token`.
 
 A `prv` of `00000000000000-0000000` means a gateway without policy data. It is not the revision of any data, and a receiver draws no
@@ -461,7 +473,7 @@ legacy: in `initialize`.
 **Lists.** The gateway builds all three lists from approved registry entries and never passes a list of a server on. Resources are the
 static ones, templates the templates, prompts are named `<system>__<prompt>`. An entry is listed when the user's groups and the Cedar decision
 allow it (`mcp-<system>-read`, `additionalGroup`), the entry is approved and enabled, no kill switch of the server is set and the address filter
-leaves it. The gateway reads the resource lists of a server (service variant) only to compare them with the approved definition, like
+leaves it. The gateway reads the resource lists of a server with the user variant, in the session of the user who asks, and keeps the read per (`serverId`, `sub`) for its validity (a server may list depending on the caller; the service variant of these lists stays for requests outside a session), only to compare them with the approved definition, like
 `tools/list`; a mismatch hides the entry (reason `definition_changed`), and a server that does not answer within the limit is skipped without
 spoiling the list. Prompts are data of the manifest, so a change is a new hash and a pending state, and they follow the state of the server like
 tools: hidden (and `prompts/get` is `-32602`) while the server is `pending_approval`, its connection or policies are not approved (CC-249),
@@ -520,7 +532,7 @@ method. The author puts markers around an argument (`<ticket_id>{{ticketId}}</ti
 `mcp-endpoint/resources-prompt-get-*`.
 
 **Result of `resources/read` and `resource_link`.** A server returns exactly one item of `contents` with `uri` equal to the requested one and the
-field `text`. A `blob` is refused (`result_invalid`, audit reason `blob_not_supported`); a total size above `MCP_RESOURCE_MAX_BYTES` (gateway
+field `text`. A `blob` is refused: the client gets `-32603 upstream_unavailable` and the audit reason is `blob_not_supported` (not `result_invalid`, which is for the other errors of shape); a total size above `MCP_RESOURCE_MAX_BYTES` (gateway
 configuration) is `-32603` and the reason `result_too_large`. The content is untrusted data (D2): the server removes forbidden characters (text
 hygiene) and the gateway checks the shape without rewriting the text. In results of `tools/call` and `resources/read` the gateway removes
 `resource_link` blocks and embedded resources whose URI scheme is not the `system` of the server (an adapter: `<system>+<foreign scheme>`), with
@@ -542,10 +554,29 @@ safe state. Prompts never touch a server.
 revision, availability of the server). In the modern era only on the `subscriptions/listen` stream after the client asked for them. Vectors
 `endpoint-aggregate/list-changed-resources-*`, `list-changed-prompts-*`.
 
+**Resources and prompts of a foreign server (9.0.0).** An adapter manifest (`source: adapter`) lists static resources and templates (`AdapterResourceEntry`,
+`AdapterResourceTemplateEntry`) and, since 9.0.0, prompts (`AdapterPromptEntry`: `definition`, `argumentRules`, `definitionHash`; no `messages`, no `additionalGroup`; the hash kind is `adapterPrompt`, so a native
+and a foreign prompt never share a hash). Each variable of a foreign template has its own `pattern` and `maxLength`, written into the entry by the connector from the configuration of the server or the default
+`^[A-Za-z0-9_-][A-Za-z0-9._-]{0,127}$` (maxLength 128): the first character is not a dot, so `.` and `..` are no values. The approval of the hash is the approval of the pattern. Two layers keep a value from being read
+as a path by the foreign server. The early rules refuse a pattern when it is written: `adapter-variable-pattern-traversal` (the pattern matches in full none of 17 probe values such as `..`, `a/../b`, `a%2Fb`; a finite
+list proves nothing, so it catches typical mistakes only) and `adapter-template-authority-fixed` (no variable between `://` and the next `/`). The guarantee is the check of the value, made by the gateway (step of the match of the variables) and again by the
+connector, whatever the pattern says: `adapterValueDecision` in `scripts/lib/resource-uri.mjs` percent-decodes the value to a fixed point (at most 3 rounds; a value that still changes is refused) and refuses a value with a backslash, a control
+character, a leading or trailing `/`, an empty segment or a segment `.` or `..`, or a `%` that is left; the refusal is the same `-32602 Resource not found` bytes with the audit reason `variable_invalid`. The client sees
+`<system>+<foreign scheme>://...`; the connector strips `<system>+` for the foreign server and writes it back into `contents[0].uri` of the answer, never copying the `uri` of the request. A static resource of a foreign server
+is a catalog document: no credential, the broker is not called. Each entry is a grant of its own (own approval, own kill switch `scope: resource`, own `McpResource` entity); `approveResource` and `approveResourceTemplate` take `{definitionHash}` only.
+Vectors `resource-uri/adapter-*`, `manifests/*adapter-template*`, `mcp-endpoint/resources-adapter-*`.
+
+`prompts/get` of a foreign prompt is the one prompt that reaches a server (the connector). The order in the gateway is the one above up to the arguments, then: the server must be reachable (a foreign prompt stays on the list when it is not, like a template),
+the credential of the user when the entry needs one, the call of the connector with the claim `prompt` (the connector checks the name against its selection and the arguments against `argumentRules`, with the same `-32602` bytes), and the check of the
+result. The result has 1 to 20 messages of `content.type: text`, each 1 to 8000 code points, at most `MCP_PROMPT_MAX_BYTES` (65536) bytes of UTF-8 together; another type of content is `-32603 upstream_unavailable` with the reason `prompt_content_not_text`, too much is
+`result_too_large`, a forbidden character or the tag of the marking in the text (after NFKC, in any case) is `result_invalid`. The gateway builds the answer itself: `description` of the approved entry, every role `user`, every text wrapped as
+`<untrusted_content source="<serverId>/<name>">`, LF, text, LF, `</untrusted_content>`. Both the gateway and the connector write `prompt_get` (component `gateway` and `server`), with `contentBytes` and `contentSha256` of the texts before the marking.
+`prompts.include: []` in the configuration of a foreign server turns its prompts off. Reference `scripts/lib/foreign-prompt.mjs`; vectors `foreign-prompt/`, `mcp-endpoint/prompts-adapter-*`.
+
 ## TOTP code confirmations (C11, since 3.0.0)
 
 A call of a tool with risk `UPDATE` or `DESTRUCTIVE` is confirmed by the current 6-digit code from the "MCP Platform" account in
-the Authenticator app, typed in the AI client (CC-091; `UPDATE` since CC-257). Only `READ_ONLY` calls run without a code. The broker verifies the code (C4 `verifyAuthenticatorCode`); the gateway receives only the result.
+the Authenticator app, typed in the AI client (`UPDATE` since 7.2.0). Only `READ_ONLY` calls run without a code. Since 9.0.0 this is the level `writes`, the default of the profile `enterprise`; the levels `destructive` and `none` and who chooses them are in "Installation profile, confirmation levels and the cloud". The broker verifies the code (C4 `verifyAuthenticatorCode`); the gateway receives only the result.
 
 1. First call: the gateway asks the broker about registration (`GET /v1/authenticator`). Without a registration it fails
    closed: `confirmation_required` with only `registerUrl`, and no pending call. With a registration the gateway stores a
@@ -683,6 +714,64 @@ preceded by such a call, so that a code typed before the state was lost does not
 Vectors: `test-vectors/confirmation-binding/` (first call and retry; the broker result is input data), `test-vectors/totp/`
 (RFC 6238, the window, one-time use of a step, the block, registration, the `otpauth` URI; the test seed comes from RFC 6238,
 NOT FOR PRODUCTION), references in `scripts/lib/confirmation.mjs` and `scripts/lib/totp.mjs`.
+
+## Installation profile, confirmation levels and the cloud (9.0.0)
+
+**Profile.** `DeploymentProfile` (`common.schema.json`) is `enterprise` (the default, the behaviour of 8.x) or `cloud`, set by the
+operator (`MCP_DEPLOYMENT_PROFILE`) with the same value for the gateway, the broker and the portal; a component that does not know the
+value does not start. Only `cloud` allows a default confirmation level below `writes`. Nothing
+changes for an installation that sets nothing.
+
+**Confirmation levels (C11).** The rule "every `UPDATE` and `DESTRUCTIVE` call needs a code" becomes the level `writes`. Levels:
+`none`, `destructive` (only `DESTRUCTIVE`), `writes` (`UPDATE` and `DESTRUCTIVE`). The gateway has `floor` (the operator; a user never
+goes below it), `default` (for a user who chose nothing, not below `floor`) and `userChoice`. Defaults: `enterprise` `writes`,
+`writes`, false; `cloud` `destructive`, `destructive`, true. In `cloud` the floor is at least `destructive`: `floor=none` is refused
+(`confirmation_floor_below_minimum`, a start-up error for the variable and `422` for a write of the floor, whose body
+`ConfirmationFloorBelowMinimum` in `common.schema.json` carries the minimum of the profile, `"minimum": "destructive"`), so the owner
+of an account never goes below `destructive`. `enterprise` reaches `none` only through explicit variables of the operator
+(`MCP_CONFIRMATION_FLOOR=none` and `MCP_CONFIRMATION_DEFAULT=none`, the rule of the installation profile, vector
+`policy-enterprise-floor-none-ok`); 8.x had no way to turn codes off. The level of a call is the higher of `floor` and the choice of the user, or
+`default` without one (without `userChoice` a choice below `default` stops counting but a level a user raised above it stays); an administrator may mark a tool "always confirm". A user only raises their level without a step-up;
+lowering needs a fresh MFA, `401 step_up_required` (`GET` and `PUT /admin/v1/me/confirmation-level`, C12
+`/api/v1/me/confirmation-level`). A call of `UPDATE` or `DESTRUCTIVE` that runs without a code is audited with reason
+`confirmation_not_required`. The rest of C11 stays: TTL 120 s, 3 attempts, one pending `DESTRUCTIVE` operation, the binding of the code. The level never opens anything for agents: their ceiling and
+`agent-no-destructive` decide as before. `tools/list` adds `confirmation_code` according to the level of the caller. Reference
+`scripts/lib/confirmation-level.mjs`, vectors `confirmation-level/`.
+
+**Security settings.** The values above and a few more are not constants or variables alone: the platform administrator reads and writes them in
+the portal (`GET` and `PUT /admin/v1/settings/security`, C12 `/api/v1/admin/settings/security`, one document with an ETag and `If-Match`) inside bounds
+that the contract and the operator set, and the answer carries those bounds (`bounds`) so that no client hard-codes them. The settings:
+`adminMfaMaxAge` (how old the authentication of an administrator may be for an operation that needs a fresh MFA, 300 s by default, 300 to 900),
+`confirmationFloor`, `confirmationDefault` and `confirmationUserChoice` (the confirmation policy above), `requireMfaForAllApprovals` (every approval of
+the registry needs a fresh MFA, not only the ones that widen access) and `autoAcceptDescriptionChanges` (below). The operator values of the confirmation
+policy are the initial values and the lower bound of the floor; `MCP_ADMIN_MFA_MAX_AGE_CAP` caps the window below 900. A value outside the bounds is
+`422` with a closed body; a stored value outside the bounds of the moment counts as the nearest value inside. A write that loosens anything (a larger window, a lower
+floor or default, the user choice or the automatic acceptance turned on, `requireMfaForAllApprovals` turned off) needs a fresh MFA, judged with the window in
+force before the write; tightening needs none. Turning the user choice off tightens (nobody loses a raise); turning it on loosens. At start-up the gateway rewrites a stored value that lies outside the bounds of the moment to the nearest value inside and audits it (`security_settings_clamped`), so it does not return when the operator widens the bounds. Every change is an `admin_change` event with `settingsBefore` and `settingsAfter`. In the profile
+`enterprise` the window stays 300 s until the operator sets a cap (`MCP_ADMIN_MFA_MAX_AGE_CAP`); the administrator opens the rest in the portal, with no
+operator variable: the user choice, the automatic acceptance and a floor and default lowered from the initial `writes` down to `none`. The operator
+variables only forbid: `MCP_CONFIRMATION_USER_CHOICE=false` and `MCP_DESCRIPTION_AUTO_ACCEPT_ALLOWED=false` close the switch, and an explicitly set
+`MCP_CONFIRMATION_FLOOR` is a hard minimum of the floor; to keep the lock of earlier versions an operator sets the two switches to `false` and `MCP_CONFIRMATION_FLOOR=writes`. The initial values stay as they were (`writes`, `writes`, choice off, automatic acceptance off), so an installation that sets
+nothing behaves as before until an administrator changes the document; in `cloud` the administrator of the account moves inside the whole range (floor at least `destructive`). Switching the
+freshness check off (`MCP_ADMIN_MFA_OFF=true`) is a development aid: the gateway refuses to start with it unless it runs in dev mode, and no operation of the API sets it. The window
+applies to the gateway; the other components keep their own checks. Reference `scripts/lib/security-settings.mjs`, vectors `security-settings/`.
+
+**Automatic acceptance of description changes.** With `autoAcceptDescriptionChanges` on, the gateway approves by itself a pending tool, resource, resource template or prompt
+whose only difference from the approved definition is `title` or `description`. The comparison is the RFC 8785 form of the flat object of the definition hash without those
+two members; both hashes go to the audit event (`description_change_auto_approved`, `definitionHashBefore`, `definitionHash`). It never applies to a definition that was never
+approved, to a change of anything else (name, `inputSchema`, `outputSchema`, annotations, risk, `resourceRefs`, additional group, server fields, the messages and rules of a prompt),
+to a rising risk or risk hint (for a foreign server the approved risk must equal the hint), to an entry pending below its risk floor, while `requireMfaForAllApprovals` is on (every approval then needs a fresh MFA), to a server whose policies wait for approval, or to a text with hidden characters. Trade-off: tool
+descriptions are read by the model, so this setting accepts a changed text that nobody has read and re-opens description poisoning (a "rug pull") for servers that were approved;
+that is why it is off by default and the operator can close it with `MCP_DESCRIPTION_AUTO_ACCEPT_ALLOWED=false`, and the text hygiene checks still apply. The gateway approves automatically at most a fixed number of definitions per server per minute (the reference gateway: 10; an implementation limit that must be at least 1), so that a hostile server cannot churn the registry and the audit log by changing descriptions on every `tools/list`; the rest stays pending for a human, and the first refusal per server per minute is audited as `admin_change`, outcome `denied`, reason `description_change_auto_approve_limited`. On the path where the gateway observes a definition a running server presented, the presented policies are judged first and nothing is approved automatically unless that verdict is intact. Reference `scripts/lib/description-change.mjs` (twin
+`DescriptionChange` in `mcp-manifest`), vectors `description-change/`.
+
+**Always with a code.** An administrator may mark one `UPDATE` or `DESTRUCTIVE` tool (`PUT` and `DELETE /admin/v1/registry/servers/{serverId}/tools/{tool}/always-confirm`):
+a call then needs a code at every level, `none` included. A code is required when the level of the caller asks for one or the tool is marked. Setting the mark
+tightens; removing it needs a fresh MFA, and works also after the tool left the registry (`GET /admin/v1/always-confirm` lists every mark). The mark stays with the (server, tool) address, shows as `RegistryTool.alwaysConfirm` and opens nothing for agents. Reference
+`scripts/lib/confirmation-level.mjs`, vectors `confirmation-level/`.
+
+**Registry list.** For a pending entry of a foreign server the admin list carries `riskHint`, and `riskLowered` only when the hint lies below the floor of the name (reference
+`foreignListEntry` in `scripts/lib/registry-approval.mjs`, vectors `registry-list/`).
 
 ## One domain (CC-089)
 
@@ -1073,12 +1162,36 @@ either side, no token to create, and no CI certificate. The server-facing interf
    TLS: its own keystore or PEM, else a self-signed certificate generated once into a state directory and reused, or `MCP_PLAIN_HTTP=true`. The one-time `jti` store is in memory (bounded, TTL = the
    token `exp`); Redis only when several instances sit behind a balancer. These are settings of the starter, not part of the contract text of C14.
 
+**Connection options of a server.** `createServer` accepts three optional fields, `updateServer` the last two:
+
+- `wellKnownLocation`: `origin` (default, the behaviour above) or `path`. With `path` the well-known documents are next to the MCP endpoint, at the base B of the path of `internalUrl` (the path without its last segment:
+  `/s/mcp-jira/mcp` gives `/s/mcp-jira`, `/jira/mcp` gives `/jira`), for an intermediary that tells servers apart by path. The path needs at least two segments (`^(/[A-Za-z0-9._~-]+){2,}$`, no dot segment, no trailing slash,
+  no percent encoding, no query or fragment), otherwise `422 internal_url_path_invalid`; one segment is a refusal and not a silent return to the origin. The field is tied to the address and never changes (remove and add again; the approvals of the
+  entries are lost with the registry of the removed server). Reference `wellKnownUrl` in `scripts/lib/server-links.mjs`, vectors `server-links/`.
+- `jwtHeader`: the header that carries the internal JWT, `Authorization` (default, `Bearer <JWT>`) or an `X-` name that is not reserved (a bare compact JWS without a scheme); the rule is one list of reserved names for every configured header (`HeaderName`,
+  `scripts/lib/header-name.mjs`, vectors `header-name/`). The server reads the JWT only from its own setting of that name: exactly one occurrence, a compact JWS, and never takes a token in `Authorization` for the internal JWT.
+- `intermediary`: the token of an intermediary in `Authorization: Bearer` next to the internal JWT (needs `jwtHeader` other than `Authorization`). The administrator gives only `credentialRef`, the name of a file `<credentialRef>.json` in `MCP_BOUND_SECRETS_DIR` of the gateway (the same
+  directory for every replica, holding these files only and never a settings directory). The operator writes the file: `schemas/bound-secret.schema.json`, `kind: intermediary`, `tokenUrl`, `clientId`, `clientSecret`, the `origins` the token may go to, optionally `scope`, `audience`,
+  `resource`. The gateway reads it at add, at change and at every fetch of the token (rotation without a restart) and refuses with `intermediary_secret_missing`, `intermediary_secret_invalid` (also a file of another kind), `intermediary_requires_tls` (`allowPlainHttp`),
+  `intermediary_secret_unbound` (the origin of `internalUrl` is not listed) and `jwt_header_conflict`. The same mechanism binds the `discovery` header of a foreign server to its `foreignUrl` (`kind: discovery`). Reference `scripts/lib/bound-secret.mjs`, vectors `bound-secret/`.
+
+The token of the intermediary is OAuth 2.0 client credentials (`client_secret_basic`, 5 s, no redirects, at most 64 KiB of answer, `access_token` 1 to 8192 characters, `token_type` Bearer in any case, `expires_in` 1 to 86400, 60 when absent), cached for `min(expires_in, 3600) - 30` s (at least 10 s), fetched
+once at a time per server with 10 s between failed fetches; a `401` clears the cache unless it is a refusal of C2 by the server itself, so a wrong `jwtHeader` does not cost one fetch per call. It leaves only over `https`, for an approved connection or for a certificate that passes the `ca` validation before
+the approval. The request does not repeat after a `401` (the `jti` is one-time). Reference `scripts/lib/intermediary-token.mjs`, vectors `intermediary-token/`, `server-links/headers-*`.
+
+**Behind an intermediary.** The platform trusts the intermediary for the confidentiality and the integrity of the traffic between the gateway and the server: it sees the internal JWT, `X-MCP-Credential` and the body, and the JWT does not bind the body. Requirements for
+the intermediary, normative and checked by a conformance test: it does not retry `POST` or `DELETE`; it does not buffer streamed responses or store them in a cache; it passes `jwtHeader`, `X-MCP-Credential`, `X-MCP-Credential-Type`, `Mcp-Session-Id`, `MCP-Protocol-Version`,
+`Mcp-Name` and the body unchanged; it does not log the value of `jwtHeader`, `Authorization` or `X-MCP-Credential*`. A server with more than one replica needs a shared store of `jti`. The server may verify the token of the intermediary (issuer, `jwksUri` over `https`, audience, `RS256`, `PS256` or `ES256`,
+a tolerance of 30 s) after the internal JWT, for the MCP endpoint and the policy data, not for the manifest; a failure is `401` with `intermediary_token_missing` or `intermediary_token_invalid`, and the token grants nothing. A starter whose header is `Authorization` and whose verification is on does not start. Every authenticated answer
+carries `Cache-Control: no-store`. When `jwtHeader` of a server changes, the server and the gateway change in a short window in which each request is `401 missing_token`; the order of the change is in the documentation. The portal warns, when `jwtHeader` or `intermediary` is set for a server with `credential.required`, that credentials of users pass the
+intermediary. The view of a server shows `wellKnownLocation`, `jwtHeader` and `intermediary` only when they differ from the default, so the view of an existing server is byte for byte the one of 8.0.0.
+
 ### Policy data gate (CC-237, CC-249)
 
 The gateway pushes the policy data of a server to it (`POST /.well-known/mcp-policy-data`, body `PolicyData`: `revision`, `scopeMapping` reduced to the namespace of the server, `allowedClients`,
 `overrides` for this server or all servers, `approvedPoliciesHash`) after every change of the revision and periodically (at most every 60 s). The server never fetches anything. It replaces its data
 only with a strictly newer `revision` (equal or older: `200`, `accepted: false`; the gateway treats `accepted: false` with a revision above the one it pushed as a failed push). The token's `prv` is the revision of the body: a body with another `revision` is `400 invalid_request`. The data lives in memory, so a restarted server holds none. A `tools/call` and, since 8.0.0, a `resources/read` (CC-259) are evaluated only through this gate
-(`scripts/lib/policy-data-gate.mjs`, Java twin `PolicyDataGate` in `mcp-manifest`; `prompts/get` never reaches a server and has no gate):
+(`scripts/lib/policy-data-gate.mjs`, Java twin `PolicyDataGate` in `mcp-manifest`; `prompts/get` never reaches a native server and has no gate; the connector has one, see "Connector"):
 
 1. The server holds no data, or the `prv` of the token is greater than its `revision`: `409 {"error":"policy_data_stale","heldRevision":...,"requiredRevision":...}` before anything is executed.
    This wins over every other refusal: data that is behind decides nothing.
@@ -1095,7 +1208,7 @@ For every tool the gateway keeps an approved definition (its fingerprint is `def
 whose current definition differs. Rules:
 
 0. **Resources, templates and prompts (8.0.0, CC-258).** They are pinned like tools. The hash is SHA-256 of the RFC 8785 form of a flat
-   object: `kind` (`resource`, `resourceTemplate` or `prompt`; the same content under another kind gives another hash), the members of
+   object: `kind` (`resource`, `resourceTemplate`, `prompt` or, for a prompt of a foreign server, `adapterPrompt`: its flat object has `argumentRules` and no `messages`; the same content under another kind gives another hash), the members of
    `definition` (resource: `name`, `title`, `description`, `uri`, `mimeType`, `annotations`; template: `uriTemplate` instead of `uri`;
    prompt: `name`, `title`, `description`, `arguments`; a member outside the set is an error, as for tools), the entry fields
    (`variables`; `argumentRules` and `messages`), `additionalGroup` when present, `system` and `credential`
@@ -1166,7 +1279,42 @@ whose current definition differs. Rules:
 6. `RegistryTool.change`, `approvedInVersion` and `PendingTool.pendingVersion` are informational (an administration view); a decision
    always binds `definitionHash`. There is no "reject" operation: a missing approval is a hidden tool (fail-closed).
 
-### Foreign servers through an adapter (CC-193)
+### Foreign servers through the connector (9.0.0)
+
+A foreign MCP server is registered in the portal with `createForeignServer` (`POST /admin/v1/foreign-servers`, group `mcp-platform-admin`, fresh MFA) and served by the connector: one
+instance for every foreign server of the installation (always present, exactly one replica), a receiver of many servers under `/s/<serverId>/` (C14, "Connector"). The gateway computes `internalUrl` itself
+(`MCP_CONNECTOR_URL` + `/s/<serverId>/mcp`), pushes the configuration and pulls the manifest from the connector; the registry shows the server with `kind: foreign`, `wellKnownLocation: path` and `adapter: true`.
+The body names the `system` (`serverId` is `mcp-<system>`), `foreignUrl`, `allowPlainHttp`, `auth`, optionally `discovery`, the selections `tools` (`include`, `stripPrefix`), `resources`, `resourceTemplates` (`variables`),
+`prompts` (`arguments`), `schemaLimits` (the defaults are the values of adapter 2.x, so the same server gives the same schemas and the same hash), `limits` and `adoptServer`.
+
+1. **Order of the add.** The schema (`400`); `MCP_CONNECTOR_URL` is set (`422 connector_not_configured`); the address rule for server URLs for `foreignUrl`, with the addresses of the connector and of the gateway added to the refused list (`address_refused`,
+   `plain_http_not_allowed`); the system and the `serverId` (`system_reserved`, `409 server_exists`; no check of namespaces, a foreign server has no policies; it does not share the system of the broker with a native server); the mode of
+   authentication against `GET /v1/systems` of the broker (`credential_mode_not_configured`); the files of the operator for `discovery`; then the row is stored and the configuration pushed. `400 config_rejected` of the connector, a `foreign.status` other than `ok`
+   (`foreign_unreachable`, `foreign_tls_handshake_failed`, `foreign_address_refused`) and a `trustDigest` that differs from the one of the gateway (`connector_policy_mismatch`) end the add with `422`; the manifest is pulled with up to `MCP_CONNECTOR_CATALOG_WAIT`
+   (30 s) of waiting for `503 catalog_pending` (`foreign_catalog_pending`) and must name `source: adapter` and the system asked for (`manifest_invalid`, `manifestReason: foreign_manifest_mismatch`). Every refusal after the row was stored removes it and sends `DELETE` of the
+   configuration: after a `422` nothing stays. Reference `foreignAddDecision` in `scripts/lib/foreign-server.mjs`, vectors `foreign-server/add-*`.
+2. **Authentication, four modes (`auth.mode`).** `user-secret`, `service-account` and `token-exchange` are credential types of the broker; the credential always reaches the connector from the gateway in `X-MCP-Credential` and the connector builds the header from `auth.header`
+   (`name` by the rule of `HeaderName`: `Authorization`, an `X-` name, `Api-Key` or `Private-Token`; `template` with exactly one `{credential}` and at most one `{scheme}`, 1 to 256 characters of `[ -~]`). `none` has no header and needs `noneAcknowledged: true`: the server must be
+   reachable from the network of the connector only; an agent may use it only with `noneAgentsAllowed: true`, turned on with a fresh MFA and its own audit event, because the broker, which checks agents in the other modes, is not called. The `credential` of the registry is
+   derived (`{required: true, acceptedTypes: [mode], type: mode}`, for `none` `{required: false, acceptedTypes: []}` without a `type`); the `credential` of the manifest has no `type` and is part of every hash, so a change of the mode returns every entry to approval.
+   `mcp-foreign` is the adapter of the broker for such a system: exactly one of the three types, `whoami` forbidden, and for `token-exchange` the optional `exchangeResource` (RFC 8707, on `broker.token-exchange.allowed-resources`) and `exchangeScope`
+   (on `allowed-scopes`) next to `exchangeAudience`, whose target is unique across systems and never one of `reserved-audiences`. Whether Keycloak honours `resource` is not verified (open question 3 of package 3); the wiring works with `audience` alone. Reference `scripts/lib/header-template.mjs`,
+   `broker-systems.mjs`, `token-exchange.mjs`, `foreign-eligibility.mjs`; vectors `header-template/`, `broker-systems/`, `token-exchange-request/`, `foreign-eligibility/`.
+3. **Risk of tools (D25).** `approveTool` for an entry of a foreign server takes `READ_ONLY`, `UPDATE` or `DESTRUCTIVE` with a fitting `action`, and every classification, `READ_ONLY` too, needs a fresh MFA. `PendingTool.riskHint` is computed by one rule from the annotations and the local
+   name (`scripts/lib/risk-hint.mjs`, Java `RiskHint`): `destructiveHint: true` is `DESTRUCTIVE`, else `readOnlyHint: true` is `READ_ONLY`, else `destructiveHint: false` is `UPDATE`, else `DESTRUCTIVE`; a destructive word in the name (`delete`, `drop`, `remove`, `purge`, `truncate`, `destroy`, `wipe`, `erase`, `del`, `rm`, `revoke`,
+   `unlink`, `kill`, `terminate`, `reset`, `clear`; whole words, camel case and digits split them) raises the result to `DESTRUCTIVE`. The connector writes the annotations of the manifest from that result and the gateway computes the hint from them. The hint is never applied by itself, and the
+   portal preselects no level. The risk floor of such an entry is kept per (`serverId`, name), survives a change of the hash and covers the hint of every version: approving below it needs `acceptRiskLowering`. A server of kind `server` in adapter mode (adapter 2.x) stays read only.
+   C11 (confirmation by code), `agent-no-destructive` and `maxRisk` apply as for native tools. The write is bound by the tool and the group only (`context.refs` is empty), and the portal says so. Vectors `registry-approval/adapter-*`, `risk-hint/`, `policy-decisions/gw-adapter-*`.
+4. **Catalog.** The connector checks every foreign entry against the rules of the manifest and leaves out, with a log line and a counter (`ConnectorConfigAck.catalog.skipped`), an entry that would break one (a tool with `confirmation_code`, a name outside `ToolName` or with `__`, two names equal after `stripPrefix`, a schema that
+   cannot be bounded, a template outside the rules, a prompt without a description): `scripts/lib/foreign-catalog.mjs`, vectors `foreign-catalog/`.
+5. **Update, delete, refresh.** `updateForeignServer` changes a new revision of the configuration and pulls the manifest; `system`, `foreignUrl` and `allowPlainHttp` never change. For a foreign server `updateServer` accepts `enabled` only (`foreign_server_managed`), `deleteServer` also sends `DELETE` of the configuration, `refreshServer` pushes before it pulls, and
+   `approveServerConnection` is about the leg from the connector to the foreign server (the mode and fingerprint go into `foreign.tls.approved`, pushed at once). The leg from the gateway to the connector uses the settings of the operator only (`MCP_CONNECTOR_*`, `https` with `ca`, or `http` only in Compose with
+   `MCP_CONNECTOR_ALLOW_PLAIN_HTTP`); the gateway does not start when `MCP_CONNECTOR_URL` with the longest `ServerId` does not fit the 255 characters of `internal_url`.
+6. **Taking over adapter 2.x (`adoptServer`).** `createServer` refuses a manifest with `source: adapter` (`manifestReason: adapter_requires_foreign_registration`): the one place of registration is the portal. A server registered earlier with `adapter: true` keeps working. `adoptServer: true` (fresh MFA) takes over `mcp-<system>` in
+   place: kind `foreign`, a new `configId`, `internalUrl` of the connector, `connection` null and a pending connection from the connector, the registry kept. An entry whose `definitionHash` is equal keeps its approval; one approved as `READ_ONLY` whose hint is higher loses it and returns to pending with the floor at the hint. Equal hashes need the same names, the same
+   `schemaLimits`, the same annotations (the one rule above) and the same `credential`. The names `source: adapter` and `PendingTool.source` stay; "connector" is the name of the component, not a value of the contract. Instructions of the migration are in the documentation.
+
+#### Legacy adapter 2.x (being retired)
 
 The adapter (`mcp-server-adapter`, the sidecar of a foreign MCP server) is a server like any other for the gateway (CC-249): it serves its manifest with
 `source: adapter` at `GET /.well-known/mcp-manifest` and the gateway pulls it; there is no adapter channel, no `PUT /admin/v1/registry/adapters/{serverId}`
@@ -1208,6 +1356,35 @@ definition changes the hash and the entry returns to pending; the previous class
 and not applied. `annotations` of a foreign server are untrusted hints and are never read as risk. The adapter publishes closed
 and bounded definitions (CC-078, CC-123) and checks arguments before passing a call on; the contract does not relax its
 requirements for definitions.
+
+### Connector
+
+The connector serves every foreign server under `/s/<serverId>/` in one process and in exactly one replica (Compose and Helm `replicas: 1`, no HPA): configuration, policy data, sessions and `jti` are in its memory, and a push that reached one of several replicas would leave
+`409 config_missing` in the others. Many replicas would need session affinity and a shared store of configuration and `jti`, a separate change.
+
+- **Paths.** For every `S` that matches `ServerId` (the raw segment compared byte by byte, no percent encoding): `GET /s/S/.well-known/mcp-manifest` (no token), `POST /s/S/.well-known/mcp-policy-data`, `POST` and `DELETE /s/S/.well-known/mcp-connector-config`,
+  `POST`, `GET` and `DELETE /s/S/mcp`. A segment that does not match is `404` without a body; at the origin there is no `/.well-known/*`. `aud` of every token equals `S` and `jti` is one-time within the process for all `S`. Vectors `jwt/connector-*`, `connector-config/receiver-*`.
+- **The configuration** (`schemas/connector-config.schema.json`): `configId`, `revision` (`max(previous + 1, epoch ms)`), `serverId`, `system`, `foreign` (`url`, `allowPlainHttp`, `tls.approved`), `auth` (the mode and the header template, no credential), `discovery` (the one secret, kept in memory only), `addressPolicy.refused`, the selections,
+  `schemaLimits` and `limits`. Token: `use: connector-config`, `aud` = `serverId`, `prv` = `revision`. The answers: `200 ConnectorConfigAck` (`revision`, `accepted`, `configId`, `trustDigest`, `foreign`, `catalog`, `discovery`) or `400 {"error": "config_rejected", "reason"}` with `revision_mismatch`,
+  `server_id_mismatch`, `system_mismatch`, `variable_pattern_refused`, `template_authority_variable`, `limits_over_budget` or `schema_invalid`, with the held configuration unchanged; `413` over 256 KiB.
+- **Replacement, term, tombstone.** A configuration with another `configId` replaces the held one whatever its revision; with the same `configId` only a strictly higher revision does (an equal or lower one is `200` with `accepted: false` and the revision held; the gateway reads `accepted: false` with a revision above the
+  pushed one as a failed push). A configuration that no accepted push, and no equal push with the same `configId`, refreshed for 15 minutes is removed. `DELETE` is always `204` and leaves a tombstone of 15 minutes: the same `configId` with a revision that is not higher does not bring the server back, another `configId` is accepted.
+  Reference `scripts/lib/connector-config.mjs`, vectors `connector-config/`.
+- **`409 config_missing`.** A connector without a configuration for an `S` that matches (start, loss, expiry, tombstone) answers every request under `/s/S/` except the configuration path with `409 {"error":"config_missing","serverId":"S"}`, also `initialize`, notifications, lists, `GET` of the stream and `DELETE` of a session,
+  after the check of the token (a bad token is `401` first) and before the lookup of a session; the manifest is `409` at once. It means that nothing was executed. For a server of kind `foreign` the gateway then pushes the configuration and the policy data (in that order, one push at a time per `serverId`), drops its sessions to that server and repeats the original
+  request **once** in a new session with a new token, `tools/call` included (an exception to the rule that a lost session ends the request, because nothing ran). One retry per request in total, the one after `policy_data_stale` included: a second `409` of any kind, or a failed push, is `upstream_unavailable` with the audit reason `config_missing` (for the pull of the manifest `status: unreachable`,
+  `lastError: config_missing`). For a server of kind `server` it is an ordinary `upstream_unavailable`. Reference `configMissingRetry`, vectors `config-missing/`.
+- **Catalog.** The connector builds the catalog (`tools/list`, `resources/list`, `resources/templates/list`, `prompts/list` of the foreign server) asynchronously after every accepted push and after a change of `tls.approved`, and again at most every 300 s; the manifest and the lists that the gateway asks for come from the catalog,
+  not live. Until the first build the manifest is `503 {"error":"catalog_pending"}`; a failed build serves the last good catalog. Before the connection is approved (`tls.approved: null`) the connector builds the catalog only and trusts the certificate shown at that read; the `discovery` header is sent only when that certificate passes the `ca` validation
+  (otherwise `discovery: withheld_until_approval`, an empty catalog if the foreign server refuses the lists, entries pending after the approval), no credential header is sent and `tools/call`, `resources/read` and `prompts/get` are `503 {"error":"connection_not_approved"}`, which a gateway that believes the connection approved treats as `config_missing`.
+- **The connection to a foreign server** is bound by rules that a conformance test of the connector checks (no vector can show them): one MCP session of the foreign server per operation, closed after it and never shared between users or between servers; no redirects (`3xx` is an error; `redirectDecision`); no cookie store; a separate TLS trust context per
+  server from `tls.approved`; the address is always `foreign.url`; the internal JWT, `X-MCP-*` headers and the headers of the gateway request are never forwarded (`foreignRequestHeaders`); lists of at most 20 pages and 500 entries (`listPagingDecision`), JSON bodies parsed with a limit of 100000 tokens and `maxResponseBytes`; requests of the foreign server to the client
+  (`sampling/createMessage`, `elicitation/create`, `roots/list`, any other) are answered with `-32601` and notifications are ignored (`serverRequestReply`). The connector applies the address rule for server URLs before every connection, with the list `addressPolicy.refused` of the configuration plus its own `MCP_CONNECTOR_REFUSED_ADDRESSES`; `trustDigest` (SHA-256 of the sorted
+  fingerprints of `MCP_CONNECTOR_TRUSTED_CAS`) must equal the digest of `MCP_SERVER_TRUSTED_CAS` of the gateway. Strings of the certificate of a foreign server are cut to the limits of `PendingConnection` and stripped of control characters before they reach the portal (`truncateCertificate`). Vectors `connector-foreign/`.
+- **Policy data and the check of the client.** The data is kept per `S` (a revision, `allowedClients`, `allowedAgentClients`; there is no `approvedPoliciesHash`, so the policy steps of the gate do not apply, and `overrides` are ignored). For `tools/call`, `resources/read` and `prompts/get` the order is: configuration (`409 config_missing`), data and `prv` (`409 policy_data_stale`), then the check of `azp`
+  (without `pty` only `allowedClients`, with `pty` only `allowedAgentClients`) before any work, with the answer of a native server (C10 `access_denied`, audit reason `policy_forbid`; `-32602` with the bytes of a native server). Vectors `policy-data-gate/connector-*`, `adapter-*`.
+- **Budget.** Per `S` the limits of the configuration; beyond them `MCP_CONNECTOR_MAX_IN_FLIGHT` (64 operations) and `MCP_CONNECTOR_MAX_IN_FLIGHT_BYTES` (268435456). A configuration with `maxConcurrentCalls * maxResponseBytes` over half of the byte budget is `400 config_rejected`, `limits_over_budget`; an operation without room ends without calling the foreign server (`upstream_unavailable`, audit
+  reason `concurrency_limit`), the catalog build counts too. Reference `scripts/lib/connector-limits.mjs`, vectors `connector-limits/`; the behaviour of threads is checked by the conformance test.
 
 ### Kill switch (CC-194)
 
@@ -1467,6 +1644,12 @@ optional `filter` of the gateway. The audit never holds a URI, the arguments of 
 The new `event` values and reasons break a receiver that validates `event` strictly, so the SIEM schema is updated before the
 first agent exists. Vectors: `audit-events/*resource-read*`, `*prompt-get*`, `*agent*`, `*delegated*`, `*principal-type*`.
 
+**Package 3 (9.0.0).** `authentication` of a server: `intermediary_token_missing`, `intermediary_token_invalid`, `prompt_missing`, `prompt_not_allowed`, `prompt_mismatch`. `admin_change`: `server_connection_options_updated` (with `jwtHeaderSet` and `intermediaryRef`, never a value),
+`foreign_server_created` (with `allowPlainHttp`), `foreign_server_updated` (with `changedFields`, whose closed list gains `auth`, `discovery`, `tools`, `resources`, `resourceTemplates`, `prompts`, `schemaLimits` and `limits`; a major change for a consumer that validates by the schema), `foreign_server_adopted`,
+`config_rejected` (`outcome: denied`, with `connectorReason`) and `foreign_none_agents_allowed_enabled`; the approval of a foreign tool writes `riskHint` next to `risk`. `prompt_get` is written by the gateway and by the connector (`component: server`) and may carry `contentBytes` and `contentSha256`. Reasons of the gateway for reads and
+prompts: `config_missing` (with `errorCode: upstream_unavailable`), `variable_invalid`, `prompt_content_not_text`, `contracts_version_unsupported`; of the connector: `concurrency_limit`, `credential_value_invalid`, `connection_not_approved`, `variable_invalid`. The description of `header_mismatch` is the `Mcp-Name` header of the
+request differing from `params.uri` (modern era). Vectors `audit-events/*foreign*`, `*intermediary*`, `*connection-options*`, `*prompt-get-adapter*`, `*prompt-get-connector*`, `*adapter-tool-approved-with-hint*`.
+
 ## Clarifications in 4.0.0
 
 - **The manifest is created at startup or at build time** (CC-140): the starter generates it at build time
@@ -1578,26 +1761,26 @@ handlers require an `X-XSRF-TOKEN` header equal to the `__Host-XSRF-TOKEN` cooki
 
 | Directory | Count | What it checks |
 | --- | --- | --- |
-| `jwt/` | 95 | the C2 receiver: 31 valid (one of them the manifest without a token), 64 rejections (12 of them about `resource`, `pty` and `act`, CC-260), 9 of them about the purpose `use` (`purpose-*`: a call token at the policy-data endpoint and the reverse, a policy-data token at the MCP endpoint, `use: manifest` as an unknown value, a missing or unknown `use`, `jti` replay, wrong audience) (signature, `kid`, test key and a `kid` with the `dev-` prefix (CC-137), `alg`, `iss`, `aud`, `exp` with skew, `iat`, lifetime, `jti`, the service variant, presence and match of `tool`, `rid` != `X-Request-Id`, claims `vs`/`vsc` rejected as `invalid_claims` (CC-173), an IdP token, MCP 2026-07-28 methods, the service variant outside the list, broker `authenticator` calls with `tool`) |
-| `manifests/` | 153 | the C6 manifest: schema (including the required `title`), semantic rules, a closed and bounded `inputSchema`, a recomputed `definitionHash` |
-| `definition-hash/` | 22 | `definitionHash` (RFC 8785 + SHA-256), CC-004, CC-042 |
-| `audit-events/` | 167 | C8 events, including the ban on arguments, secrets, codes, seed and `otpauthUri`, control and bidi characters, rejected authentication (CC-071, CC-125), `authenticator`, the `filter` field (CC-174), resource reads, prompts and agent principals (CC-264), and the removed `virtualServer` and `virtual_server_change` as rejected |
+| `jwt/` | 125 | the C2 receiver: 40 valid (two of them the manifest without a token), 85 rejections (12 of them about `resource`, `pty` and `act`; the ones of package 3 about `jwtHeader`, the token of an intermediary, the purpose `connector-config`, the claim `prompt` and the connector), 9 of them about the purpose `use` (`purpose-*`: a call token at the policy-data endpoint and the reverse, a policy-data token at the MCP endpoint, `use: manifest` as an unknown value, a missing or unknown `use`, `jti` replay, wrong audience) (signature, `kid`, test key and a `kid` with the `dev-` prefix, `alg`, `iss`, `aud`, `exp` with skew, `iat`, lifetime, `jti`, the service variant, presence and match of `tool`, `rid` != `X-Request-Id`, claims `vs`/`vsc` rejected as `invalid_claims`, an IdP token, MCP 2026-07-28 methods, the service variant outside the list, broker `authenticator` calls with `tool`) |
+| `manifests/` | 174 | the C6 manifest: schema (including the required `title`), semantic rules, a closed and bounded `inputSchema`, a recomputed `definitionHash` |
+| `definition-hash/` | 26 | `definitionHash` (RFC 8785 + SHA-256) |
+| `audit-events/` | 200 | C8 events, including the ban on arguments, secrets, codes, seed and `otpauthUri`, control and bidi characters, rejected authentication, `authenticator`, the `filter` field, resource reads, prompts and agent principals, and the removed `virtualServer` and `virtual_server_change` as rejected |
 | `tool-errors/` | 33 | every C10 code plus rejected cases (two shapes of `confirmation_required`, `confirmation_superseded`, `confirmation_blocked`, `confirmation_cancelled`) |
 | `policies-hash/` | 5 | `policiesHash` of `policies` and `resourceTypes` of a manifest (RFC 8785 + SHA-256, CC-232) |
-| `policy-data-gate/` | 21 | the rule that binds a server to approved policies and current policy data, with `policy_data_stale` for a server that is behind (CC-237, CC-249) |
+| `policy-data-gate/` | 34 | the rule that binds a server to approved policies and current policy data, with `policy_data_stale` for a server that is behind |
 | `policy-data-push/` | 23 | the replacement rule of a push and the gateway sequence: push and one repeat, no third attempt, a refusal that is not retried (CC-249) |
 | `address-refusal/` | 70 | loopback, link-local, `169.254.169.254`, unspecified, multicast and limited broadcast in IPv4 and IPv6, the metadata addresses fd00:ec2::254, 100.100.100.200 and 192.0.0.192 (also in 6to4 and as inet_aton literals), configured refusals (`MCP_SERVER_REFUSED_ADDRESSES`), and behind IPv4-mapped, IPv4-compatible and NAT64 forms, URL literals, every resolved address, check before each connection (CC-249) |
-| `server-connection/` | 36 | first connection with every tool pending (`READ_ONLY` too), tool availability, `ca` renewal versus `pinned` change, approval of a connection (CC-249) |
+| `server-connection/` | 56 | first connection with every tool pending (`READ_ONLY` too), tool availability, `ca` renewal versus `pinned` change, approval of a connection |
 | `certificate-fingerprint/` | 12 | SHA-256 over the DER of real certificates (`sha256:<lower-case hex>`), PEM re-wrapping, wrong inputs, the format (CC-249); random keys, `scripts/generate-certificate-vectors.mjs` is not part of `generate:vectors` |
 | `fixtures/` | - | not vectors: the neutral Notes fragment (`notes/`: schema, `resource-types.json`, policies) and the scope mappings that the Cedar vectors run on; the Jira fragment is `cedar/examples/systems/jira` |
 | `return-paths/` | 35 | `returnPath` of C4/C12 (CC-032); since 3.0.0 without the prefixes `/api`, `/s`, `/v`, `/.well-known`, since 5.0.0 also `/mcp` (CC-169; `/f/` is free) and without `.`/`..` segments and the semicolon, which servers read as a path parameter (CC-099) |
 | `entity-builder/` | 73 | builder input (with the declarations and the scope mapping) -> Cedar entities and context, errors included (CC-233) |
-| `policy-decisions/` | 63 | Cedar decisions: gateway vectors on `cedar/platform` and the example overrides, server vectors on the fragments of Jira and Notes, including the scope hierarchy and credential type |
+| `policy-decisions/` | 66 | Cedar decisions: gateway vectors on `cedar/platform` and the example overrides, server vectors on the fragments of Jira and Notes, including the scope hierarchy and credential type |
 | `result-filter/` | 5 | result filtering and query limiting (CC-036) |
 | `resource-checks/` | 7 | every value of every `resourceRef` evaluated (CC-061) |
 | `resource-ids/` | 16 | `idPattern` and `scopePattern` of the declarations, including the former built-in systems (CC-056, CC-074) |
 | `untrusted-text/` | 8 | the shape of `UntrustedText` (CC-072) |
-| `confirmation-binding/` | 77 | first call and retry with a code: the pending call, one `DESTRUCTIVE` operation, mapping of the broker result (CC-091, CC-126, CC-127) |
+| `confirmation-binding/` | 78 | first call and retry with a code: the pending call, one `DESTRUCTIVE` operation, mapping of the broker result |
 | `totp/` | 46 | the broker Authenticator: RFC 6238, the window, one-time use of a step, the 5/15 min block, the daily limit, registration, the `otpauth` URI (CC-092, CC-126); the seed comes from RFC 6238, NOT FOR PRODUCTION |
 | `text-hygiene/` | 79 | the forbidden set in arguments, identifiers and mention filters, and replacement in system text (CC-121, CC-122) |
 | `activity-calls/` | 88 | `ActivityCall` and aggregating the events of one call into a row, including resource reads and prompt gets (CC-095, CC-265) |
@@ -1609,17 +1792,37 @@ handlers require an `X-XSRF-TOKEN` header equal to the `__Host-XSRF-TOKEN` cooki
 | `credential-type-header/` | 13 | the `X-MCP-Credential-Type` header versus server configuration: match, mismatch, missing, unknown value (CC-166) |
 | `endpoint-filter/` | 119 | the `/mcp` query filter (CC-170, CC-172, CC-178, CC-184): syntax and normalization, the `/s/` route, the visible set (also a risk outside the set), `tools/call` under a filter and with tool, server and account state, session binding and the order of checks, the `400` body; Java runs `parse`, `route`, `apply`, `call`, `session` |
 | `endpoint-aggregate/` | 114 | the `/mcp` list as an intersection, order, routing by prefix, server availability and the time limit (CC-180), pages and the `tools/list` cursor (CC-181), `list_changed`, `/v/` as `404` (CC-169, CC-177) |
-| `mcp-endpoint/` | 88 | the BFF answer `GET /api/v1/me/mcp-endpoint`: the address, `clientConfigs`, `toolCount`, `400`, a query composed from decoded values (CC-175, CC-182); the 70 files `resources-*` (with a `kind`) are the answers of the gateway for resources and prompts: capabilities, result fields per era, methods, the order of the checks of `resources/read` and `prompts/get`, the one `-32602`, `-32020`, links (CC-259) |
+| `mcp-endpoint/` | 101 | the BFF answer `GET /api/v1/me/mcp-endpoint`: the address, `clientConfigs`, `toolCount`, `400`, a query composed from decoded values; the 83 files `resources-*` and `prompts-adapter-*` (with a `kind`) are the answers of the gateway for resources and prompts, those of foreign servers included: capabilities, result fields per era, methods, the order of the checks of `resources/read` and `prompts/get`, the one `-32602`, `-32020`, links |
 | `kill-switch/` | 44 | the kill switch: the `tool_disabled` refusal with the reason `kill_switch`, the list, confirmation, fail-closed on unreadable state, `approve` and `PUT` do not lift it, lifting per scope (CC-194) |
 | `agent-clients/` | 10 | the agent registry: validation of `create` and `update` (`agent_group_not_allowed`, `max_risk_not_allowed`, duplicate), `owner=me`, the whole list needs the administrator group (CC-266) |
 | `broker-eligibility/` | 15 | what the broker answers for an agent or a delegated principal per credential type, `agentsAllowed` and `resolve` with `resource` (CC-261) |
 | `balancer-errors/` | 3 | the balancer's `502` after an instance dies mid-request, the constant text about an unknown result (CC-204) |
-| `adapter-registry/` | 12 | what a pulled manifest leaves in the registry: adapter mode derived from `source`, pending with `source: manifest` or `adapter`, a source that disagrees, a read at runtime (CC-206, CC-249) |
-| `registry-approval/` | 56 | `approve` with an adapter tool classification, `classification_required`, `classification_not_allowed`, lowering (CC-193, CC-206); `pull-*`: what a pulled manifest does with one tool, nothing approved, a `READ_ONLY` one included (CC-249) |
+| `adapter-registry/` | 13 | what a pulled manifest leaves in the registry: adapter mode derived from `source`, pending with `source: manifest` or `adapter`, a source that disagrees, a read at runtime |
+| `registry-approval/` | 67 | `approve` with an adapter tool classification, `classification_required`, `classification_not_allowed`, lowering; `pull-*`: what a pulled manifest does with one tool, nothing approved, a `READ_ONLY` one included |
 | `idp-token-claims/` | 9 | IdP token claims: `vs` and `vsc` ignored, not copied into the internal JWT (CC-201) |
 | `oauth-metadata/` | 6 | the protected resource metadata document: `resource` without a query, a query ignored, `/v/` as `404` (CC-171, CC-187) |
-| `resource-uri/` | 21 | matching a requested URI to a URI template of RFC 6570 level 1 and to static resources: one decoding, byte equality of the expansion, `%2F`, hex case, query, fragment, userinfo, scheme case, `ABC\n` (CC-259) |
+| `resource-uri/` | 41 | matching a requested URI to a URI template of RFC 6570 level 1 and to static resources: one decoding, byte equality of the expansion, `%2F`, hex case, query, fragment, userinfo, scheme case, `ABC\n` |
 | `prompt-render/` | 18 | `prompts/get` rendered by the gateway: literal substitution, optional argument, refusal of `<`, `>`, `{`, `}` and line breaks whatever the pattern of the author, one `-32602` for every refusal (CC-259) |
+| `server-links/` | 22 | the address of a well-known document (`origin` or under the path, the refusals of the path) and the headers of a request of the gateway with `jwtHeader` and an intermediary |
+| `header-name/` | 24 | the one rule of names of configured headers: `jwtHeader`, the header of a foreign server, `discovery`; reserved names and prefixes |
+| `bound-secret/` | 16 | the files of the operator in `MCP_BOUND_SECRETS_DIR`: kind, binding to an origin or a `foreignUrl`, `https` only; dummy secrets |
+| `intermediary-token/` | 33 | the token of an intermediary: the answer of the token endpoint, the cache, the single flight and back-off, what a `401` clears, the gate of the fetch |
+| `header-template/` | 17 | the template of the header sent to a foreign server and its rendering |
+| `broker-systems/` | 13 | rules of a broker system for `mcp-foreign` and for the token exchange: one type, `exchangeResource`, `exchangeScope`, uniqueness of the target, reserved audiences |
+| `token-exchange-request/` | 4 | the form of the token exchange with `audience`, `resource` and `scope` |
+| `risk-hint/` | 14 | the one rule for the risk hint of a foreign tool and the annotations written from it; Java runs it as well |
+| `foreign-prompt/` | 20 | the result of a foreign prompt: text only, role `user`, the marking of untrusted content, limits, the tag in the text |
+| `foreign-catalog/` | 17 | which foreign entries go into the manifest and how many are skipped |
+| `connector-config/` | 51 | replacement, term and tombstone of the configuration, the checks of the body, what the connector reports about the leg to the foreign server, the answers of the receiver, `discovery` before the approval |
+| `config-missing/` | 16 | the reaction of the gateway to `409 config_missing`: one push, one retry, new session, new `jti`, no chain |
+| `connector-foreign/` | 17 | headers sent to a foreign server, redirects, paging, requests of the foreign server |
+| `connector-limits/` | 8 | the budget of the process of the connector: admission and the check of the configuration |
+| `foreign-eligibility/` | 11 | agents at a foreign server in the mode `none` and the change of `noneAgentsAllowed` |
+| `confirmation-level/` | 41 | the confirmation policy: the policy of the installation per profile (`kind: policy`), whether a call needs a code (`kind: call`, the mark always with a code included), the choice of the user (`kind: choice`), setting and removing the mark (`kind: mark`) |
+| `security-settings/` | 59 | the security settings: what a reader sees within the bounds (`kind: view`), the start-up check of the operator values (`kind: bounds`), a write with its step-up rule and audit (`kind: write`, also with the freshness computed from the token), the clamp at start-up (`kind: clamp`), the freshness window of the administrator (`kind: fresh`) |
+| `description-change/` | 29 | whether the gateway approves a pending definition that differs only in `title` or `description`, with both hashes (`descriptionChangeDecision`; twin `DescriptionChange`) |
+| `registry-list/` | 9 | `riskHint` and `riskLowered` of a pending entry of a foreign server in the admin list (`foreignListEntry`) |
+| `foreign-server/` | 63 | `createForeignServer`, `updateForeignServer`, `updateServer`, `deleteServer`, `refreshServer`, the view, the approval of the leg to the foreign server and `adoptServer` |
 
 Formats:
 
@@ -1638,6 +1841,14 @@ Formats:
   (`primitive-list`, `primitive-cursor`, `page`, `list-changed` with `primitives`) and `kill-switch/` (`kind` `primitive-switch` or `agent-switch`, no `kind` is the tool switch) say in `kind` which function
   of `scripts/lib/resources-endpoint.mjs`, `endpoint-aggregate.mjs`, `kill-switch.mjs` or `agents.mjs` produces `expected`. Files without a `kind` in `mcp-endpoint/`
   are the BFF answers.
+- **JWT vectors of package 3 (R5).** A runner that has no setting for `verifier.header` (the broker, the gateway verifier of the BFF), no `verifier.intermediary` or no `receiverMode: connector` skips the vectors that use it
+  (`jwt/custom-header-*`, `intermediary-*`, `valid-intermediary-token`, `connector-*`, `valid-connector-*`, `purpose-*connector-config*`, the `prompt-*` ones at the connector); `request.authorization` is what arrived in `Authorization` when the internal JWT is read from
+  another header, `request.headerOccurrences` the number of occurrences of that header, `request.intermediaryToken` the token of the intermediary and `request.promptName` the `params.name` of `prompts/get`.
+- **Package 3 (9.0.0):** every new directory has a `kind` (when it has several functions), `input` and `expected`, and a function of `scripts/lib` named in its row: `server-links` (`wellKnownUrl`, `requestHeaders`), `header-name` (`headerNameDecision`), `bound-secret` (`boundSecretDecision`),
+  `intermediary-token` (`tokenResponseDecision`, `cacheDecision`, `fetchPlan`, `on401`, `fetchGate`), `header-template`, `broker-systems` (`systemDecision`), `token-exchange-request` (`exchangeRequestForm`), `risk-hint` (`riskHint`, `annotationsFor`), `foreign-prompt` (`buildForeignPromptResult`),
+  `foreign-catalog` (`catalogEntries`), `connector-config` and `config-missing` (`connector-config.mjs`), `connector-foreign`, `connector-limits`, `foreign-eligibility`, `foreign-server` (`foreignAddDecision`, `foreignPatchDecision`, `foreignOpDecision`, `adoptDecision`). `resource-uri/` has the `kind`
+  `adapter-value` (`adapterVariableDecision`); `server-connection/` the kinds `createServer`, `deriveCredential`, `connectionOptionsView` and `emission` with the claims `prompt` and `connector-config`; `policy-data-gate/` takes `receiverMode` (`native` by default, `adapter`, `connector`), `configHeld`, `azp` and `pty`.
+  `test/connector-vectors.test.mjs` runs them; the vectors with a secret use dummy values.
 - **The rest:** `description`, input data and `expected`; described in `cedar/entity-builder.md` (Cedar) and in the tests
   `test/*.test.mjs`, which are also the reference verifiers.
 
@@ -1697,7 +1908,12 @@ Beyond the JSON Schema (`scripts/lib/manifest-rules.mjs`, CC-018), checked by th
     `*`, no `:`), `uri-variables-bound` (`variables` has one entry per variable, in order of first occurrence), `uri-template-entity-variable`
     (a starter template has a variable whose type is not `valueOnly`; not checked for an adapter, which has no types) and
     `prompt-placeholders-declared` (every `{{name}}` in `messages[].text` is an argument, no stray `{{` or `}}`). Every variable and
-    argument `type` is declared (`resource-types-declared`).
+    argument `type` is declared (`resource-types-declared`). Since 9.0.0 `prompts-valid` also needs `PatternGrammar.violation(pattern) == null` for every
+    `argumentRules[].pattern` (native and foreign: the gateway matches it against a value chosen by the client at every `prompts/get`, so `^(a+)+$` would be a ReDoS), and the `maxLength` of a pattern in the schema is 512, the
+    limit of `PatternGrammar`, for prompts and for the variables of adapter templates. The prompts of an adapter are `AdapterPromptEntry` (no `messages`, the hash kind `adapterPrompt`) and the two rules
+    `adapter-variable-pattern-traversal` and `adapter-template-authority-fixed` apply to the templates of an adapter; `credential` of a manifest has no `type`. A manifest that fails the rules of resources, templates and prompts is refused with `manifestReason`
+    `resources_invalid`, `resource_templates_invalid` or `prompts_invalid`. `scripts/check-prompt-patterns.mjs <manifest or address>... | --list <file>` lists the patterns of registered servers that 9.0.0 refuses; run it before the gateway is updated, because a manifest that
+    fails a rule makes the whole server `manifest_invalid`.
 13. A type with `valueOnly: true` has only `type` and `idPattern` (the schema refuses `attributes`, `parent`, `parentAttribute`,
     `scopePattern`, `earlyScopeCheck` and `classification` next to it). It has no entity, so it is left out of the types that a
     fragment schema must declare, and it may be the type of `variables[]` and `argumentRules[]` entries, never of a `resourceRefs[]`
@@ -1719,6 +1935,15 @@ Beyond the JSON Schema (`scripts/lib/manifest-rules.mjs`, CC-018), checked by th
   `contracts_version_unsupported`; the refusal before sending replaces the `401` of an old receiver. Reference `emissionDecision` in
   `scripts/lib/server-connection.mjs`, vectors `server-connection/contracts-version-*`, `emission-*`.
 
+- **Order of the 9.0.0 rollout (proposed).** (1) the release of the contracts, and before it the review of the patterns of registered servers with `scripts/check-prompt-patterns.mjs`; (2) the portal BFF, which validates the views of the gateway and the
+  broker as closed objects (a new field, a `credential` without `type`, `mcp-foreign`, a server `foreign` break it, so the gateway and the broker leave new fields absent at their default value); (3) the broker (`mcp-foreign`, `exchangeResource`, `exchangeScope`, uniqueness of the
+  target, `prompt` in `resolve`), and only then `MCP_BROKER_CONTRACTS_VERSION` 9.0.0 in the gateway; (4) the starter (mode of the connector, check of the client in adapter mode, the purpose `connector-config`, the claim `prompt`, the grammar of prompt patterns); (5) the connector in one replica, isolated from the secret store,
+  the database and the administrative ports, with `MCP_CONNECTOR_REFUSED_ADDRESSES` and `MCP_CONNECTOR_TRUSTED_CAS` equal to `MCP_SERVER_TRUSTED_CAS`; (6) the gateway: `foreign`, the push, `409 config_missing`, resources, prompts, risk and modes of authentication, the refusal of new adapter manifests; the claim `prompt` and the purpose `connector-config` only to a
+  foreign server with `contractsVersion` 9.0.0 or higher; (7) the portal; (8) migration of adapters 2.x with `adoptServer`. Native servers need no rebuild: nothing changes for them at the default settings (the header of the JWT is `Authorization`, the well-known paths are at the origin, neither `prompt` nor `connector-config` ever reaches them).
+  Recipients that break: the BFF of 7.2 (new fields), consumers of C8 that validate by the schema (`changedFields`, `prompt_get` with `component: server`), native servers with a prompt pattern outside the grammar, sidecars of adapter 2.x rebuilt on the new starter (check of `azp`, `409 policy_data_stale` without data), and the broker 2.2 when the gateway sends `prompt`
+  before the broker is updated.
+- Every receiver of C2 that serves `tools/call`, `resources/read` or `prompts/get`, the sidecar of an adapter and the connector included, checks `azp` against the policy data before it executes: a token without `pty` only from `allowedClients`, with `pty` only from `allowedAgentClients`; missing data is `409 policy_data_stale`. The gateway already pushes
+  `allowedClients` to every server, so the check works with the current gateway.
 - C2 receivers reject keys with the identifier `test-*` and `dev-*` by default; `test-*` is enabled by an
   explicit setting (recommended name `allowTestKeys`) in tests and dev (CC-044), `dev-*` only by dev mode: the `devstack` profile
   and that setting together (CC-137). C2 receivers recognize the published test keys also by SPKI hash
@@ -1809,10 +2034,11 @@ CI: releases are built and published by GitHub Actions (`.github/workflows/relea
 | Script | What it does |
 | --- | --- |
 | `npm run generate` | `openapi/bundled/` and the mocks from the OpenAPI |
-| `npm run generate:vectors` | deterministic vectors: manifests, hashes, audit, errors |
+| `npm run generate:vectors` | deterministic vectors: manifests, hashes, audit, errors, and the vectors of package 3 (`scripts/generate-connector-vectors.mjs`) |
 | `npm run generate:cedar` | builder, decision, result filter, resource check and id vectors (`scripts/lib/entity-builder.mjs`) |
 | `scripts/generate-jwt-vectors.mjs` | JWT vectors (ES256 signatures are random: running it changes every token) |
 | `scripts/generate-test-keys.mjs` | test keys; refuses to overwrite |
+| `scripts/check-prompt-patterns.mjs` | lists the patterns of arguments of prompts that 9.0.0 refuses, in manifests given as files or addresses; exit code 1 when it finds one |
 
 After changing the OpenAPI, run `npm run generate`; after changing the example fragments (`cedar/examples/systems/jira`,
 `test-vectors/fixtures/notes`), run `npm run generate:vectors` (the manifests carry them) and `npm run generate:cedar`.

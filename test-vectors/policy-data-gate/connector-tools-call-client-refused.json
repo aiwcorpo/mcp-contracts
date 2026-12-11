@@ -1,0 +1,25 @@
+{
+  "description": "A tool: access_denied with the reason policy_forbid.",
+  "input": {
+    "held": {
+      "revision": 40,
+      "allowedClients": [
+        "claude-code"
+      ],
+      "allowedAgentClients": [
+        "agent-reports"
+      ],
+      "overridesValid": false
+    },
+    "prv": 40,
+    "method": "tools/call",
+    "receiverMode": "connector",
+    "azp": "other-client"
+  },
+  "expected": {
+    "decision": "deny",
+    "errorCode": "access_denied",
+    "reason": "policy_forbid",
+    "gatewayAction": "none"
+  }
+}

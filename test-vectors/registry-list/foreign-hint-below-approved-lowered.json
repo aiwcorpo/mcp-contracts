@@ -1,0 +1,15 @@
+{
+  "description": "The hint lies below the approved risk: a real lowering.",
+  "input": {
+    "source": "adapter",
+    "serverKind": "foreign",
+    "riskHint": "READ_ONLY",
+    "approvedRisks": [
+      "UPDATE"
+    ]
+  },
+  "expected": {
+    "riskHint": "READ_ONLY",
+    "riskLowered": true
+  }
+}

@@ -1,0 +1,11 @@
+{
+  "description": "A control character.",
+  "kind": "adapter-value",
+  "input": {
+    "value": "a\u0001b"
+  },
+  "expected": {
+    "valid": false,
+    "reason": "control_character"
+  }
+}

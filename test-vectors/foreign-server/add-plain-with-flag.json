@@ -1,0 +1,104 @@
+{
+  "description": "http with the flag: the pending connection proposes plain.",
+  "kind": "add",
+  "input": {
+    "body": {
+      "system": "wiki",
+      "foreignUrl": "http://wiki.corp.local/mcp",
+      "auth": {
+        "mode": "user-secret",
+        "header": {
+          "name": "Authorization",
+          "template": "Bearer {credential}"
+        }
+      },
+      "allowPlainHttp": true
+    },
+    "gateway": {
+      "connectorUrl": "https://connector.platform.local:8443",
+      "refusedAddresses": [
+        "10.99.0.0/16"
+      ],
+      "connectorAddresses": [
+        "10.20.0.5"
+      ],
+      "gatewayAddresses": [
+        "10.20.0.4"
+      ],
+      "trustDigest": "sha256:1111111111111111111111111111111111111111111111111111111111111111",
+      "connectorAllowPlainHttp": false
+    },
+    "resolved": [
+      "10.30.0.9"
+    ],
+    "existing": [],
+    "broker": {
+      "systems": [
+        {
+          "system": "wiki",
+          "supportedTypes": [
+            "user-secret"
+          ]
+        }
+      ]
+    },
+    "files": {},
+    "connector": {
+      "config": {
+        "status": 200,
+        "ack": {
+          "foreign": {
+            "status": "ok",
+            "certificate": null
+          },
+          "trustDigest": "sha256:1111111111111111111111111111111111111111111111111111111111111111"
+        }
+      },
+      "catalog": [
+        "ready"
+      ],
+      "manifest": {
+        "source": "adapter",
+        "system": "wiki"
+      }
+    }
+  },
+  "expected": {
+    "status": 201,
+    "connectorCalls": [
+      "POST config",
+      "GET manifest"
+    ],
+    "rowStored": true,
+    "serverConfig": {
+      "serverId": "mcp-wiki",
+      "system": "wiki",
+      "internalUrl": "https://connector.platform.local:8443/s/mcp-wiki/mcp",
+      "allowPlainHttp": false,
+      "credential": {
+        "required": true,
+        "acceptedTypes": [
+          "user-secret"
+        ],
+        "type": "user-secret"
+      },
+      "enabled": true,
+      "adapter": true,
+      "status": "pending_approval",
+      "connection": null,
+      "pendingConnection": {
+        "tlsMode": "plain",
+        "reason": "first_connection"
+      },
+      "wellKnownLocation": "path",
+      "kind": "foreign",
+      "foreign": {
+        "foreignUrl": "http://wiki.corp.local/mcp",
+        "allowPlainHttp": true,
+        "authMode": "user-secret"
+      }
+    },
+    "entries": "all_pending",
+    "newConfigId": true
+  }
+}

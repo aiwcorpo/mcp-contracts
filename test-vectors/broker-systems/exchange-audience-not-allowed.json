@@ -1,0 +1,38 @@
+{
+  "description": "An audience outside the allowlist.",
+  "input": {
+    "config": {
+      "allowedAudiences": [
+        "wiki-api",
+        "docs-api"
+      ],
+      "allowedResources": [
+        "https://wiki.corp.local/api"
+      ],
+      "allowedScopes": [
+        "read",
+        "search"
+      ],
+      "reservedAudiences": [
+        "mcp-gateway"
+      ]
+    },
+    "others": [],
+    "body": {
+      "baseUrl": "https://wiki.corp.local/mcp",
+      "adapter": "mcp-foreign",
+      "defaultType": "token-exchange",
+      "secretScheme": "Bearer",
+      "supportedTypes": [
+        "token-exchange"
+      ],
+      "exchangeAudience": "payroll-api"
+    }
+  },
+  "expected": {
+    "ok": false,
+    "status": 422,
+    "error": "system_rejected",
+    "reason": "audience_not_allowed"
+  }
+}

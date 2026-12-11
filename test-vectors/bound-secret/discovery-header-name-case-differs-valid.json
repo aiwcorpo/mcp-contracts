@@ -1,0 +1,19 @@
+{
+  "description": "headerName compares without regard to case.",
+  "input": {
+    "kind": "discovery",
+    "file": {
+      "kind": "discovery",
+      "foreignUrl": "https://wiki.corp.local/mcp",
+      "headerName": "Api-Key",
+      "headerValue": "test-header-value-0001"
+    },
+    "request": {
+      "foreignUrl": "https://wiki.corp.local/mcp",
+      "headerName": "api-key"
+    }
+  },
+  "expected": {
+    "ok": true
+  }
+}

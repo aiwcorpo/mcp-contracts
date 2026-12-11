@@ -5,6 +5,35 @@ Strict SemVer applies from 2.0.0. Releases 1.1.0 and 1.2.0 contained incompatibl
 their "Niezgodne z poprzednią wersją" sections and collected relative to 1.1.0 in the 2.0.0 section. Entries for released
 versions are historical and are kept in the language they were written in.
 
+## Unreleased
+
+Pakiet 3 (CC-270 ... CC-281, wpisy `proposed`): connector serwerów obcych i wdrożenie za pośrednikiem. Proponowana wersja: 9.0.0 (linia A z CC-270, CC-280 (2), (3), (5) i CC-281 jest addytywna i może wyjść jako 8.1.0).
+
+- **CC-270 (C5, C14):** opcja serwera `wellKnownLocation` (`origin` albo `path`): ścieżki well-known obok punktu MCP, gdy pośrednik rozróżnia serwery ścieżką.
+- **CC-271 (C5, C8, C14):** wewnętrzny JWT w nagłówku `jwtHeader`, token pośrednika w `Authorization` (client credentials z pliku operatora w `MCP_BOUND_SECRETS_DIR`), model zaufania pośrednika.
+- **CC-272 (C5, C8):** rodzaj serwera `foreign` i operacje `createForeignServer`, `getForeignServer`, `updateForeignServer`; nowe wartości `changedFields` (major).
+- **CC-273 (C2, C14):** `mcp-connector-config`, claim `use: connector-config` (major), `409 config_missing`, połączenie connectora z serwerem obcym.
+- **CC-274 (C6, C14):** zasoby i szablony `source: adapter`, wzorzec domyślny zmiennej, reguły `adapter-variable-pattern-traversal` i `adapter-template-authority-fixed`, kontrola wartości w czasie wykonania.
+- **CC-275 (C2, C4, C5, C6, C8, C14):** prompty serwerów obcych (`AdapterPromptEntry`, claim `prompt`, hash `adapterPrompt`, wynik tylko tekstowy i niezaufany).
+- **CC-276 (C5, C11, C12):** klasyfikacja `UPDATE` i `DESTRUCTIVE` narzędzi obcych, `riskHint`, podłoga ryzyka per nazwa; zastępuje CC-227 dla rodzaju `foreign`.
+- **CC-277 (C3, C4, C5, C12):** cztery tryby uwierzytelnienia (`ForeignAuth`), system brokera `mcp-foreign`, `exchangeResource`, `exchangeScope`, `credential` bez `type`.
+- **CC-278 (C2, C14):** tryb wielu serwerów odbiorcy (`/s/<serverId>/`), kontrola klienta w trybie adaptera, limity i budżet procesu.
+- **CC-279 (C5, C6, C8):** `createServer` odrzuca manifest `source: adapter`; `adoptServer` przejmuje serwer adaptera 2.x.
+- **CC-280 (C5, C6, C8, C14):** `data.name` w wektorach promptów, powód `blob_not_supported`, opis `header_mismatch`, gramatyka wzorców argumentów promptów (`maxLength` 512), `manifestReason`; skrypt `scripts/check-prompt-patterns.mjs` do uruchomienia przed aktualizacją gatewaya.
+- **CC-281 (C2):** przykład `azp` w `jwt/valid-delegated-pty-act`, odczyt list zasobów wariantem użytkownika.
+
+Profil instalacji i poziomy kodu (CC-285, CC-286, wpisy `proposed`): wchodzą do tego samego wydania 9.0.0 co linia K. Reszta linii chmury (CC-282, CC-283, CC-284, CC-287, CC-288) jest wycofana z 9.0.0 decyzją właściciela.
+
+- **CC-285 (C4, C5, C12):** profil instalacji `DeploymentProfile` (`enterprise`, `cloud`).
+- **CC-286 (C5, C8, C11, C12):** poziomy kodu potwierdzenia `none`, `destructive`, `writes` z `floor` (w `cloud` co najmniej `destructive`, odmowa `confirmation_floor_below_minimum` z `minimum`; `none` w `enterprise` tylko jawnymi zmiennymi operatora), `default` i wyborem użytkownika tylko w górę (major, zmiana C11 i CC-257); `/admin/v1/me/confirmation-level`, powód `confirmation_not_required`.
+
+Ustawienia bezpieczeństwa instalacji (CC-289 ... CC-292, wpisy `proposed`): wchodzą do wydania 9.0.0 razem z CC-285 i CC-286.
+
+- **CC-289 (C5, C8, C12):** dokument `GET` i `PUT /admin/v1/settings/security` (`adminMfaMaxAge` 300..900, `confirmationFloor`, `confirmationDefault`, `confirmationUserChoice`, `requireMfaForAllApprovals`, `autoAcceptDescriptionChanges`) z `bounds` od kontraktu i operatora (`MCP_ADMIN_MFA_MAX_AGE_CAP`, `MCP_ADMIN_MFA_OFF` tylko w trybie dev; w `enterprise` administrator sam otwiera wybór użytkownika, przyjęcie automatyczne i obniżenie `floor` do `none`, a zmienne `MCP_CONFIRMATION_USER_CHOICE=false`, `MCP_DESCRIPTION_AUTO_ACCEPT_ALLOWED=false` i jawny `MCP_CONFIRMATION_FLOOR` mogą to tylko zabronić albo zawęzić); poluzowanie wymaga świeżego MFA, audyt `security_settings_changed` z `settingsBefore` i `settingsAfter`; przy starcie zapisane wartości spoza granic są przycinane i audytowane (`security_settings_clamped`); wyłączenie wyboru użytkownika nie odbiera podniesionego poziomu (zmiana `effectiveLevel`).
+- **CC-290 (C5, C6, C8):** automatyczne zatwierdzenie zmiany samego `title` i `description` (domyślnie wyłączone; kompromis: opis czyta model), reguła porównania i `descriptionChangeDecision` (z bliźniakiem Java), powód `description_change_auto_approved`, `definitionHashBefore`, limit zatwierdzeń na serwer na minutę (`description_change_auto_approve_limited`).
+- **CC-291 (C5, C8, C11, C12):** znacznik "zawsze z kodem" per narzędzie `UPDATE` albo `DESTRUCTIVE` (`PUT` i `DELETE .../tools/{tool}/always-confirm`, zdjęcie wymaga świeżego MFA), `RegistryTool.alwaysConfirm`, lista `GET /admin/v1/always-confirm` (także znaczniki narzędzi spoza rejestru).
+- **CC-292 (C5, C12):** `RegistryTool.riskHint` dla oczekujących wpisów serwerów obcych, `riskLowered` tylko przy prawdziwym obniżeniu poniżej podłogi nazwy.
+
 ## 8.0.0 - 2026-11-24
 
 Wydanie **major** z pakietem 1 (CC-258 ... CC-266, wpisy zaakceptowane 2026-11-20): zasoby, szablony zasobów, prompty i agent autonomiczny.

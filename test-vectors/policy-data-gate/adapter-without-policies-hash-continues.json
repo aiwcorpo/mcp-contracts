@@ -1,0 +1,22 @@
+{
+  "description": "There is no approved hash to compare: with data and a client from the list the call continues.",
+  "input": {
+    "held": {
+      "revision": 40,
+      "allowedClients": [
+        "claude-code"
+      ],
+      "allowedAgentClients": [
+        "agent-reports"
+      ],
+      "overridesValid": false
+    },
+    "prv": 40,
+    "method": "tools/call",
+    "receiverMode": "adapter",
+    "azp": "claude-code"
+  },
+  "expected": {
+    "decision": "continue"
+  }
+}

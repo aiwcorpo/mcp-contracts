@@ -1,0 +1,12 @@
+{
+  "description": "A trailing slash is refused.",
+  "kind": "well-known",
+  "input": {
+    "internalUrl": "https://gateway.corp.local/jira/mcp/",
+    "location": "path",
+    "name": "mcp-manifest"
+  },
+  "expected": {
+    "refused": "internal_url_path_invalid"
+  }
+}

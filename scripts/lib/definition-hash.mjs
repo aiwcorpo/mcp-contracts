@@ -63,9 +63,14 @@ const PRIMITIVE_MEMBERS = {
   resource: ['name', 'title', 'description', 'uri', 'mimeType', 'annotations'],
   resourceTemplate: ['name', 'title', 'description', 'uriTemplate', 'mimeType', 'annotations'],
   prompt: ['name', 'title', 'description', 'arguments'],
+  // the prompt of a foreign server; the content is fetched live, so only the definition and the rules of the arguments are pinned.
+  adapterPrompt: ['name', 'title', 'description', 'arguments'],
 };
 // Entry fields next to the definition, in hash order (CC-258).
-const PRIMITIVE_ENTRY_FIELDS = { resource: [], resourceTemplate: ['variables'], prompt: ['argumentRules', 'messages'] };
+const PRIMITIVE_ENTRY_FIELDS = { resource: [], resourceTemplate: ['variables'], prompt: ['argumentRules', 'messages'], adapterPrompt: ['argumentRules'] };
+
+/** The hash kind of the prompts of a manifest: adapterPrompt for source adapter, prompt otherwise. */
+export const promptKind = (manifest) => (manifest.source === 'adapter' ? 'adapterPrompt' : 'prompt');
 
 /**
  * Flat object hashed for a resource, a resource template or a prompt (CC-258): kind, the members of definition, the entry fields
@@ -91,7 +96,7 @@ export function primitiveHash(input) {
   return { canonical, hash: 'sha256:' + createHash('sha256').update(canonical, 'utf8').digest('hex') };
 }
 
-/** Hash of a manifest resource, resource template or prompt entry; kind is resource, resourceTemplate or prompt. */
+/** Hash of a manifest resource, resource template or prompt entry; kind is resource, resourceTemplate, prompt or adapterPrompt. */
 export function manifestPrimitiveHash(manifest, kind, entry) {
   return primitiveHash({ kind, definition: entry.definition, entry, server: { system: manifest.system, credential: manifest.credential } }).hash;
 }

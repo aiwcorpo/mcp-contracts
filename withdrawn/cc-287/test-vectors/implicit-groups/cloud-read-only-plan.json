@@ -1,0 +1,36 @@
+{
+  "description": "A plan with read only.",
+  "kind": "groups",
+  "input": {
+    "principalType": "user",
+    "profile": "cloud",
+    "config": {
+      "enabled": true,
+      "whenMemberOf": "plan-free",
+      "risks": [
+        "read"
+      ],
+      "excludeSystems": []
+    },
+    "idpGroups": [
+      "plan-free"
+    ],
+    "systems": [
+      "github",
+      "jira",
+      "notes"
+    ]
+  },
+  "expected": {
+    "groups": [
+      "mcp-github-read",
+      "mcp-jira-read",
+      "mcp-notes-read"
+    ],
+    "implicit": [
+      "mcp-github-read",
+      "mcp-jira-read",
+      "mcp-notes-read"
+    ]
+  }
+}

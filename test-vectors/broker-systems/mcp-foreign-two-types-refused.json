@@ -1,0 +1,39 @@
+{
+  "description": "Exactly one type: two are refused.",
+  "input": {
+    "config": {
+      "allowedAudiences": [
+        "wiki-api",
+        "docs-api"
+      ],
+      "allowedResources": [
+        "https://wiki.corp.local/api"
+      ],
+      "allowedScopes": [
+        "read",
+        "search"
+      ],
+      "reservedAudiences": [
+        "mcp-gateway"
+      ]
+    },
+    "others": [],
+    "body": {
+      "baseUrl": "https://wiki.corp.local/mcp",
+      "adapter": "mcp-foreign",
+      "defaultType": "token-exchange",
+      "secretScheme": "Bearer",
+      "supportedTypes": [
+        "user-secret",
+        "token-exchange"
+      ],
+      "exchangeAudience": "wiki-api"
+    }
+  },
+  "expected": {
+    "ok": false,
+    "status": 422,
+    "error": "system_rejected",
+    "reason": "credential_type_not_supported_by_adapter"
+  }
+}

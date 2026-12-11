@@ -1,0 +1,25 @@
+{
+  "description": "A prompt as well.",
+  "input": {
+    "held": {
+      "revision": 40,
+      "allowedClients": [
+        "claude-code"
+      ],
+      "allowedAgentClients": [
+        "agent-reports"
+      ],
+      "overridesValid": false
+    },
+    "prv": 40,
+    "method": "prompts/get",
+    "receiverMode": "connector",
+    "azp": "other-client"
+  },
+  "expected": {
+    "decision": "deny",
+    "jsonRpcCode": -32602,
+    "reason": "policy_forbid",
+    "gatewayAction": "none"
+  }
+}

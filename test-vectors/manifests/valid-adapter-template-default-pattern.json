@@ -1,0 +1,41 @@
+{
+  "description": "The default pattern of the connector for a variable of a foreign template: the first character is not a dot, so . and .. are no values.",
+  "expected": {
+    "valid": true
+  },
+  "manifest": {
+    "serverId": "mcp-wiki",
+    "version": "0.1.0",
+    "contractsVersion": "9.0.0",
+    "system": "wiki",
+    "source": "adapter",
+    "internalUrl": "https://connector.platform.local:8443/s/mcp-wiki/mcp",
+    "credential": {
+      "required": true,
+      "acceptedTypes": [
+        "user-secret"
+      ]
+    },
+    "resourceTypes": [],
+    "tools": [],
+    "resourceTemplates": [
+      {
+        "name": "page",
+        "definition": {
+          "name": "page",
+          "title": "Page",
+          "description": "One page of the wiki.",
+          "uriTemplate": "wiki+file:///pages/{path}"
+        },
+        "variables": [
+          {
+            "name": "path",
+            "maxLength": 128,
+            "pattern": "^[A-Za-z0-9_-][A-Za-z0-9._-]{0,127}$"
+          }
+        ],
+        "definitionHash": "sha256:9ce2da9a4b5049976184f7e23cb49527f3d4918e169b8f4f5185b2dd163de7b5"
+      }
+    ]
+  }
+}

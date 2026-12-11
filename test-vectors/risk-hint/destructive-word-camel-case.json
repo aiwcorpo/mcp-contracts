@@ -1,0 +1,16 @@
+{
+  "description": "The name is split at a lower to upper case boundary.",
+  "input": {
+    "annotations": {
+      "readOnlyHint": true
+    },
+    "name": "deletePage"
+  },
+  "expected": {
+    "riskHint": "DESTRUCTIVE",
+    "annotations": {
+      "readOnlyHint": false,
+      "destructiveHint": true
+    }
+  }
+}

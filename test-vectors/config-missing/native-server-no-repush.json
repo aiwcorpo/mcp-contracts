@@ -1,0 +1,15 @@
+{
+  "description": "For a server of kind server a 409 config_missing is an ordinary upstream_unavailable: no push, no retry.",
+  "input": {
+    "server": "server",
+    "request": "tools-call",
+    "answers": [
+      "config_missing"
+    ]
+  },
+  "expected": {
+    "actions": [],
+    "result": "upstream_unavailable",
+    "auditReason": "config_missing"
+  }
+}

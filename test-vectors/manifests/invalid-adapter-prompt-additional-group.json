@@ -1,0 +1,49 @@
+{
+  "description": "An adapter prompt has no additionalGroup.",
+  "expected": {
+    "valid": false,
+    "rule": "schema"
+  },
+  "manifest": {
+    "serverId": "mcp-wiki",
+    "version": "0.1.0",
+    "contractsVersion": "9.0.0",
+    "system": "wiki",
+    "source": "adapter",
+    "internalUrl": "https://connector.platform.local:8443/s/mcp-wiki/mcp",
+    "credential": {
+      "required": true,
+      "acceptedTypes": [
+        "user-secret"
+      ]
+    },
+    "resourceTypes": [],
+    "tools": [],
+    "prompts": [
+      {
+        "name": "summarize_page",
+        "definition": {
+          "name": "summarize_page",
+          "title": "Summarize page",
+          "description": "Asks for a short summary of one page.",
+          "arguments": [
+            {
+              "name": "title",
+              "description": "Title of the page",
+              "required": true
+            }
+          ]
+        },
+        "argumentRules": [
+          {
+            "name": "title",
+            "maxLength": 256,
+            "pattern": "^[^<>{}]{1,256}$"
+          }
+        ],
+        "definitionHash": "sha256:b77c003494ba1eb8ca761ba489de2dd5a039125eede70db1eeff30ea426cf661",
+        "additionalGroup": "mcp-wiki-ops"
+      }
+    ]
+  }
+}

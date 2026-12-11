@@ -1,0 +1,15 @@
+{
+  "description": "No handshake: tls_handshake_failed.",
+  "kind": "observation",
+  "input": {
+    "approved": null,
+    "handshake": {
+      "completed": false,
+      "certificate": null
+    }
+  },
+  "expected": {
+    "status": "tls_handshake_failed",
+    "certificate": null
+  }
+}

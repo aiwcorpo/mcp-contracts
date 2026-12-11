@@ -1,0 +1,13 @@
+{
+  "description": "A failed build keeps serving the last good catalog.",
+  "kind": "receiver",
+  "input": {
+    "serverIdSegment": "mcp-wiki",
+    "path": "manifest",
+    "catalog": "failed",
+    "lastCatalogExists": true
+  },
+  "expected": {
+    "status": 200
+  }
+}

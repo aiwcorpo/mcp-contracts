@@ -1,0 +1,10 @@
+{
+  "description": "An X- name that is not reserved.",
+  "input": {
+    "name": "X-Wiki-Token",
+    "use": "foreign-auth"
+  },
+  "expected": {
+    "allowed": true
+  }
+}

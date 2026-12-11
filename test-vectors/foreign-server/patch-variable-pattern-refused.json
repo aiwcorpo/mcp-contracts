@@ -1,0 +1,37 @@
+{
+  "description": "An override whose pattern matches ..: refused when written.",
+  "kind": "patch",
+  "input": {
+    "server": {
+      "auth": {
+        "mode": "user-secret"
+      },
+      "tools": {
+        "stripPrefix": "wiki_"
+      }
+    },
+    "body": {
+      "resourceTemplates": {
+        "variables": {
+          "page": {
+            "path": {
+              "pattern": "^[A-Za-z0-9._-]{1,128}$",
+              "maxLength": 128
+            }
+          }
+        }
+      }
+    },
+    "foreignTemplates": [
+      {
+        "name": "page",
+        "uriTemplate": "wiki+file:///pages/{path}"
+      }
+    ]
+  },
+  "expected": {
+    "status": 422,
+    "error": "server_rejected",
+    "reason": "variable_pattern_refused"
+  }
+}

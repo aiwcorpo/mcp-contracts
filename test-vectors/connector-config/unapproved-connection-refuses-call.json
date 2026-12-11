@@ -1,0 +1,15 @@
+{
+  "description": "While tls.approved is null the connector does not call the foreign server: 503 connection_not_approved.",
+  "kind": "receiver",
+  "input": {
+    "serverIdSegment": "mcp-wiki",
+    "path": "mcp",
+    "tlsApproved": false
+  },
+  "expected": {
+    "status": 503,
+    "body": {
+      "error": "connection_not_approved"
+    }
+  }
+}

@@ -1,0 +1,15 @@
+{
+  "description": "No discovery configured.",
+  "kind": "discovery",
+  "input": {
+    "hasDiscovery": false,
+    "tlsApproved": true,
+    "validatesAsCa": true,
+    "foreignRefusesWithoutHeader": false
+  },
+  "expected": {
+    "sendHeader": false,
+    "discovery": "none",
+    "catalog": "built"
+  }
+}

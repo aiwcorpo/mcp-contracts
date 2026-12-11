@@ -1,0 +1,312 @@
+{
+  "description": "More than 8 branches.",
+  "expected": {
+    "valid": false,
+    "rule": "input-schema-no-combinators"
+  },
+  "manifest": {
+    "serverId": "mcp-jira",
+    "version": "1.4.0",
+    "system": "jira",
+    "internalUrl": "https://mcp-jira.internal:8443/mcp/jira",
+    "credential": {
+      "required": true,
+      "acceptedTypes": [
+        "user-oauth",
+        "user-secret"
+      ]
+    },
+    "resourceTypes": [
+      {
+        "type": "Jira::Project",
+        "attributes": [
+          "key",
+          "category"
+        ],
+        "idPattern": "^[A-Z][A-Z0-9_]{1,9}$",
+        "scopePattern": "^[A-Z][A-Z0-9_]{1,9}$",
+        "earlyScopeCheck": true,
+        "classification": {
+          "attribute": "category",
+          "kind": "string",
+          "required": true
+        }
+      },
+      {
+        "type": "Jira::Issue",
+        "attributes": [
+          "key"
+        ],
+        "parent": "Jira::Project",
+        "parentAttribute": "project",
+        "idPattern": "^[A-Z][A-Z0-9_]{1,9}-[1-9][0-9]{0,9}$"
+      }
+    ],
+    "tools": [
+      {
+        "name": "get_issue",
+        "risk": "READ_ONLY",
+        "action": "read",
+        "resourceRefs": [
+          {
+            "argument": "issueKey",
+            "type": "Jira::Issue"
+          }
+        ],
+        "definition": {
+          "name": "get_issue",
+          "title": "Get issue",
+          "description": "Returns one Jira issue by key.",
+          "inputSchema": {
+            "type": "object",
+            "properties": {
+              "issueKey": {
+                "type": "string",
+                "description": "Issue key, e.g. ABC-123",
+                "pattern": "^[A-Z][A-Z0-9]+-[0-9]+$",
+                "maxLength": 32
+              },
+              "value": {
+                "anyOf": [
+                  {
+                    "type": "string",
+                    "const": "v0"
+                  },
+                  {
+                    "type": "string",
+                    "const": "v1"
+                  },
+                  {
+                    "type": "string",
+                    "const": "v2"
+                  },
+                  {
+                    "type": "string",
+                    "const": "v3"
+                  },
+                  {
+                    "type": "string",
+                    "const": "v4"
+                  },
+                  {
+                    "type": "string",
+                    "const": "v5"
+                  },
+                  {
+                    "type": "string",
+                    "const": "v6"
+                  },
+                  {
+                    "type": "string",
+                    "const": "v7"
+                  },
+                  {
+                    "type": "string",
+                    "const": "v8"
+                  }
+                ]
+              }
+            },
+            "required": [
+              "issueKey"
+            ],
+            "additionalProperties": false
+          },
+          "annotations": {
+            "readOnlyHint": true
+          }
+        },
+        "definitionHash": "sha256:1791bfb80c9b6206efc58b294c339ffdcc4e9daaad376cfb254e8fd17effce43"
+      },
+      {
+        "name": "search_issues",
+        "risk": "READ_ONLY",
+        "action": "read",
+        "resourceRefs": [
+          {
+            "argument": "projectKeys",
+            "type": "Jira::Project"
+          }
+        ],
+        "definition": {
+          "name": "search_issues",
+          "title": "Search issues",
+          "description": "Searches issues in the given projects.",
+          "inputSchema": {
+            "type": "object",
+            "properties": {
+              "projectKeys": {
+                "type": "array",
+                "items": {
+                  "type": "string",
+                  "maxLength": 10
+                },
+                "minItems": 1,
+                "maxItems": 50
+              },
+              "text": {
+                "type": "string",
+                "maxLength": 256
+              },
+              "maxResults": {
+                "type": "integer",
+                "minimum": 1,
+                "maximum": 100
+              }
+            },
+            "required": [
+              "projectKeys"
+            ],
+            "additionalProperties": false
+          },
+          "outputSchema": {
+            "type": "object",
+            "properties": {
+              "issues": {
+                "type": "array",
+                "items": {
+                  "type": "object"
+                }
+              }
+            }
+          },
+          "annotations": {
+            "readOnlyHint": true
+          }
+        },
+        "definitionHash": "sha256:a321ad820add3e638f86c5d2d1af23e5cc480caca4ad4e94f4b52394f6a82a09"
+      },
+      {
+        "name": "create_issue",
+        "risk": "UPDATE",
+        "action": "update",
+        "resourceRefs": [
+          {
+            "argument": "projectKey",
+            "type": "Jira::Project"
+          }
+        ],
+        "definition": {
+          "name": "create_issue",
+          "title": "Create issue",
+          "description": "Creates an issue in a project.",
+          "inputSchema": {
+            "type": "object",
+            "properties": {
+              "projectKey": {
+                "type": "string",
+                "maxLength": 10
+              },
+              "summary": {
+                "type": "string",
+                "maxLength": 255
+              }
+            },
+            "required": [
+              "projectKey",
+              "summary"
+            ],
+            "additionalProperties": false
+          },
+          "annotations": {
+            "readOnlyHint": false,
+            "destructiveHint": false
+          }
+        },
+        "definitionHash": "sha256:892df6f94688c13bcd86b92f27e2fde4e3593d7b3650e730285cf35b5039a0fd"
+      },
+      {
+        "name": "update_issue",
+        "risk": "UPDATE",
+        "action": "update",
+        "resourceRefs": [
+          {
+            "argument": "issueKey",
+            "type": "Jira::Issue"
+          }
+        ],
+        "definition": {
+          "name": "update_issue",
+          "title": "Update issue",
+          "description": "Updates the summary of an issue.",
+          "inputSchema": {
+            "type": "object",
+            "properties": {
+              "issueKey": {
+                "type": "string",
+                "description": "Issue key, e.g. ABC-123",
+                "pattern": "^[A-Z][A-Z0-9]+-[0-9]+$",
+                "maxLength": 32
+              },
+              "summary": {
+                "type": "string",
+                "maxLength": 255
+              }
+            },
+            "required": [
+              "issueKey",
+              "summary"
+            ],
+            "additionalProperties": false
+          },
+          "annotations": {
+            "readOnlyHint": false,
+            "destructiveHint": false
+          }
+        },
+        "definitionHash": "sha256:a8f67fd1227b134a398c4ffabfc32ebf9a64dbc15c4e9001b288341990e44aeb"
+      },
+      {
+        "name": "delete_issue",
+        "risk": "DESTRUCTIVE",
+        "action": "delete",
+        "resourceRefs": [
+          {
+            "argument": "issueKey",
+            "type": "Jira::Issue"
+          }
+        ],
+        "definition": {
+          "name": "delete_issue",
+          "title": "Delete issue",
+          "description": "Deletes an issue permanently.",
+          "inputSchema": {
+            "type": "object",
+            "properties": {
+              "issueKey": {
+                "type": "string",
+                "description": "Issue key, e.g. ABC-123",
+                "pattern": "^[A-Z][A-Z0-9]+-[0-9]+$",
+                "maxLength": 32
+              }
+            },
+            "required": [
+              "issueKey"
+            ],
+            "additionalProperties": false
+          },
+          "annotations": {
+            "readOnlyHint": false,
+            "destructiveHint": true
+          }
+        },
+        "definitionHash": "sha256:f9d65d1c0b4435aecb607f0bbec7ea18853e5968cef77a5c2181ce44ac36e0f0"
+      }
+    ],
+    "policies": {
+      "namespace": "Jira",
+      "schema": "// Fragment of a Jira MCP server: one namespace, the server's own. Base types (User, ResourceScope, RequestContext) are\n// referenced unqualified from the empty namespace of cedar/mcp.cedarschema. Every entity type has `scopes`.\n\nnamespace Jira {\n  entity Project {\n    key: String,\n    // Classification: required, \"\" when the project has no category. The entity builder normalizes it (trim, ASCII lower\n    // case); the canonical value for restricted data is \"restricted\".\n    category: String,\n    scopes: Set<ResourceScope>,\n  };\n  // `project` duplicates the parent edge because Cedar cannot read attributes of an ancestor through `in`.\n  entity Issue in [Project] {\n    key: String,\n    project: Project,\n    scopes: Set<ResourceScope>,\n  };\n\n  action \"read\", \"update\", \"delete\", \"admin\" appliesTo {\n    principal: [User],\n    resource: [Project, Issue],\n    context: RequestContext,\n  };\n}\n",
+      "files": [
+        {
+          "name": "read.cedar",
+          "text": "// Reading follows the user's own rights in Jira; the server adds the group check and the classification rule.\n\n@id(\"jira-read\")\npermit (\n  principal in UserGroup::\"mcp-jira-read\",\n  action == Jira::Action::\"read\",\n  resource\n)\nwhen { resource is Jira::Project || resource is Jira::Issue };\n"
+        },
+        {
+          "name": "update.cedar",
+          "text": "// Changes only inside the projects granted by the scope mapping. `principal in resource.scopes` is true when one of the\n// user's groups is mapped to the resource scope; an issue carries the scope of its project.\n\n@id(\"jira-update-project-in-scope\")\npermit (\n  principal in UserGroup::\"mcp-jira-write\",\n  action == Jira::Action::\"update\",\n  resource is Jira::Project\n)\nwhen { principal in resource.scopes };\n\n@id(\"jira-update-issue-in-scope\")\npermit (\n  principal in UserGroup::\"mcp-jira-write\",\n  action == Jira::Action::\"update\",\n  resource is Jira::Issue\n)\nwhen { principal in resource.scopes };\n\n@id(\"jira-delete-issue-in-scope\")\npermit (\n  principal in UserGroup::\"mcp-jira-destructive\",\n  action == Jira::Action::\"delete\",\n  resource is Jira::Issue\n)\nwhen { principal in resource.scopes };\n"
+        }
+      ]
+    },
+    "policiesHash": "sha256:7d53d26505ab36c3ef6e8e9bd2cd591d0fd4e731345b047bc44c8a5e51d3191d"
+  }
+}

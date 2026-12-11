@@ -1,0 +1,26 @@
+{
+  "description": "The connector serves prompts/get of the foreign server, so the gate applies: policy data that is behind is 409 policy_data_stale.",
+  "input": {
+    "held": {
+      "revision": 40,
+      "allowedClients": [
+        "claude-code"
+      ],
+      "allowedAgentClients": [
+        "agent-reports"
+      ],
+      "overridesValid": false
+    },
+    "prv": 41,
+    "method": "prompts/get",
+    "receiverMode": "connector",
+    "azp": "claude-code"
+  },
+  "expected": {
+    "decision": "deny",
+    "errorCode": "policy_data_stale",
+    "reason": "policy_data_stale",
+    "httpStatus": 409,
+    "gatewayAction": "push_and_retry_once"
+  }
+}

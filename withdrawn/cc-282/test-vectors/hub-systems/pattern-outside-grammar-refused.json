@@ -1,0 +1,37 @@
+{
+  "description": "The pattern of a parameter follows the grammar of resource patterns (no nested quantifier).",
+  "input": {
+    "body": {
+      "baseUrl": "https://{subdomain}.desk.example.test/api/v2",
+      "adapter": "hub",
+      "supportedTypes": [
+        "user-oauth"
+      ],
+      "defaultType": "user-oauth",
+      "secretScheme": "Bearer",
+      "oauth": {
+        "clientId": "client-0001",
+        "authorizeUrl": "https://{subdomain}.desk.example.test/oauth/authorize",
+        "tokenUrl": "https://{subdomain}.desk.example.test/oauth/token",
+        "pkce": "S256",
+        "tokenEndpointAuth": "client_secret_post"
+      },
+      "whoami": {
+        "path": "/me",
+        "usernameField": "/user/email"
+      },
+      "connection": {
+        "subdomain": {
+          "kind": "host-label",
+          "pattern": "^([a-z]+)+$"
+        }
+      }
+    }
+  },
+  "expected": {
+    "ok": false,
+    "status": 422,
+    "error": "system_rejected",
+    "reason": "connection_param_invalid"
+  }
+}

@@ -1,0 +1,14 @@
+{
+  "description": "accepted false with the same revision is the periodic push of unchanged data.",
+  "kind": "ackOutcome",
+  "input": {
+    "pushed": 100,
+    "ack": {
+      "accepted": false,
+      "revision": 100
+    }
+  },
+  "expected": {
+    "outcome": "in_sync"
+  }
+}

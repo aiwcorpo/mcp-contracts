@@ -1,0 +1,30 @@
+{
+  "description": "anyOf with one branch becomes that branch.",
+  "input": {
+    "schema": {
+      "type": "object",
+      "properties": {
+        "owner": {
+          "anyOf": [
+            {
+              "type": "string",
+              "maxLength": 64
+            }
+          ]
+        }
+      }
+    }
+  },
+  "expected": {
+    "ok": true,
+    "schema": {
+      "type": "object",
+      "properties": {
+        "owner": {
+          "type": "string",
+          "maxLength": 64
+        }
+      }
+    }
+  }
+}

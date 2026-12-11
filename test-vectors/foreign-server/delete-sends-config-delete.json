@@ -1,0 +1,15 @@
+{
+  "description": "deleteServer sends DELETE of the configuration to the connector and the answer does not depend on it.",
+  "kind": "op",
+  "input": {
+    "op": "delete",
+    "kind": "foreign"
+  },
+  "expected": {
+    "status": 204,
+    "connectorCalls": [
+      "DELETE config"
+    ],
+    "affectsResult": false
+  }
+}

@@ -1,0 +1,26 @@
+{
+  "description": "After the approval of the connection the configuration is pushed again and the call repeated once.",
+  "input": {
+    "server": "foreign",
+    "request": "tools-call",
+    "answers": [
+      "connection_not_approved",
+      "ok"
+    ],
+    "believesApproved": true
+  },
+  "expected": {
+    "actions": [
+      "push-config",
+      "push-policy-data",
+      "drop-sessions",
+      "retry"
+    ],
+    "configPushes": 1,
+    "policyDataPushes": 1,
+    "requestsRetried": 1,
+    "retryNewSession": true,
+    "retryNewJti": true,
+    "result": "ok"
+  }
+}

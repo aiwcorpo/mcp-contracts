@@ -1,0 +1,11 @@
+{
+  "description": "The JDK client rejects Expect with an exception.",
+  "input": {
+    "name": "Expect",
+    "use": "jwt-header"
+  },
+  "expected": {
+    "allowed": false,
+    "reason": "jwt_header_not_allowed"
+  }
+}

@@ -1,0 +1,12 @@
+{
+  "description": "false to true needs a fresh MFA and has its own audit reason.",
+  "kind": "change",
+  "input": {
+    "before": false,
+    "after": true
+  },
+  "expected": {
+    "freshMfa": true,
+    "auditReason": "foreign_none_agents_allowed_enabled"
+  }
+}

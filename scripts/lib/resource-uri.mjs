@@ -108,3 +108,44 @@ export function resolveUri({ resources, templates }, uri) {
   }
   return { kind: null, reason };
 }
+
+/**
+ * The check of the value of a variable of a template of an adapter, made by the gateway and again by the connector, whatever the pattern says: the
+ * value is percent-decoded repeatedly to a fixed point (at most 3 rounds; a value that still changes is refused), and every stage must have no backslash, no
+ * control character, no leading or trailing slash, no empty segment and no segment . or ..; what is left must hold no %. Refusals are the same -32602 bytes as
+ * any other (D5) with the audit reason variable_invalid.
+ */
+export function adapterValueDecision(value) {
+  const stages = [value];
+  let current = value;
+  for (let round = 0; round < 3; round++) {
+    const next = decodeAll(current);
+    if (next === current) break;
+    stages.push(next);
+    current = next;
+  }
+  if (decodeAll(current) !== current) return { valid: false, reason: 'decoding_not_converging' };
+  for (const stage of stages) {
+    if (/[\u0000-\u001f\u007f]/.test(stage)) return { valid: false, reason: 'control_character' };
+    if (stage.includes('\\')) return { valid: false, reason: 'backslash' };
+    if (stage.startsWith('/')) return { valid: false, reason: 'leading_slash' };
+    if (stage.endsWith('/')) return { valid: false, reason: 'trailing_slash' };
+    const segments = stage.split('/');
+    if (segments.some((segment) => segment === '')) return { valid: false, reason: 'empty_segment' };
+    if (segments.some((segment) => segment === '.' || segment === '..')) return { valid: false, reason: 'dot_segment' };
+  }
+  if (current.includes('%')) return { valid: false, reason: 'percent' };
+  return { valid: true };
+}
+
+/** One round of percent decoding: every %XX that decodes to valid UTF-8 together is replaced; the rest stays. */
+function decodeAll(text) {
+  return text.replace(/(?:%[0-9A-Fa-f]{2})+/g, (run) => decodeStrict(run) ?? run);
+}
+
+/** Value of a variable of an adapter template: maxLength, the pattern of the entry and then the value check. `pattern` and `maxLength` may be absent. */
+export function adapterVariableDecision({ pattern, maxLength, value }) {
+  if (maxLength !== undefined && Array.from(value).length > maxLength) return { valid: false, reason: 'too_long' };
+  if (pattern !== undefined && !new RegExp(pattern, 'u').test(value)) return { valid: false, reason: 'pattern' };
+  return adapterValueDecision(value);
+}

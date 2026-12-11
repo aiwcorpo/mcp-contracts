@@ -1,0 +1,17 @@
+{
+  "description": "A 200 with a token, Bearer and expires_in.",
+  "kind": "response",
+  "input": {
+    "status": 200,
+    "bodyBytes": 120,
+    "body": {
+      "access_token": "test-access-token-0001",
+      "token_type": "Bearer",
+      "expires_in": 300
+    }
+  },
+  "expected": {
+    "accepted": true,
+    "expiresIn": 300
+  }
+}

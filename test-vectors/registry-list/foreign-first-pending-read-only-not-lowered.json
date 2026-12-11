@@ -1,0 +1,11 @@
+{
+  "description": "The lowest hint with no history is not lowered either.",
+  "input": {
+    "source": "adapter",
+    "serverKind": "foreign",
+    "riskHint": "READ_ONLY"
+  },
+  "expected": {
+    "riskHint": "READ_ONLY"
+  }
+}

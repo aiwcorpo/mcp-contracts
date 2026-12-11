@@ -1,0 +1,14 @@
+{
+  "description": "jwtHeader X-Gateway-Token: the bare compact JWS in that header, nothing in Authorization.",
+  "kind": "headers",
+  "input": {
+    "request": "mcp",
+    "jwtHeader": "X-Gateway-Token"
+  },
+  "expected": {
+    "headers": {
+      "X-Gateway-Token": "<internal-jwt>"
+    },
+    "intermediaryToken": "none"
+  }
+}

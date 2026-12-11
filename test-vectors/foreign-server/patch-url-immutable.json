@@ -1,0 +1,21 @@
+{
+  "description": "foreignUrl never changes: the body is closed, 400.",
+  "kind": "patch",
+  "input": {
+    "server": {
+      "auth": {
+        "mode": "user-secret"
+      },
+      "tools": {
+        "stripPrefix": "wiki_"
+      }
+    },
+    "body": {
+      "foreignUrl": "https://other.corp.local/mcp"
+    }
+  },
+  "expected": {
+    "status": 400,
+    "error": "invalid_request"
+  }
+}

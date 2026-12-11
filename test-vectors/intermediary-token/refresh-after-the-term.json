@@ -1,0 +1,12 @@
+{
+  "description": "At 270 s it is fetched again.",
+  "kind": "cache",
+  "input": {
+    "expiresIn": 300,
+    "ageSeconds": 270
+  },
+  "expected": {
+    "ttlSeconds": 270,
+    "usable": false
+  }
+}

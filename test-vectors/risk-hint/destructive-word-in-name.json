@@ -1,0 +1,16 @@
+{
+  "description": "A destructive word raises the result to DESTRUCTIVE.",
+  "input": {
+    "annotations": {
+      "destructiveHint": false
+    },
+    "name": "delete_page"
+  },
+  "expected": {
+    "riskHint": "DESTRUCTIVE",
+    "annotations": {
+      "readOnlyHint": false,
+      "destructiveHint": true
+    }
+  }
+}

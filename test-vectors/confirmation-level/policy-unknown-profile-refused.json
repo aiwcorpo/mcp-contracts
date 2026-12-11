@@ -1,0 +1,11 @@
+{
+  "description": "An unknown profile is a start-up error.",
+  "kind": "policy",
+  "input": {
+    "profile": "hybrid"
+  },
+  "expected": {
+    "ok": false,
+    "reason": "deployment_profile_invalid"
+  }
+}

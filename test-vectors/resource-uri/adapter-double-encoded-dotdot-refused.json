@@ -1,0 +1,11 @@
+{
+  "description": "%252e%252e decodes to %2e%2e and then to ..: the fixed point is a dot segment.",
+  "kind": "adapter-value",
+  "input": {
+    "value": "%252e%252e"
+  },
+  "expected": {
+    "valid": false,
+    "reason": "dot_segment"
+  }
+}

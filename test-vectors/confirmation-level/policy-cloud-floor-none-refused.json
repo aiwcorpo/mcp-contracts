@@ -1,0 +1,14 @@
+{
+  "description": "The cloud floor is at least destructive: floor none is refused with the minimum of the profile (422 where an API writes the floor, a start-up error for the variable).",
+  "kind": "policy",
+  "input": {
+    "profile": "cloud",
+    "floor": "none"
+  },
+  "expected": {
+    "ok": false,
+    "status": 422,
+    "reason": "confirmation_floor_below_minimum",
+    "minimum": "destructive"
+  }
+}

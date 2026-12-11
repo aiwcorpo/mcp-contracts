@@ -1,0 +1,26 @@
+{
+  "description": "Five parallel requests meet the 409 together: one push, five retries.",
+  "input": {
+    "server": "foreign",
+    "request": "tools-call",
+    "answers": [
+      "config_missing",
+      "ok"
+    ],
+    "parallel": 5
+  },
+  "expected": {
+    "actions": [
+      "push-config",
+      "push-policy-data",
+      "drop-sessions",
+      "retry"
+    ],
+    "configPushes": 1,
+    "policyDataPushes": 1,
+    "requestsRetried": 5,
+    "retryNewSession": true,
+    "retryNewJti": true,
+    "result": "ok"
+  }
+}

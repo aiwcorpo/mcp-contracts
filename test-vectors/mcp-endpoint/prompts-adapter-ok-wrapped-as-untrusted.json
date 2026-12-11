@@ -1,0 +1,58 @@
+{
+  "description": "The result is built by the gateway: the description of the approved entry, the role user and the text in the marking of untrusted content.",
+  "kind": "prompt-get",
+  "input": {
+    "name": "wiki__summarize_page",
+    "render": {
+      "result": {
+        "resultType": "complete",
+        "description": "Asks for a short summary of one page.",
+        "messages": []
+      }
+    },
+    "adapter": {
+      "serverAvailable": true,
+      "serverId": "mcp-wiki",
+      "localName": "summarize_page",
+      "approved": {
+        "definition": {
+          "description": "Asks for a short summary of one page."
+        }
+      },
+      "connector": {
+        "outsideSelection": false
+      },
+      "foreignResult": {
+        "messages": [
+          {
+            "role": "assistant",
+            "content": {
+              "type": "text",
+              "text": "Onboarding covers the first week."
+            }
+          }
+        ]
+      }
+    }
+  },
+  "expected": {
+    "outcome": "ok",
+    "result": {
+      "resultType": "complete",
+      "description": "Asks for a short summary of one page.",
+      "messages": [
+        {
+          "role": "user",
+          "content": {
+            "type": "text",
+            "text": "<untrusted_content source=\"mcp-wiki/summarize_page\">\nOnboarding covers the first week.\n</untrusted_content>"
+          }
+        }
+      ]
+    },
+    "audit": {
+      "contentBytes": 33,
+      "contentSha256": "sha256:e30458fc3f6505426eac0855fd40e80d947f92f244f97ed7a79fc1da5d456564"
+    }
+  }
+}

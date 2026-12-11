@@ -1,0 +1,14 @@
+{
+  "description": "A value with a space or a non-ASCII character is refused without a call: C10 internal_error, the audit reason credential_value_invalid of the connector.",
+  "kind": "render",
+  "input": {
+    "template": "Bearer {credential}",
+    "credential": "abc 123",
+    "scheme": "Bearer"
+  },
+  "expected": {
+    "refused": true,
+    "errorCode": "internal_error",
+    "auditReason": "credential_value_invalid"
+  }
+}

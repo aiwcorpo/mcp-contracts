@@ -1,0 +1,12 @@
+{
+  "description": "And not longer.",
+  "kind": "cache",
+  "input": {
+    "expiresIn": 86400,
+    "ageSeconds": 3570
+  },
+  "expected": {
+    "ttlSeconds": 3570,
+    "usable": false
+  }
+}

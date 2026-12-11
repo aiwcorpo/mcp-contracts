@@ -1,0 +1,16 @@
+{
+  "description": "One second more is not.",
+  "kind": "fresh",
+  "input": {
+    "now": 10301,
+    "authTime": 10000,
+    "amr": [
+      "otp"
+    ],
+    "maxAge": 300
+  },
+  "expected": {
+    "fresh": false,
+    "reason": "auth_time_too_old"
+  }
+}

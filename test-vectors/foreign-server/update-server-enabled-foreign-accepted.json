@@ -1,0 +1,14 @@
+{
+  "description": "enabled is accepted.",
+  "kind": "op",
+  "input": {
+    "op": "updateServer",
+    "kind": "foreign",
+    "body": {
+      "enabled": false
+    }
+  },
+  "expected": {
+    "status": 200
+  }
+}

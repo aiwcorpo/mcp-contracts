@@ -1,0 +1,17 @@
+{
+  "description": "A cloud user who chose writes confirms UPDATE as well.",
+  "kind": "call",
+  "input": {
+    "policy": {
+      "floor": "destructive",
+      "default": "destructive",
+      "userChoice": true
+    },
+    "userLevel": "writes",
+    "risk": "UPDATE"
+  },
+  "expected": {
+    "required": true,
+    "level": "writes"
+  }
+}

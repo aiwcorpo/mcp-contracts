@@ -1,0 +1,15 @@
+{
+  "description": "Until the first build the manifest is 503 catalog_pending.",
+  "kind": "receiver",
+  "input": {
+    "serverIdSegment": "mcp-wiki",
+    "path": "manifest",
+    "catalog": "pending"
+  },
+  "expected": {
+    "status": 503,
+    "body": {
+      "error": "catalog_pending"
+    }
+  }
+}

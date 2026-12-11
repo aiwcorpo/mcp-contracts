@@ -1,0 +1,15 @@
+{
+  "description": "A native server is not taken over.",
+  "kind": "adopt",
+  "input": {
+    "existing": {
+      "adapter": false,
+      "kind": "server"
+    }
+  },
+  "expected": {
+    "status": 422,
+    "error": "server_rejected",
+    "reason": "adopt_not_applicable"
+  }
+}

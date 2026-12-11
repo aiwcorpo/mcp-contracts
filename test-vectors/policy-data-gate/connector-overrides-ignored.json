@@ -1,0 +1,22 @@
+{
+  "description": "The overrides are ignored (a foreign server has no Cedar fragment): overridesValid false does not refuse.",
+  "input": {
+    "held": {
+      "revision": 40,
+      "allowedClients": [
+        "claude-code"
+      ],
+      "allowedAgentClients": [
+        "agent-reports"
+      ],
+      "overridesValid": false
+    },
+    "prv": 40,
+    "method": "resources/read",
+    "receiverMode": "connector",
+    "azp": "claude-code"
+  },
+  "expected": {
+    "decision": "continue"
+  }
+}

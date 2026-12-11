@@ -1,0 +1,22 @@
+{
+  "description": "The pull of the manifest meets 409: the gateway pushes the configuration and the policy data (in that order) and pulls again once.",
+  "input": {
+    "server": "foreign",
+    "request": "manifest",
+    "answers": [
+      "config_missing",
+      "ok"
+    ]
+  },
+  "expected": {
+    "actions": [
+      "push-config",
+      "push-policy-data",
+      "retry"
+    ],
+    "configPushes": 1,
+    "policyDataPushes": 1,
+    "requestsRetried": 1,
+    "result": "ok"
+  }
+}

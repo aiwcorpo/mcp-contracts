@@ -1,0 +1,30 @@
+{
+  "description": "One loosening field is enough to ask for a step-up although another one tightens.",
+  "kind": "write",
+  "input": {
+    "profile": "cloud",
+    "stored": {
+      "adminMfaMaxAge": 300,
+      "confirmationFloor": "destructive",
+      "confirmationDefault": "destructive",
+      "confirmationUserChoice": true,
+      "requireMfaForAllApprovals": false,
+      "autoAcceptDescriptionChanges": false
+    },
+    "requested": {
+      "adminMfaMaxAge": 450,
+      "confirmationFloor": "destructive",
+      "confirmationDefault": "destructive",
+      "confirmationUserChoice": true,
+      "requireMfaForAllApprovals": true,
+      "autoAcceptDescriptionChanges": false
+    }
+  },
+  "expected": {
+    "status": 401,
+    "error": "step_up_required",
+    "loosened": [
+      "adminMfaMaxAge"
+    ]
+  }
+}

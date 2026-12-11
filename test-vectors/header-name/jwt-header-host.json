@@ -1,0 +1,11 @@
+{
+  "description": "Host is rejected by the JDK client.",
+  "input": {
+    "name": "Host",
+    "use": "jwt-header"
+  },
+  "expected": {
+    "allowed": false,
+    "reason": "jwt_header_not_allowed"
+  }
+}

@@ -1,0 +1,40 @@
+{
+  "description": "Before the first write the comparison is made with the initial values of the operator.",
+  "kind": "write",
+  "input": {
+    "profile": "cloud",
+    "requested": {
+      "adminMfaMaxAge": 300,
+      "confirmationFloor": "writes",
+      "confirmationDefault": "writes",
+      "confirmationUserChoice": true,
+      "requireMfaForAllApprovals": false,
+      "autoAcceptDescriptionChanges": false
+    }
+  },
+  "expected": {
+    "status": 200,
+    "changed": true,
+    "settings": {
+      "adminMfaMaxAge": 300,
+      "confirmationFloor": "writes",
+      "confirmationDefault": "writes",
+      "confirmationUserChoice": true,
+      "requireMfaForAllApprovals": false,
+      "autoAcceptDescriptionChanges": false
+    },
+    "loosened": [],
+    "audit": {
+      "event": "admin_change",
+      "reason": "security_settings_changed",
+      "settingsBefore": {
+        "confirmationFloor": "destructive",
+        "confirmationDefault": "destructive"
+      },
+      "settingsAfter": {
+        "confirmationFloor": "writes",
+        "confirmationDefault": "writes"
+      }
+    }
+  }
+}

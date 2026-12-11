@@ -1,0 +1,20 @@
+{
+  "description": "foreignUrl of the file differs by one byte: the value would go to another address.",
+  "input": {
+    "kind": "discovery",
+    "file": {
+      "kind": "discovery",
+      "foreignUrl": "https://wiki.corp.local/mcp",
+      "headerName": "Api-Key",
+      "headerValue": "test-header-value-0001"
+    },
+    "request": {
+      "foreignUrl": "https://wiki.corp.local/mcp/",
+      "headerName": "Api-Key"
+    }
+  },
+  "expected": {
+    "ok": false,
+    "reason": "discovery_secret_unbound"
+  }
+}

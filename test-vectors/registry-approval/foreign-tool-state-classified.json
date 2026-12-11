@@ -1,0 +1,11 @@
+{
+  "description": "A classified foreign tool is listed whatever its risk.",
+  "input": {
+    "classified": true,
+    "risk": "UPDATE",
+    "serverKind": "foreign"
+  },
+  "expected": {
+    "listed": true
+  }
+}

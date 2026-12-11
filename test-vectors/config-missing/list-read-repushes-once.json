@@ -1,0 +1,25 @@
+{
+  "description": "A list or a read after a restart.",
+  "input": {
+    "server": "foreign",
+    "request": "read",
+    "answers": [
+      "config_missing",
+      "ok"
+    ]
+  },
+  "expected": {
+    "actions": [
+      "push-config",
+      "push-policy-data",
+      "drop-sessions",
+      "retry"
+    ],
+    "configPushes": 1,
+    "policyDataPushes": 1,
+    "requestsRetried": 1,
+    "retryNewSession": true,
+    "retryNewJti": true,
+    "result": "ok"
+  }
+}

@@ -1,0 +1,52 @@
+{
+  "description": "Enterprise without any operator variable: the administrator lowers floor and default to none (the profile minimum); fresh MFA given, audited.",
+  "kind": "write",
+  "input": {
+    "profile": "enterprise",
+    "stored": {
+      "adminMfaMaxAge": 300,
+      "confirmationFloor": "writes",
+      "confirmationDefault": "writes",
+      "confirmationUserChoice": false,
+      "requireMfaForAllApprovals": false,
+      "autoAcceptDescriptionChanges": false
+    },
+    "requested": {
+      "adminMfaMaxAge": 300,
+      "confirmationFloor": "none",
+      "confirmationDefault": "none",
+      "confirmationUserChoice": false,
+      "requireMfaForAllApprovals": false,
+      "autoAcceptDescriptionChanges": false
+    },
+    "freshMfa": true
+  },
+  "expected": {
+    "status": 200,
+    "changed": true,
+    "settings": {
+      "adminMfaMaxAge": 300,
+      "confirmationFloor": "none",
+      "confirmationDefault": "none",
+      "confirmationUserChoice": false,
+      "requireMfaForAllApprovals": false,
+      "autoAcceptDescriptionChanges": false
+    },
+    "loosened": [
+      "confirmationFloor",
+      "confirmationDefault"
+    ],
+    "audit": {
+      "event": "admin_change",
+      "reason": "security_settings_changed",
+      "settingsBefore": {
+        "confirmationFloor": "writes",
+        "confirmationDefault": "writes"
+      },
+      "settingsAfter": {
+        "confirmationFloor": "none",
+        "confirmationDefault": "none"
+      }
+    }
+  }
+}

@@ -1,0 +1,10 @@
+{
+  "description": "Authorization is the default and is allowed.",
+  "input": {
+    "name": "Authorization",
+    "use": "jwt-header"
+  },
+  "expected": {
+    "allowed": true
+  }
+}

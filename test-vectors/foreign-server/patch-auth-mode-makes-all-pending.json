@@ -1,0 +1,50 @@
+{
+  "description": "A change of the mode changes the credential of the manifest, which is part of every hash: all entries return to approval.",
+  "kind": "patch",
+  "input": {
+    "server": {
+      "auth": {
+        "mode": "user-secret"
+      },
+      "tools": {
+        "stripPrefix": "wiki_"
+      }
+    },
+    "body": {
+      "auth": {
+        "mode": "service-account",
+        "header": {
+          "name": "Authorization",
+          "template": "Bearer {credential}"
+        }
+      }
+    },
+    "entries": [
+      {
+        "name": "search_pages",
+        "approved": true
+      },
+      {
+        "name": "create_page",
+        "approved": true
+      }
+    ]
+  },
+  "expected": {
+    "status": 200,
+    "newRevision": true,
+    "push": true,
+    "pullManifest": true,
+    "credential": {
+      "required": true,
+      "acceptedTypes": [
+        "service-account"
+      ],
+      "type": "service-account"
+    },
+    "entriesAfter": {
+      "search_pages": "pending_approval",
+      "create_page": "pending_approval"
+    }
+  }
+}
